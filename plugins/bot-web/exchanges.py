@@ -250,21 +250,18 @@ class Exchanges:
                 'identity': bot['id'], 'origin_session': origin['session']}
 
     def origin_tip(self, home, origin):
-        from hermes_state import SessionDB
-        db = SessionDB(db_path=Path(home)/'state.db', read_only=True)
-        try:
-            saved = db.get_session(origin)
+        from .native_store import reader
+        with reader(home) as db:
+            saved = db.session(origin) if db else None
             if not saved or saved.get('title') != 'Bot Chat':
                 return None
-            tip = db.get_compression_tip(origin)
-            canonical = db.get_session_by_title('Bot Chat')
-            current = db.get_session(tip) if tip else None
-            if (not canonical or db.get_compression_tip(canonical['id']) != tip or not current
+            tip = db.tip(origin)
+            canonical = db.canonical()
+            current = db.session(tip) if tip else None
+            if (not canonical or db.tip(canonical['id']) != tip or not current
                     or current.get('archived') or current.get('end_reason') in {'reset','deleted','retired'}):
                 return None
             return tip
-        finally:
-            db.close()
 
     @staticmethod
     def mailbox():

@@ -51,19 +51,19 @@ def incarnation(home):
 
 
 def read_clock(home):
-    from hermes_state import SessionDB
-    path = Path(home) / 'state.db'
-    if not path.is_file() or path.is_symlink():
-        return None
-    db = SessionDB(db_path=path, read_only=True)
     try:
-        canonical = db.get_session_by_title('Bot Chat')
+        from .native_store import reader
+    except ImportError:  # loaded top-level inside the native gateway
+        from native_store import reader
+    path = Path(home) / 'state.db'
+    with reader(home) as db:
+        if db is None:
+            return None
+        canonical = db.canonical()
         if not canonical or canonical.get('archived'):
             return None
         root = canonical['id']
-        tip = db.get_compression_tip(root) or root
-    finally:
-        db.close()
+        tip = db.tip(root)
     return {'conversation_id': root, 'cursor_type': 'row', 'cursor': latest_reply_row(path, tip)}
 
 

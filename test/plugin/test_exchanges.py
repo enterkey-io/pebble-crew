@@ -62,6 +62,7 @@ class ExchangeTests(unittest.TestCase):
         self.assertEqual(len(self.ledger.read(ident)['messages']),3)
     @unittest.skipUnless(hermes_stub.HERMES_STORAGE, hermes_stub.NEEDS_HERMES_STORAGE)
     def test_admission_reserves_each_reply_wakeup_inside_the_turn_budget(self):
+        hermes_stub.seed_canonical_store(self.root, 'owner')
         ident = self.send()['exchange_id']
         self.ledger.db.execute("UPDATE participants SET session='private-a' WHERE identity='a'"); self.ledger.db.commit()
         for index in range(3):

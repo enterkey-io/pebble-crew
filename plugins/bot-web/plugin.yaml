@@ -2,10 +2,10 @@ name: bot-web
 version: 0.7.22
 description: Pebble Crew, a self-hosted interface for native Hermes Bot Mode.
 python_dependencies:
-  - PyJWT[crypto]==2.13.0
-  - Pillow==12.3.0
+  - PyJWT[crypto]>=2.13.0,<3
+  - Pillow>=12.3.0,<14
   - fastapi==0.133.1
-  - uvicorn==0.41.0
+  - uvicorn>=0.41.0,<1
   - websockets==15.0.1
   - markdown-it-py==4.2.0
 provides_tools:

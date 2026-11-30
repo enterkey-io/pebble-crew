@@ -33,3 +33,17 @@ def missing_hermes(**modules):
 
 HERMES_STORAGE = available('hermes_state')
 NEEDS_HERMES_STORAGE = 'Reads real Hermes session storage; install the pinned Hermes runtime to run it.'
+
+
+def seed_canonical_store(home, session_id):
+    """Replace ``home``'s state.db with a real native store whose Bot Chat is ``session_id``."""
+    import sys
+    from pathlib import Path
+    fixtures = str(Path(__file__).resolve().parents[2] / 'scripts/fixture')
+    if fixtures not in sys.path:
+        sys.path.insert(0, fixtures)
+    from native_store_fixture import store
+    for suffix in ('', '-wal', '-shm'):
+        (Path(home) / ('state.db' + suffix)).unlink(missing_ok=True)
+    with store(home) as db:
+        db.create_canonical(session_id)

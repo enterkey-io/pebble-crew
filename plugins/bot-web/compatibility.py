@@ -171,13 +171,18 @@ def inspect_native_adapter():
         report["reason"] = "Native tui_gateway module is unavailable"
         return report
     root = Path(next(iter(spec.submodule_search_locations)))
-    for name in SUPPORTED_BUILDS[0]["files"]:
-        path = root / name
-        report["fingerprints"][name] = sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    # A later build may fingerprint surfaces an older one lacks; each build is matched
+    # against its own complete file set, so files from different bundles never mix.
     for build in SUPPORTED_BUILDS:
-        if report["fingerprints"] == build["files"]:
+        for name in build["files"]:
+            if name not in report["fingerprints"]:
+                path = root / name
+                report["fingerprints"][name] = sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    for build in SUPPORTED_BUILDS:
+        if {name: report["fingerprints"][name] for name in build["files"]} == build["files"]:
             report.update(supported=True, version=build["version"], revision=build["revision"],
-                          server_requests=build["server_requests"])
+                          server_requests=build["server_requests"],
+                          fingerprints={name: report["fingerprints"][name] for name in build["files"]})
             return report
     report["reason"] = "Native adapter files do not match a tested source bundle"
     return report

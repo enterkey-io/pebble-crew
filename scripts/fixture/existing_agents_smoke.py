@@ -76,12 +76,11 @@ async def verify():
         retired = await native.call('session.create', {'profile': 'retired', 'title': 'Bot Chat', 'hidden': True})
         await native.call('session.title', {'session_id': retired['session_id'], 'title': 'Bot Chat'})
         # Fixture-only archived state: this RPC differs across the tested native builds.
-        from hermes_state import SessionDB
+        from native_store_fixture import store as native_store
         retired_id = (await native.call('session.list', {'profile': 'retired', 'title': 'Bot Chat',
             'include_hidden': True}))['sessions'][0]['id']
-        db = SessionDB(db_path=Path(get_profile_dir('retired')) / 'state.db')
-        db.set_session_archived(retired_id, True)
-        db.close()
+        with native_store(get_profile_dir('retired')) as db:
+            db.set_archived(retired_id)
         try:
             await ops.invoke('agent.enable', {'profile': 'retired', 'initialize_chat': True})
         except InvalidOperation:

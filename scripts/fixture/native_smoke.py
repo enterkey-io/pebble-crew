@@ -367,7 +367,7 @@ class Model(BaseHTTPRequestHandler):
 
 def seed(home, port):
     from hermes_cli.profiles import create_profile
-    from hermes_state import SessionDB
+    from native_store_fixture import store as native_store
 
     config = ("auth:\n  adopt_external_logins: false\nmodel:\n  default: fixture-model\n  provider: custom:fixture\nproviders:\n"
               f"  fixture:\n    base_url: http://127.0.0.1:{port}/v1\n    api_key: fixture-only\n"
@@ -380,11 +380,8 @@ def seed(home, port):
         path = create_profile(name, no_alias=True, no_skills=True)
         (path / "config.yaml").write_text(config)
         (path / "profile.yaml").write_text(f"name: {name}\nui_meta:\n  hermes-bots:\n    title: {name.title()}\n")
-        db = SessionDB(db_path=path / "state.db")
-        db.create_session(f"canonical-{name}", "cli")
-        db.set_session_title(f"canonical-{name}", "Bot Chat")
-        db.set_session_hidden(f"canonical-{name}", True)
-        db.close()
+        with native_store(path) as db:
+            db.create_canonical(f"canonical-{name}", hidden=True)
     # An existing configured persona that has never been registered in Bot Mode.
     path = create_profile("gamma", no_alias=True, no_skills=True)
     (path / "config.yaml").write_text(config)

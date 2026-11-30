@@ -229,15 +229,14 @@ def read_output(home, relative, offset, expected, text_revision):
 
 
 def selected_message(db, canonical_id, row_id):
-    canonical = db.get_session_by_title('Bot Chat')
+    canonical = db.canonical()
     if not canonical or canonical.get('archived') or canonical['id'] != canonical_id:
         raise ValueError('Canonical conversation changed')
-    lineage = db.get_compression_lineage(db.get_compression_tip(canonical_id) or canonical_id)
+    lineage = db.lineage(db.tip(canonical_id))
     if len(lineage) > 32:
         raise ValueError('Conversation lineage too large')
     for sid in lineage:
-        rows = db.get_messages_around(sid, row_id, window=0).get('window', [])
-        found = next((row for row in rows if row.get('id') == row_id), None)
+        found = db.row(sid, row_id)
         if found:
             from conversation_presentation import routine_result
             if ((found.get('role') != 'assistant' and routine_result(found) is None)
@@ -281,9 +280,10 @@ def _register_generated():
             if not stat.S_ISREG(database.st_mode):
                 raise ValueError()
             database_witness = [database.st_dev, database.st_ino]
-            from hermes_state import SessionDB
-            db = SessionDB(db_path=home / 'state.db', read_only=True)
-            try:
+            from native_store import reader
+            with reader(home) as db:
+                if db is None:
+                    raise ValueError()
                 row, lineage = selected_message(db, params['canonical'], params['row_id'])
                 if session.get('session_key') not in lineage:
                     raise ValueError()
@@ -311,8 +311,6 @@ def _register_generated():
                         or (hasattr(server, '_submit_row_target_key') and server._submit_row_target_key(session) not in current_lineage)):
                     raise ValueError()
                 return server._ok(rid, result)
-            finally:
-                db.close()
         except Exception:
             return server._err(rid, 5082, 'Shared file unavailable in this conversation')
     server.method('bot_web.media')(read)
@@ -338,14 +336,14 @@ def _register_catalog():
             if stamp != params['incarnation'] or path.is_symlink(): raise ValueError()
             database = os.stat(path, follow_symlinks=False)
             if not stat.S_ISREG(database.st_mode): raise ValueError()
-            from hermes_state import SessionDB
-            db = SessionDB(db_path=path, read_only=True)
-            try:
-                canonical = db.get_session_by_title('Bot Chat')
+            from native_store import reader
+            with reader(home) as db:
+                if db is None: raise ValueError()
+                canonical = db.canonical()
                 if not canonical or canonical.get('archived') or canonical['id'] != params['canonical']: raise ValueError()
-                lineage = list(reversed(db.get_compression_lineage(db.get_compression_tip(canonical['id']) or canonical['id'])))
+                lineage = list(reversed(db.lineage(db.tip(canonical['id']))))
                 if len(lineage) > 32 or session.get('session_key') not in lineage: raise ValueError()
-                heads = [[sid, [row['id'] for row in db.get_messages(sid, include_compacted=True, limit=1, latest=True)]] for sid in lineage]
+                heads = [[sid, [row['id'] for row in db.messages(sid, include_compacted=True, limit=1, latest=True)]] for sid in lineage]
                 witness = hashlib.sha256(json.dumps([stamp, database.st_dev, database.st_ino, heads]).encode()).hexdigest()
                 segment, offset = 0, 0
                 if params['cursor'] is not None:
@@ -353,7 +351,7 @@ def _register_catalog():
                     if (not isinstance(cursor, list) or len(cursor) != 3 or cursor[0] != witness
                             or type(cursor[1]) is not int or type(cursor[2]) is not int or not 0 <= cursor[1] < len(lineage) or not 0 <= cursor[2] <= 1000000): raise ValueError()
                     _, segment, offset = cursor
-                rows = db.get_messages(lineage[segment], include_compacted=True, limit=25, offset=offset, latest=True)
+                rows = db.messages(lineage[segment], include_compacted=True, limit=25, offset=offset, latest=True)
                 files, seen = [], set()
                 from conversation_presentation import routine_result
                 for row in reversed(rows):
@@ -378,7 +376,6 @@ def _register_catalog():
                         or (hasattr(server, '_submit_row_target_key') and server._submit_row_target_key(session) not in lineage)):
                     raise ValueError()
                 return server._ok(rid, {'files': files, 'next': next_cursor})
-            finally: db.close()
         except Exception:
             return server._err(rid, 5082, 'Library changed or is unavailable. Refresh it to try again.')
     server.method('bot_web.media.list')(catalog)

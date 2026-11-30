@@ -70,13 +70,9 @@ async def verify(home):
         uid = sent.get('message_uid')
         if uid:
             assert receipt.get('user_message_uid') == uid
-            db = SessionDB(db_path=Path(get_profile_dir('alpha')) / 'state.db')
-            try:
-                key = db.get_compression_tip('canonical-alpha')
-                rows = db.get_messages_as_conversation(key)
-                db.replace_messages(key, rows, active_only=True)
-            finally:
-                db.close()
+            from native_store_fixture import store as native_store
+            with native_store(get_profile_dir('alpha')) as db:
+                db.rewrite_active(db.tip('canonical-alpha'))
             rewritten = await ops.invoke('chat.history', {'session_id': sid})
             matches = [row for row in rewritten['messages'] if row.get('message_uid') == uid]
             assert len(matches) == 1 and matches[0]['row_id'] != sent['row_id']
