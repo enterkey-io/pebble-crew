@@ -19,12 +19,16 @@ def room_database(room_id):
     those two Hermes-resolved stores are read; a room in both, in neither, or held by a gateway
     that is not running is refused, never guessed.
     """
+    return _read_only(_holder(room_id, require_running=True))
+
+
+def _holder(room_id, *, require_running):
     from gateway.hosted_rooms import default_db_path
     standalone = Path(default_db_path())
     try:
         from persistence_assembly import profile_scope, store_location
     except ImportError:  # Hermes 0.21: one coordination store
-        return _read_only(standalone)
+        return standalone
     from gateway.hosted_rooms_gateway_import import handoff_gateway_id
     root = standalone.parent
     gateway_store = store_location(profile_scope(home=root))
@@ -45,11 +49,34 @@ def room_database(room_id):
         raise InvalidOperation('This group chat has more than one owner; refusing to guess')
     if not holders:
         raise InvalidOperation('This group chat is no longer available')
-    if holders[0] != standalone:
+    if require_running and holders[0] != standalone:
         from hermes_cli.gateway_runtime import discover_gateway_endpoint
         if discover_gateway_endpoint(root, timeout=5).state != 'ready':
             raise InvalidOperation('The Hermes gateway that holds this group chat is not running')
-    return _read_only(holders[0])
+    return holders[0]
+
+
+def latest_message_seq(room_id):
+    """The seq of the newest visible Pebble message in a room, 0 when there is none.
+
+    Room seqs also advance for system, activity and settlement events (``authority.lost``,
+    ``room.activity``, ``turn.settled``) and the owner's own posts; those never make a group
+    chat unread. Returns None when the room's store cannot be read, so callers keep their
+    previous cursor rather than guessing.
+    """
+    try:
+        db = _read_only(_holder(room_id, require_running=False))
+    except (InvalidOperation, ImportError, OSError, sqlite3.Error):
+        return None
+    try:
+        row = db.execute(
+            "SELECT MAX(seq) FROM hosted_room_events WHERE room_id=? AND kind='message.member' "
+            "AND TRIM(COALESCE(json_extract(payload_json,'$.text'),''))!=''", (room_id,)).fetchone()
+        return int(row[0] or 0)
+    except sqlite3.Error:
+        return None
+    finally:
+        db.close()
 
 
 MENTION = re.compile(r'(?<![A-Za-z0-9_])@([A-Za-z][A-Za-z0-9_-]{1,127})(?![A-Za-z0-9_-])')
