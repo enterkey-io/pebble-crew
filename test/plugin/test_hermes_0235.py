@@ -268,3 +268,62 @@ class DoctorReportTests(unittest.TestCase):
             report = compatibility.gateway_report()
         self.assertEqual(report, {'checked': True, 'profiles': {'default': 'ready', 'sage': 'absent'}, 'not_running': ['sage']})
         self.assertEqual(path.read_bytes(), before)
+
+
+def bot_web_cli():
+    """The registered `hermes bot-web` parser and handler, as Hermes's CLI wires them."""
+    import argparse
+    from unittest.mock import MagicMock
+    import bot_web
+    ctx = MagicMock()
+    bot_web.register(ctx)
+    _, _, setup, run = ctx.register_cli_command.call_args.args
+    parser = argparse.ArgumentParser(prog='hermes bot-web')
+    setup(parser)
+    return parser, run
+
+
+class CleanRefusalTests(unittest.TestCase):
+    """Expected refusals print one line and exit 1; real failures keep their traceback."""
+
+    def test_update_with_the_service_stopped_is_one_line_and_exit_1(self):
+        import io
+        from contextlib import redirect_stderr
+        parser, run = bot_web_cli()
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        errors = io.StringIO()
+        with patch('bot_web.host_install.state_dir', return_value=Path(directory.name)), \
+             patch('bot_web.host_install.install') as install, redirect_stderr(errors):
+            with self.assertRaises(SystemExit) as stopped:
+                run(parser.parse_args(['update']))
+        self.assertEqual(stopped.exception.code, 1)
+        self.assertEqual(errors.getvalue().count('\n'), 1)
+        self.assertTrue(errors.getvalue().startswith('bot-web: The Pebble Crew service is not running.'))
+        self.assertNotIn('Traceback', errors.getvalue())
+        install.assert_not_called()
+
+    def test_an_unexpected_failure_is_not_hidden(self):
+        parser, run = bot_web_cli()
+        with patch('bot_web.host_service.require_manager', side_effect=KeyError('bug')), \
+             patch('bot_web.host_install.state_dir', return_value=Path('/nonexistent')):
+            with self.assertRaises(KeyError):
+                run(parser.parse_args(['update']))
+
+    def test_verify_via_without_a_url_uses_the_owner_web_on_loopback(self):
+        from bot_web import host_service
+        parser, _ = bot_web_cli()
+        self.assertEqual(parser.parse_args(['verify', '--via']).via, host_service.LOCAL_WEB)
+        install = {'origin': 'https://crew.example', 'bridge_port': 1, 'web_port': 8797,
+                   'operator_token': 't', 'active_release': 'r1'}
+        bases = []
+
+        def fake_request(value, path, *, via=None, port=None, public=False, **_):
+            bases.append(via or f'loopback:{port or value["bridge_port"]}')
+            raise OSError('stop here')
+        with patch.object(host_service, 'load_install', return_value=install), \
+             patch.object(host_service, 'read_private', return_value={'version': '9', 'release': 'r1'}), \
+             patch.object(host_service, 'release_dir', return_value=Path('/release')), \
+             patch.object(host_service, 'request', side_effect=fake_request):
+            host_service.status('/state', stream=True, via=host_service.LOCAL_WEB)
+        self.assertIn('http://127.0.0.1:8797', bases)

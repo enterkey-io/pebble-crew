@@ -279,10 +279,14 @@ def inspect_native_adapter():
     return report
 
 
+class UnsupportedBuild(RuntimeError):
+    """An expected refusal: the installed Hermes is not a tested native adapter surface."""
+
+
 def check_native_adapter():
     report = inspect_native_adapter()
     if not report["supported"]:
-        raise RuntimeError("Unsupported native adapter surface. Run hermes bot-web doctor for a read-only compatibility report; do not downgrade or patch Hermes.")
+        raise UnsupportedBuild("Unsupported native adapter surface. Run hermes bot-web doctor for a read-only compatibility report; do not downgrade or patch Hermes.")
     return report
 
 

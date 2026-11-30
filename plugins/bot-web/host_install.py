@@ -17,6 +17,10 @@ import time
 
 from .version import VERSION, STATE_SCHEMA
 
+
+class Refusal(ValueError):
+    """An expected, already-explained refusal: the CLI prints its one-line message, no traceback."""
+
 MAX_PAYLOAD_BYTES = 100_000_000
 
 
