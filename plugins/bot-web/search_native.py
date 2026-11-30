@@ -48,24 +48,23 @@ def visible_text(row, home):
 
 
 def search_database(home, query):
-    from hermes_state import SessionDB
-    path = Path(home) / 'state.db'
-    if not path.is_file() or path.is_symlink():
-        return {'hits': [], 'limited': False, 'canonical': ''}
-    db = SessionDB(db_path=path, read_only=True)
     try:
-        canonical = db.get_session_by_title('Bot Chat')
+        from .native_store import reader
+    except ImportError:  # loaded top-level inside the native gateway
+        from native_store import reader
+    with reader(home) as db:
+        if db is None:
+            return {'hits': [], 'limited': False, 'canonical': ''}
+        canonical = db.canonical()
         if not canonical or canonical.get('archived'):
             return {'hits': [], 'limited': False, 'canonical': ''}
         root = canonical['id']
-        tip = db.get_compression_tip(root) or root
-        lineage = db.get_compression_lineage(tip)
+        tip = db.tip(root)
+        lineage = db.lineage(tip)
         candidates, limited = {}, False
-        # Search uses the native FTS index and its inactive-row filter. The
-        # private implementation omits the public wrapper's query logging.
+        # Search uses the native FTS index and its inactive-row filter.
         for offset in range(0, 800, 100):
-            batch = db._search_messages_impl('"'+query.replace('"', '""')+'"', role_filter=['user', 'assistant'], include_inactive=False,
-                limit=100, offset=offset, fields={'id', 'session_id', 'role', 'timestamp'})
+            batch = db.search('"'+query.replace('"', '""')+'"', role_filter=['user', 'assistant'], limit=100, offset=offset)
             for row in batch:
                 if row['session_id'] in lineage:
                     candidates.setdefault(row['session_id'], set()).add(row['id'])
@@ -77,7 +76,7 @@ def search_database(home, query):
         for sid, ids in candidates.items():
             offset = 0
             while ids and remaining > 0 and byte_budget > 0:
-                rows = db.get_messages(sid, include_inactive=False, include_compacted=True, limit=min(200, remaining), offset=offset)
+                rows = db.messages(sid, include_compacted=True, limit=min(200, remaining), offset=offset)
                 remaining -= len(rows)
                 offset += len(rows)
                 for row in rows:
@@ -92,8 +91,6 @@ def search_database(home, query):
             if ids and (remaining <= 0 or byte_budget <= 0):
                 limited = True
         return {'hits': hits[:40], 'limited': limited or len(hits) > 40, 'canonical': root}
-    finally:
-        db.close()
 
 
 def register():

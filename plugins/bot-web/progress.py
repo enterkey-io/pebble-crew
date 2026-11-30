@@ -37,12 +37,12 @@ def register_runtime(ctx):
             if not isinstance(args, dict) or set(args) != {'text'}:
                 raise ValueError('Invalid progress fields')
             text = caption(args['text'])
-            from .runtime import caller
+            from .runtime import caller, native_session_key
             from .workspace import WorkspaceStore, workspace_path
             from gateway.session_context import get_session_env
             store = WorkspaceStore(workspace_path())
             profile = caller(store, session_id)
-            key = get_session_env('HERMES_SESSION_KEY', '') or get_session_env('HERMES_SESSION_ID', '')
+            key = native_session_key(store, profile)
             if not profile or not key or caller(store, key) != profile:
                 raise ValueError('Verified enrolled native caller required')
             from tui_gateway import server

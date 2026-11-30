@@ -40,10 +40,8 @@ try:
         request = store.request_by_id(ident)
         assert request['state'] == 'completed', request
         assert state['bots']['ron']['manager_id'] == state['bots']['beta']['id']
-        from hermes_state import SessionDB
-        db = SessionDB(db_path=home / 'profiles/ron/state.db', read_only=True)
-        try: assert db.get_session_by_title('Bot Chat')
-        finally: db.close()
+        from native_store_fixture import store as native_store
+        with native_store(home / 'profiles/ron') as db: assert db.canonical_id()
         approved = json.loads(store.db.execute('SELECT approved FROM request_context WHERE request=?', (ident,)).fetchone()[0])
         assert approved['legacy'] is True and approved['manager_identity'] == state['bots']['beta']['id']
         print(json.dumps({'id': ident, 'state': request['state'], 'fingerprint': request['fingerprint'], 'manager': state['bots']['ron']['manager'], 'canonical': True}))

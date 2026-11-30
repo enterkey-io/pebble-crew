@@ -27,11 +27,26 @@ def main():
     package = load_code('_pebble_work_adapter')
     import_module(package.__name__ + '.work').register_native()
     import_module(package.__name__ + '.routines_native').register()
+    from compatibility import check_native_adapter
+    if check_native_adapter().get('native_host', 'stdio') == 'serve':
+        serve_backend()
+        return
     start_hosted_room_service()
     try:
         entry.main()
     finally:
         stop_hosted_room_service(timeout=5.0)
+
+
+def serve_backend():
+    """Host this same server as Hermes's standalone ``serve`` backend (what ``hermes serve``
+    runs): loopback-only, headless, never adopted by other clients, and without claiming the
+    home a running gateway owns. Room calls forward to that gateway; its app starts the hosted
+    room service itself. The bot_web.* methods registered above live on this server."""
+    import os
+    from hermes_cli.web_server import start_server
+    start_server(host='127.0.0.1', port=int(os.environ['PEBBLE_NATIVE_PORT']), open_browser=False,
+                 headless=True, isolated=True)
 
 
 if __name__ == "__main__":

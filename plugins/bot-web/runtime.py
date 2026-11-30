@@ -12,6 +12,18 @@ from .operations import InvalidOperation
 from .identity import hierarchy_context
 
 
+def native_session_key(store, profile):
+    """The stored session id of this turn, verified to belong to ``profile``. stdio Hermes puts it
+    in HERMES_SESSION_KEY; a 0.23 gateway puts its route key there and the id in
+    HERMES_SESSION_ID. Only a value that resolves to the same enrolled caller is accepted."""
+    from gateway.session_context import get_session_env
+    for name in ('HERMES_SESSION_KEY', 'HERMES_SESSION_ID'):
+        value = get_session_env(name, '')
+        if value and profile and caller(store, value) == profile:
+            return value
+    return ''
+
+
 def caller(store, session_id, *, allow_exchange=False):
     if not isinstance(session_id, str) or not session_id:
         return None

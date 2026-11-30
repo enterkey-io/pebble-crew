@@ -38,6 +38,71 @@ def load_plugin(root):
     module = importlib.util.module_from_spec(spec)
     sys.modules["bot_web"] = module
     spec.loader.exec_module(module)
+    _require_owner_gateway()
+
+
+_OWNER_GATEWAYS = {}
+
+
+def owner_gateway(home):
+    """Production shape for builds whose native host is the standalone serve backend: a real,
+    disposable ``hermes gateway run`` owns the fixture home before bot-web starts. Started and
+    stopped only here, by its own PID; never an owner installation's gateway."""
+    import atexit
+    import subprocess
+    home = Path(home).resolve()
+    process = _OWNER_GATEWAYS.get(home)
+    if process is not None and process.poll() is None:
+        return process
+    log = open(home.parent / f'owner-gateway-{len(_OWNER_GATEWAYS)}.log', 'ab')
+    process = subprocess.Popen([sys.executable, '-m', 'hermes_cli.main', 'gateway', 'run'],
+                               env={**os.environ, 'HERMES_HOME': str(home)}, stdin=subprocess.DEVNULL,
+                               stdout=log, stderr=log)
+    _OWNER_GATEWAYS[home] = process
+
+    atexit.register(_stop_owner_gateway, process)
+    from hermes_cli.gateway_runtime import discover_gateway_endpoint
+    deadline = time.monotonic() + 90
+    while discover_gateway_endpoint(home, timeout=5).state != 'ready':
+        if process.poll() is not None or time.monotonic() > deadline:
+            raise RuntimeError(f'Fixture gateway did not become ready (see {log.name})')
+        time.sleep(0.25)
+    return process
+
+
+def _stop_owner_gateway(process):
+    import subprocess
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+def _require_owner_gateway():
+    from bot_web.compatibility import inspect_native_adapter
+    from bot_web.native import NativeGateway, native_host
+    report = inspect_native_adapter()
+    if not report['supported'] or native_host(report) != 'serve' or getattr(NativeGateway, '_fixture_owner', False):
+        return
+    original = NativeGateway.start
+    # Stop a fixture's gateway before its temporary directory is removed, not at interpreter exit.
+    cleanup = tempfile.TemporaryDirectory.cleanup
+
+    def stop_then_cleanup(directory):
+        root = Path(directory.name).resolve()
+        for home, process in list(_OWNER_GATEWAYS.items()):
+            if home.is_relative_to(root):
+                _stop_owner_gateway(process)
+        return cleanup(directory)
+    tempfile.TemporaryDirectory.cleanup = stop_then_cleanup
+
+    async def start(self):
+        await asyncio.to_thread(owner_gateway, os.environ['HERMES_HOME'])
+        return await original(self)
+    NativeGateway.start, NativeGateway._fixture_owner = start, True
 
 
 class Model(BaseHTTPRequestHandler):
@@ -195,7 +260,9 @@ class Model(BaseHTTPRequestHandler):
             text = 'Native feedback received' if any('[The user reacted ❤️' in str(m.get('content')) for m in data.get('messages', [])) else 'Native feedback missing'
         if 'nativegroupfeedback' in str(latest_user.get('content')):
             text = 'Native group feedback received' if any('Recent group reactions:' in str(m.get('content')) and '"emoji": "❤️"' in str(m.get('content')) and '"name": "You"' in str(m.get('content')) for m in data.get('messages', [])) else 'Native group feedback missing'
-        if self.path.endswith('/chat/completions') and 'nativereactiononly' in str(latest_user.get('content')):
+        # Agent turns only: Hermes 0.23 rooms also make tool-less auxiliary calls (routing,
+        # titles) that quote the user message but are not a member's turn.
+        if self.path.endswith('/chat/completions') and data.get('tools') and 'nativereactiononly' in str(latest_user.get('content')):
             marker = '(pass)' if any('Recent group reactions:' in str(m.get('content')) for m in data.get('messages', [])) else 'NO_REPLY'
             assert any('On each human turn' in str(m.get('content')) and marker in str(m.get('content')) for m in data.get('messages', [])), 'Native per-turn reaction guidance missing'
             text = marker
@@ -317,6 +384,9 @@ class Model(BaseHTTPRequestHandler):
         elif reaction:
             Model.emitted_reaction = True
             name, arguments = 'pebble_react', {'emoji': '👍'}
+            if 'pebble_react' not in tool_names and 'tool_call' in tool_names:
+                # Deferred in this turn's toolset (Hermes 0.23 group turns): call it through tool_call.
+                name, arguments = 'tool_call', {'name': 'pebble_react', 'arguments': arguments}
             message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'fixture-reaction', 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(arguments)}}]}
             finish = 'tool_calls'
         elif attachment:
@@ -367,7 +437,7 @@ class Model(BaseHTTPRequestHandler):
 
 def seed(home, port):
     from hermes_cli.profiles import create_profile
-    from hermes_state import SessionDB
+    from native_store_fixture import store as native_store
 
     config = ("auth:\n  adopt_external_logins: false\nmodel:\n  default: fixture-model\n  provider: custom:fixture\nproviders:\n"
               f"  fixture:\n    base_url: http://127.0.0.1:{port}/v1\n    api_key: fixture-only\n"
@@ -380,11 +450,8 @@ def seed(home, port):
         path = create_profile(name, no_alias=True, no_skills=True)
         (path / "config.yaml").write_text(config)
         (path / "profile.yaml").write_text(f"name: {name}\nui_meta:\n  hermes-bots:\n    title: {name.title()}\n")
-        db = SessionDB(db_path=path / "state.db")
-        db.create_session(f"canonical-{name}", "cli")
-        db.set_session_title(f"canonical-{name}", "Bot Chat")
-        db.set_session_hidden(f"canonical-{name}", True)
-        db.close()
+        with native_store(path) as db:
+            db.create_canonical(f"canonical-{name}", hidden=True)
     # An existing configured persona that has never been registered in Bot Mode.
     path = create_profile("gamma", no_alias=True, no_skills=True)
     (path / "config.yaml").write_text(config)

@@ -70,6 +70,17 @@ def _db(path):
     return db
 
 
+def same_owner(record, pinned):
+    """Whether a native mailbox receipt targets the owner this delivery pinned. Hermes 0.21 stores
+    the pinned owner itself; 0.23 gateways pin the exact profile home and Bot Chat session."""
+    if not isinstance(record, dict) or not isinstance(pinned, dict):
+        return False
+    if 'owner' in record:
+        return record['owner'] == pinned
+    return (isinstance(record.get('profile_home'), str) and record.get('profile_home') == pinned.get('profile_home')
+            and isinstance(record.get('session_id'), str) and record.get('session_id') == pinned.get('session_id'))
+
+
 class Exchanges:
     def __init__(self, store):
         self.store = store
@@ -250,21 +261,18 @@ class Exchanges:
                 'identity': bot['id'], 'origin_session': origin['session']}
 
     def origin_tip(self, home, origin):
-        from hermes_state import SessionDB
-        db = SessionDB(db_path=Path(home)/'state.db', read_only=True)
-        try:
-            saved = db.get_session(origin)
+        from .native_store import reader
+        with reader(home) as db:
+            saved = db.session(origin) if db else None
             if not saved or saved.get('title') != 'Bot Chat':
                 return None
-            tip = db.get_compression_tip(origin)
-            canonical = db.get_session_by_title('Bot Chat')
-            current = db.get_session(tip) if tip else None
-            if (not canonical or db.get_compression_tip(canonical['id']) != tip or not current
+            tip = db.tip(origin)
+            canonical = db.canonical()
+            current = db.session(tip) if tip else None
+            if (not canonical or db.tip(canonical['id']) != tip or not current
                     or current.get('archived') or current.get('end_reason') in {'reset','deleted','retired'}):
                 return None
             return tip
-        finally:
-            db.close()
 
     @staticmethod
     def mailbox():
@@ -293,7 +301,7 @@ class Exchanges:
             author = {'id': 'bot:'+peer['profile'], 'name': peer['handle'], 'is_bot': True}
             if (record and record.get('status') == 'claimed'
                     and session == self.origin_tip(home, row['origin_session'])
-                    and row['owner'] and record.get('owner') == json.loads(row['owner'])
+                    and row['owner'] and same_owner(record, json.loads(row['owner']))
                     and record.get('author') == author
                     and record.get('message') == self.followup_message(row)):
                 actor = self.actor(row['identity'])
@@ -386,7 +394,7 @@ class Exchanges:
                     author = {'id': 'bot:'+peer['profile'], 'name': peer['handle'], 'is_bot': True}
                     pinned = json.loads(notice['owner']) if notice['owner'] else None
                     if (record.get('message') != self.followup_message(notice) or record.get('author') != author
-                            or not pinned or record.get('owner') != pinned):
+                            or not pinned or not same_owner(record, pinned)):
                         self.settle_followup(notice, 'uncertain', error='mailbox_receipt_mismatch')
                     elif record.get('status') == 'settled':
                         self.settle_followup(notice, 'settled')

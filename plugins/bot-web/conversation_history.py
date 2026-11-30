@@ -91,7 +91,12 @@ def read_page(server, session, before=None):
     with server._session_db(session) as db:
         if db is None:
             raise ValueError('Native history unavailable')
-        lineage = db.get_compression_lineage(key)
+        try:
+            from .native_store import wrap
+        except ImportError:  # loaded top-level inside the native server
+            from native_store import wrap
+        view = wrap(db)
+        lineage = view.lineage(key)
         if not lineage:
             raise ValueError('Native conversation unavailable')
         bound_key = lineage[0]
@@ -99,9 +104,9 @@ def read_page(server, session, before=None):
         # Use native ordering, compaction deduplication and inactive-row rules.
         # Scanning to a cursor happens only on demand and retains one page. No
         # transcript payload crosses stdio until after display projection.
-        options = inspect.signature(db.get_messages).parameters
+        options = inspect.signature(db.get_messages).parameters if hasattr(db, 'get_messages') else None
         legacy = None
-        if 'include_ancestors' not in options and 'kwargs' not in options and not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in options.values()):
+        if options is not None and 'include_ancestors' not in options and 'kwargs' not in options and not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in options.values()):
             # Legacy Hermes has no lineage paging API. Retain its canonical
             # ancestor/deduplication semantics, but never serialize that full
             # display history into stdio/HTTP or retain it on the phone.
@@ -110,8 +115,8 @@ def read_page(server, session, before=None):
         offset, selected, anchor = 0, [], row_id
         upper = None
         while True:
-            batch = legacy[::-1][offset:][:PAGE_ROWS + 1][::-1] if legacy is not None else db.get_messages(
-                key, include_compacted=True, include_ancestors=True, latest=True, limit=PAGE_ROWS + 1, offset=offset)
+            batch = legacy[::-1][offset:][:PAGE_ROWS + 1][::-1] if legacy is not None else view.messages(
+                key, include_compacted=True, include_lineage=True, latest=True, limit=PAGE_ROWS + 1, offset=offset)
             if anchor is None:
                 selected = batch
                 break

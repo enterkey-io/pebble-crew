@@ -10,6 +10,19 @@ def public_room(room):
     return {**room, 'read_key': 'room:' + str(room['room_id']) + ':' + str(room['created_at'])}
 
 
+async def room_listed(gateway, ident):
+    """Whether this owner's native room listing, disbanded rooms included, holds ``ident``."""
+    offset = 0
+    for _ in range(100):
+        page = await gateway.call('groups.list', {'limit': 100, 'offset': offset, 'include_disbanded': True})
+        if any(isinstance(room, dict) and room.get('room_id') == ident for room in page.get('rooms', [])):
+            return True
+        offset = page.get('next_offset')
+        if type(offset) is not int:
+            return False
+    raise NativeError('Room listing did not end')
+
+
 async def create(service, params):
     fields(params, ['room_id', 'name', 'profiles'])
     ident = identifier(params['room_id'])
@@ -48,7 +61,16 @@ async def create(service, params):
     try:
         found = await service.ops.gateway.call('groups.state', {'room_id': ident, 'include_disbanded': True})
     except NativeError as error:
-        if error.reason != 'room_not_found':
+        if error.reason == 'permission_denied':
+            # Gateway-owned rooms (Hermes 0.23+): a refusal is absence only when this owner's own
+            # listing, disbanded rooms included, lacks the id. Create still refuses any existing or
+            # retired id atomically, and the read-back below must match this exact payload.
+            try:
+                if await room_listed(service.ops.gateway, ident):
+                    return {'state': 'uncertain'}
+            except Exception:
+                return {'state': 'uncertain'}
+        elif error.reason != 'room_not_found':
             return {'state': 'uncertain'}
         if intent['attempted']:
             return {'state': 'uncertain'}

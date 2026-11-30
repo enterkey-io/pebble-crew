@@ -12,11 +12,16 @@ import sys
 
 from native_smoke import isolated_user_environment, load_plugin
 ROOT=Path(__file__).resolve().parents[2]
+# The product's own completion-notice prefix, read without importing the plugin at module load.
+import ast as _ast
+PEER_RESULT=next(_ast.literal_eval(n.value) for n in _ast.parse((ROOT/'plugins/bot-web/conversation_presentation.py').read_text()).body
+                 if isinstance(n,_ast.Assign) and getattr(n.targets[0],'id',None)=='PEER_RESULT')
 
 class Model(BaseHTTPRequestHandler):
     requests=[]
     handed=False
     followup_stage=0
+    receipt_stage=0
     followup_started=False
     def log_message(self,*args): pass
     def do_GET(self):
@@ -51,9 +56,21 @@ class Model(BaseHTTPRequestHandler):
             assert 'Verified private agent exchange' in json.dumps(data), 'Missing authenticated peer context'
             assert 'SYNTHETIC_CHLOE_SOUL' in json.dumps(data), 'Wrong native personality'
             text='PEER_REPLY_NONCE: Chloe answered privately.'
-        elif 'PEER_REPLY_NONCE' in user:
-            assert 'Verified private agent exchange' in json.dumps(data)
-            text='PEER_RECEIPT_NONCE: Aurora received the reply.'
+        elif user.startswith(PEER_RESULT) and 'PEER_REPLY_NONCE' in user:
+            # The completion reaches the origin's own Bot Chat through the native live mailbox
+            # (bot-authored, not an owner instruction); the owner model acknowledges in-exchange.
+            import re
+            exchange=re.search(r'"exchange_id": "([a-f0-9-]+)"',user)
+            assert exchange, 'Completion notice lacks its exchange identity'
+            ack={'exchange_id':exchange[1],'target':'chloe','purpose':'ack','message':'PEER_RECEIPT_NONCE: Aurora received the reply.'}
+            offered={t.get('function',{}).get('name') for t in data.get('tools',[])}
+            if Model.receipt_stage==0 and 'pebble_exchange' not in offered:
+                name='tool_describe';args={'names':['pebble_exchange']};Model.receipt_stage=1
+            elif Model.receipt_stage<2:
+                name,args=('pebble_exchange',ack) if 'pebble_exchange' in offered else ('tool_call',{'name':'pebble_exchange','arguments':ack})
+                Model.receipt_stage=2
+            else:
+                text='Chloe answered; noted.'
         reason='tool_calls' if name else 'stop'
         message={'role':'assistant','content':None if name else text}
         if name: message['tool_calls']=[{'id':'exchange-native-call','type':'function','function':{'name':name,'arguments':json.dumps(args)}}]
@@ -128,8 +145,14 @@ async def verify(home):
             assert ledger.references(store.read()['bots']['default']['id'])['exchanges'][0]['count']==1
             await ledger.run_pending(native)
             assert ledger.references(store.read()['bots']['default']['id'])['exchanges'][0]['count']==2
-            await ledger.run_pending(native)
-            data=ledger.read(ident)
+            # The receipt reaches the origin through the native live mailbox, which the owner's open
+            # session claims on its own poll (about every 5 s): reconcile until it lands, bounded.
+            async with asyncio.timeout(90):
+                while True:
+                    await ledger.run_pending(native)
+                    data=ledger.read(ident)
+                    if len(data['messages'])>=3: break
+                    await asyncio.sleep(.5)
             assert [m['text'].split(':')[0] for m in data['messages']]==['PEER_INPUT_NONCE','PEER_REPLY_NONCE','PEER_RECEIPT_NONCE'],data
             reopened=Exchanges(store)
             try:
@@ -154,13 +177,20 @@ async def verify(home):
                     canonical=next(row['canonical_session']['id'] for row in await ops.profiles() if row['name']==p)
                     rows=db.execute('SELECT role,content FROM messages WHERE session_id=?',(canonical,)).fetchall()
                     text=json.dumps(rows)
-                    assert 'PEER_REPLY_NONCE' not in text and 'PEER_RECEIPT_NONCE' not in text,text
-                    if p=='chloe': assert 'PEER_INPUT_NONCE' not in text,text
+                    assert 'PEER_RECEIPT_NONCE' not in text,text
+                    if p=='chloe':
+                        assert 'PEER_INPUT_NONCE' not in text and 'PEER_REPLY_NONCE' not in text,text
+                    else:
+                        # The origin sees the peer's result once, only as the bot-authored completion notice.
+                        carriers=[(role,content) for role,content in rows if 'PEER_REPLY_NONCE' in str(content)]
+                        assert len(carriers)==1 and carriers[0][0]=='user' and str(carriers[0][1]).startswith(PEER_RESULT),carriers
                 finally: db.close()
             for profile in ['default','chloe']:
                 bot=store.read()['bots'][profile]
                 assert ledger.references(bot['id'])['exchanges'][0]['id']==ident
             # Test the actual deferred tool through native middleware, not its handler directly.
+            # The completion notice's own turn finished earlier; its events must not end this wait.
+            while not queue.empty(): queue.get_nowait()
             await ops.invoke('chat.send',{'session_id':a['session_id'],'text':'START_FOLLOWUP_EXCHANGE'})
             async with asyncio.timeout(60):
                 while True:

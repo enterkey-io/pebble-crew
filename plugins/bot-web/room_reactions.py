@@ -19,10 +19,9 @@ def initialize(db):
     db.execute('CREATE TABLE IF NOT EXISTS room_reaction_versions(room_key TEXT PRIMARY KEY, revision INTEGER NOT NULL)')
 
 
-def native_db():
-    from gateway.hosted_rooms import default_db_path
-    from pathlib import Path
-    return sqlite3.connect(Path(default_db_path()).resolve().as_uri()+'?mode=ro', uri=True, timeout=2)
+def native_db(room_id):
+    from .room_identity import room_database
+    return room_database(identifier(room_id))
 
 
 def room(db, room_id):
@@ -71,7 +70,7 @@ def set_reaction(store, target, db, actor, chosen, *, event_id=None, messages_ba
 
 def owner_react(store, params):
     fields(params, ['room_id', 'event_id', 'emoji'])
-    with closing(native_db()) as db:
+    with closing(native_db(params['room_id'])) as db:
         return set_reaction(store, room(db, params['room_id']), db, 'owner', params['emoji'], event_id=params['event_id'])
 
 
@@ -81,7 +80,7 @@ def agent_react(store, profile, native_room, args):
     if 'message_event_id' in args:
         identifier(args['message_event_id'])
     identity = store.read()['bots'][profile]
-    with closing(native_db()) as db:
+    with closing(native_db(native_room['room_id'])) as db:
         target = room(db, native_room['room_id'])
         if native_room['created_at'] != target['created_at']:
             raise InvalidOperation('This group chat was replaced')
@@ -92,7 +91,7 @@ def agent_react(store, profile, native_room, args):
 
 def project(store, room_id, result):
     from gateway.response_filters import is_intentional_silence_response
-    with closing(native_db()) as db:
+    with closing(native_db(room_id)) as db:
         target = room(db, room_id)
     updates = [receipt(store, target, row[0]) for row in store.db.execute(
         'SELECT event_id FROM room_reactions WHERE room_key=? GROUP BY event_id ORDER BY MAX(seq) DESC LIMIT 1000', (target['key'],))]
@@ -111,7 +110,7 @@ def project(store, room_id, result):
 
 
 def feedback(store, native_room):
-    with closing(native_db()) as db:
+    with closing(native_db(native_room['room_id'])) as db:
         target = room(db, native_room['room_id'])
         events = []
         for event_id, in store.db.execute('SELECT event_id FROM room_reactions WHERE room_key=? GROUP BY event_id ORDER BY MAX(updated) DESC LIMIT 20', (target['key'],)):

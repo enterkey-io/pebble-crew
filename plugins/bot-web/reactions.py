@@ -54,6 +54,9 @@ def runtime_guidance(platform, *, group=False):
         return ''
     from tui_gateway import server
     from model_tools import get_tool_definitions
+    if platform == 'bot_room':
+        # A 0.23 gateway seats a room member on the Desktop surface's toolsets plus bot_room.
+        platform = 'desktop'
     # The older pinned adapter has no separate disabled-toolsets loader.
     disabled = server._load_disabled_toolsets() if hasattr(server, '_load_disabled_toolsets') else None
     tools = get_tool_definitions(enabled_toolsets=server._load_enabled_toolsets(platform),
@@ -92,13 +95,13 @@ def register_runtime(ctx):
     def react(args, session_id=None, **_kwargs):
         store = None
         try:
-            from .runtime import caller
+            from .runtime import caller, native_session_key
             from .workspace import WorkspaceStore, workspace_path
             from gateway.session_context import get_session_env
             from hermes_cli.config import load_config_readonly
             store = WorkspaceStore(workspace_path())
             profile = caller(store, session_id)
-            key = get_session_env('HERMES_SESSION_KEY', '') or get_session_env('HERMES_SESSION_ID', '')
+            key = native_session_key(store, profile)
             if not profile or caller(store, key) != profile:
                 raise ValueError('Verified enrolled native caller required')
             from .room_identity import runtime_room_record

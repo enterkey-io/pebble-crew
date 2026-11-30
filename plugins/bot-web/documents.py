@@ -40,16 +40,16 @@ def register_runtime(ctx):
         try:
             if not isinstance(args, dict) or set(args) != {'path'} or not isinstance(args['path'], str):
                 raise ValueError()
-            from .runtime import caller
+            from .runtime import caller, native_session_key
             from .workspace import WorkspaceStore, workspace_path
             from .room_identity import runtime_room
             from gateway.session_context import get_session_env
             from hermes_cli.profiles import get_profile_dir
-            from hermes_state import SessionDB
+            from .native_store import reader
             from tui_gateway import server
             store = WorkspaceStore(workspace_path())
             profile = caller(store, session_id)
-            key = get_session_env('HERMES_SESSION_KEY', '') or get_session_env('HERMES_SESSION_ID', '')
+            key = native_session_key(store, profile)
             ui_sid = get_session_env('HERMES_UI_SESSION_ID', '')
             if not profile or caller(store, key) != profile or runtime_room(store, profile, key):
                 raise ValueError()
@@ -61,16 +61,13 @@ def register_runtime(ctx):
                     raise ValueError()
                 if (home / 'state.db').is_symlink():
                     raise ValueError()
-                db = SessionDB(db_path=home / 'state.db', read_only=True)
-                try:
-                    canonical = db.get_session_by_title('Bot Chat')
+                with reader(home) as db:
+                    canonical = db.canonical() if db else None
                     if not canonical or canonical.get('archived'):
                         raise ValueError()
-                    lineage = db.get_compression_lineage(db.get_compression_tip(canonical['id']) or canonical['id'])
+                    lineage = db.lineage(db.tip(canonical['id']))
                     if len(lineage) > 32 or key not in lineage or row.get('session_key') not in lineage:
                         raise ValueError()
-                finally:
-                    db.close()
                 document = read_document(home, args['path'])
                 # Native dispatch serializes emission against session closure. The
                 # event is live-only; no pending request can reopen an old document.

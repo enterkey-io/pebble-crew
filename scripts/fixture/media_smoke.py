@@ -38,13 +38,13 @@ async def exercise(root, home, port):
             document = output / 'figures.csv'
             document_bytes = b'owner-local-artifact\n' * 450000
             document.write_bytes(document_bytes)
-            db = SessionDB(db_path=profile_home / 'state.db')
-            canonical = db.get_session_by_title('Bot Chat')['id']
-            message = db.append_message(canonical, 'assistant', f'![Chart](<{picture}>)\n\nMEDIA:"{picture}"\n\n![File URI]({picture.as_uri()})\n\n**File**\nMEDIA:{document}')
-            user = db.append_message(canonical, 'user', f'![Not agent output](<{picture}>)')
-            private = db.append_message(canonical, 'assistant', f'[Private config]({profile_home / "config.yaml"})')
-            for number in range(40): db.append_message(canonical, 'assistant', 'Text without media ' + str(number))
-            db.close()
+            from native_store_fixture import store as native_store
+            with native_store(profile_home) as db:
+                canonical = db.canonical_id()
+                message = db.append(canonical, 'assistant', f'![Chart](<{picture}>)\n\nMEDIA:"{picture}"\n\n![File URI]({picture.as_uri()})\n\n**File**\nMEDIA:{document}')
+                user = db.append(canonical, 'user', f'![Not agent output](<{picture}>)')
+                private = db.append(canonical, 'assistant', f'[Private config]({profile_home / "config.yaml"})')
+                for number in range(40): db.append(canonical, 'assistant', 'Text without media ' + str(number))
             sid = (await ops.invoke('bot.open', {'profile': profile}))['session_id']
             page = await media.list({'session_id': sid, 'cursor': None})
             listed = list(page['files'])

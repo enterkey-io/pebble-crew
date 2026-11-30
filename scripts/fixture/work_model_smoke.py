@@ -56,7 +56,11 @@ class WorkModel(Model):
             return self.respond(data, None, None, 'PROACTIVE_NATIVE_RESULT: Calendar review is ready.')
         if 'PROACTIVE_NATIVE_RESULT:' in user:
             return self.respond(data, None, None, 'Your proactive calendar brief reached this existing chat.')
-        if user.startswith('work kanban task '):
+        # Hermes 0.21 opens a worker turn with "work kanban task <id>"; 0.23 renders the task
+        # card ("# Kanban task <id>: <title>"). Either names the dispatched task.
+        import re as _re
+        worker = _re.match(r'(?:work kanban task |# Kanban task )(t_[A-Za-z0-9]+)', user)
+        if worker:
             if 'COORDINATION_GLOBAL_GOAL' not in json.dumps(data['messages']):
                 WorkModel.worker_missing_context = True
             assert 'COORDINATION_GLOBAL_GOAL' in json.dumps(data['messages']), 'Worker did not receive the current Plan goal'
@@ -68,7 +72,7 @@ class WorkModel(Model):
             if name:
                 assert 'Pebble Crew task reporting:' in json.dumps(data['messages']), 'Worker did not receive the reporting protocol'
                 WorkModel.worker_guided = True
-            task_id = user.split('work kanban task ', 1)[1].split()[0]
+            task_id = worker.group(1)
             import re
             raw_context = '\n'.join(str(m.get('content')) for m in data['messages'])
             workspace_id = re.search(r'"workspace_id":\s*"([^"]+)"', raw_context).group(1)
@@ -352,12 +356,19 @@ async def exercise(root, home, port):
                     return _deliver_result(job, outcome[2])
             delivery_result = await asyncio.to_thread(execute_routine)
             assert delivery_result is None or 'queued' in delivery_result.lower() or 'unverified' in delivery_result.lower(), delivery_result
+            # The native live-owner mailbox hands the routine's result to this existing Bot Chat;
+            # its open session claims it on its own poll. The result lands there exactly once.
             async with asyncio.timeout(60):
                 while True:
                     transcript = await ops.invoke('chat.history', {'session_id': sid})
-                    if 'Your proactive calendar brief reached this existing chat.' in json.dumps(transcript):
+                    delivered = [m for m in transcript['messages'] if 'PROACTIVE_NATIVE_RESULT:' in str(m.get('text'))]
+                    if delivered:
                         break
                     await asyncio.sleep(.2)
+            await asyncio.sleep(6)  # one more mailbox poll: a duplicate delivery would land by now
+            transcript = await ops.invoke('chat.history', {'session_id': sid})
+            delivered = [m for m in transcript['messages'] if 'PROACTIVE_NATIVE_RESULT:' in str(m.get('text'))]
+            assert len(delivered) == 1 and delivered[0]['role'] == 'assistant', delivered
         finally:
             work.close()
         assert soul.read_bytes() == original

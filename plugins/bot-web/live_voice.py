@@ -244,6 +244,14 @@ class LiveVoice:
             ended_at, = self.workspace.db.execute('SELECT ended_at FROM voice_calls WHERE id=?', (ident,)).fetchone()
         return {'id': ident, 'ended_at': ended_at}, bool(added)
 
+    async def with_reply_text(self, sid, status):
+        """Add the hidden call reply's text to a ready spoken-turn status for captions."""
+        if status.get('state') == 'ready' and type(status.get('assistant_row_id')) is int:
+            text = await self.spoken.reply_text(sid, status['assistant_row_id'])
+            if text:
+                status = {**status, 'assistant_text': text}
+        return status
+
     async def invoke(self, operation, params, *, speech_rate=24000, video=False):
         if not supported():
             if operation == 'voice.status':
@@ -281,16 +289,14 @@ class LiveVoice:
             finally:
                 self.starting.discard(sid)
         if operation == 'voice.submit':
-            return await self.spoken.submit(sid, params)
+            # A retried submit of a finished turn replays the same status voice.turn
+            # gives, captions included, so a lost response never drops the reply text.
+            return await self.with_reply_text(sid, await self.spoken.submit(sid, params))
         if operation == 'voice.turn':
             fields(params, ['session_id', 'call_id', 'utterance_id'])
             self.spoken.voice(sid, params['call_id'])
             status = self.spoken.status(params['call_id'], identifier(params['utterance_id']))
-            if status['state'] == 'ready' and type(status['assistant_row_id']) is int:
-                text = await self.spoken.reply_text(sid, status['assistant_row_id'])
-                if text:
-                    status['assistant_text'] = text
-            return status
+            return await self.with_reply_text(sid, status)
         if operation == 'voice.speech':
             voice, text = await self.spoken.speech(sid, params)
             key, _voice = await asyncio.to_thread(eleven_config)
@@ -431,14 +437,14 @@ def register_runtime(ctx):
         try:
             if not isinstance(args, dict) or set(args) - {'replace_key'} or ('replace_key' in args and type(args['replace_key']) is not bool):
                 raise ValueError('No secret values accepted')
-            from .runtime import caller
+            from .runtime import caller, native_session_key
             from .workspace import WorkspaceStore, workspace_path
             from gateway.session_context import get_session_env
             from tui_gateway import server
             store = WorkspaceStore(workspace_path())
             profile = caller(store, session_id)
             from .room_identity import runtime_room
-            key = get_session_env('HERMES_SESSION_KEY', '') or get_session_env('HERMES_SESSION_ID', '')
+            key = native_session_key(store, profile)
             if not profile or caller(store, key) != profile or runtime_room(store, profile, key):
                 raise ValueError('A verified direct chat is required')
             ui_sid = get_session_env('HERMES_UI_SESSION_ID')

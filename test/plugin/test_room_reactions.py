@@ -36,6 +36,8 @@ class RoomReactionTests(unittest.TestCase):
             db.commit()
         self.modules = patch.dict(sys.modules, {
             'gateway.hosted_rooms': SimpleNamespace(default_db_path=lambda: self.native),
+            # The single coordination store of Hermes 0.21 (no storage interface installed).
+            'persistence_assembly': None,
             'gateway.response_filters': SimpleNamespace(is_intentional_silence_response=lambda text: text == 'NO_REPLY'),
         })
         self.modules.start()

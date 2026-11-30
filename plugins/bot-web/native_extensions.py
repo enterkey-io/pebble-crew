@@ -115,9 +115,54 @@ def register(source):
 
     server.method('bot_web.avatar.assets')(avatar_assets)
 
+    def hand_to_owner(rid, params):
+        """Serve-hosted builds: the gateway that owns the profile must own its Bot Chat before this
+        backend resumes it, so cron, peer and platform deliveries reach it and this backend relays
+        (prompts forward to the owner). Hermes adopts a chat only while no local writer holds it.
+        Returns an error response, or None to continue with the normal native resume."""
+        from compatibility import check_native_adapter
+        if check_native_adapter().get('native_host', 'stdio') != 'serve':
+            return None
+        import asyncio
+        from hermes_cli.profiles import get_profile_dir, list_profiles
+        from tui_gateway.owner_forward import connect_owner, discover_owner
+        if params['profile'] not in {p.name for p in list_profiles()}:
+            return server._err(rid, -32602, 'Invalid conversation resume')
+        home = Path(get_profile_dir(params['profile'])).resolve()
+        try:
+            endpoint = discover_owner(home)
+        except Exception:
+            return server._err(rid, 5124, 'The Hermes gateway for this pebble is not running. Start it, then reopen the chat.')
+
+        async def owner(method, **extra):
+            # Adoption needs no transcript: this backend's own resume below reads it.
+            async with connect_owner(home, endpoint, max_size=32 * 1024 * 1024) as client:
+                return await client.rpc(method, session_id=params['session_id'], **extra)
+        try:
+            asyncio.run(owner('session.info'))
+            return None  # the owner already holds this chat
+        except Exception:
+            pass
+        with server._sessions_lock:
+            local = [(sid, row) for sid, row in server._sessions.items()
+                     if row.get('session_key') == params['session_id']
+                     and Path(row.get('profile_home') or server._hermes_home).resolve() == home]
+        if any(row.get('running') for _, row in local):
+            return server._err(rid, 5125, 'This chat is still finishing a reply here; reopen it in a moment.')
+        for sid, _ in local:  # this backend's own idle handles only
+            server._methods['session.close'](rid, {'session_id': sid})
+        try:
+            asyncio.run(owner('session.resume', omit_messages=True))
+        except Exception:
+            return server._err(rid, 5124, 'The Hermes gateway did not take over this chat. Try again in a moment.')
+        return None
+
     def resume(rid, params):
         if not isinstance(params, dict) or set(params) != {'profile', 'session_id'}:
             return server._err(rid, -32602, 'Invalid conversation resume')
+        refused = hand_to_owner(rid, params)
+        if refused is not None:
+            return refused
         # Use the normal native handler/interactive approval lifecycle. The old
         # supported Hermes build ignores omit_messages, so compact its result
         # before stdio serialization too; no native handler is replaced.
@@ -145,16 +190,17 @@ def register(source):
         # stable identity of this exact receipt without replaying the prompt.
         from conversation_history import message_uid
         try:
+            from native_store import wrap
             with server._session_db(session) as db:
-                around = getattr(db, 'get_messages_around', None)
-                if around:
+                if db is not None:
+                    view = wrap(db)
                     for key in dict.fromkeys((before, target_key(session))):
                         if not key:
                             continue
-                        for row in around(key, row_id, window=0)['window']:
-                            if row['id'] == row_id and row['role'] == 'user':
-                                if uid := message_uid(row.get('message_uid')):
-                                    return server._ok(rid, {**result, 'user_message_uid': uid})
+                        row = view.row(key, row_id)
+                        if row and row['role'] == 'user':
+                            if uid := message_uid(row.get('message_uid')):
+                                return server._ok(rid, {**result, 'user_message_uid': uid})
         except Exception:
             # The native submit already ran. An optional lookup cannot change
             # the outcome or cause the caller to retry the mutation.

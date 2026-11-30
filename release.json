@@ -1,13 +1,14 @@
 {
-  "version": "0.7.22-preview.61",
-  "tag": "v0.7.22-preview.61",
+  "version": "0.7.23-preview.62",
+  "tag": "v0.7.23-preview.62",
   "channel": "preview",
   "repository": "enterkey-io/pebble-crew",
   "bridge_protocol": "hermes-bot-web.v1",
-  "bridge_version": "0.7.22",
-  "hermes_revision": "af0cd4df34c73e41bcfcfa46c4081d1d83bdc81a",
+  "bridge_version": "0.7.23",
+  "hermes_revision": "d3e37f7dc93dd91717a3710d8c5b2532fdae44b5",
   "hermes_revisions": [
     "29112bef099274229cadff79cdff7bf7b99c4b77",
-    "af0cd4df34c73e41bcfcfa46c4081d1d83bdc81a"
+    "af0cd4df34c73e41bcfcfa46c4081d1d83bdc81a",
+    "d3e37f7dc93dd91717a3710d8c5b2532fdae44b5"
   ]
 }
