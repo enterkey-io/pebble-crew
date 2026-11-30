@@ -19,6 +19,7 @@ def register(ctx):
         parser.add_argument("--supervisor", choices=["external", "systemd-user", "launchd"], default="external")
         parser.add_argument("--public", action="store_true", help="Verify the real HTTPS route")
         parser.add_argument("--ca-file", help="Additional trusted CA for an operator-controlled private HTTPS route")
+        parser.add_argument("--via", help="verify: check the bridge over an address the host or tailnet reaches (http to a private/tailnet IP, or https)")
         parser.add_argument("--renew-setup", action="store_true", help="Replace only an unclaimed initial setup proof")
         parser.add_argument("--all", action="store_true", help="Required with revoke: invalidate every legacy browser grant and all connection leases")
 
@@ -30,6 +31,10 @@ def register(ctx):
             import json
             from . import host_install, host_service
             directory = host_install.state_dir()
+            if args.action == "update":
+                # Activation is confirmed by the running manager; without it the update would
+                # only time out and roll back. Fail before changing anything.
+                host_service.require_manager(directory)
             if args.action in {"install", "update"}:
                 origin = args.origin or (host_install.load_install(directory)["origin"] if args.action == "update" else None)
                 if not origin:
@@ -51,7 +56,9 @@ def register(ctx):
             elif args.action == "service":
                 result = host_service.enable_supervisor(directory)
             elif args.action in {"status", "verify"}:
-                result = host_service.status(directory, public=args.public, stream=args.action == "verify", ca_file=args.ca_file)
+                if args.via and args.action != "verify":
+                    raise ValueError("--via is only for verify")
+                result = host_service.status(directory, public=args.public, stream=args.action == "verify", ca_file=args.ca_file, via=args.via)
             elif args.action == "setup-link":
                 result = host_install.setup_link(directory, renew=args.renew_setup)
             else:
@@ -68,7 +75,14 @@ def register(ctx):
             from .setup import config_path
             from .trust import trust_path
             from .version import VERSION
+            from .compatibility import gateway_report, hermes_version
+            package_version = report["distribution_version"]
+            report["distribution_version"], report["version_source"] = hermes_version(report)
+            report["package_metadata_version"] = package_version
             report.update(bridge_version=VERSION, connection_configured=config_path().is_file(), owner_issuer_enrolled=trust_path().is_file())
+            if report["supported"] and report.get("native_host") == "serve":
+                # Hermes 0.23+: every enrolled pebble needs a running gateway (read-only check).
+                report["gateways"] = gateway_report()
             print(json.dumps(report, indent=2))
             if not report["supported"]:
                 raise SystemExit(2)

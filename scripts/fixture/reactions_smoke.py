@@ -145,6 +145,12 @@ async def exercise(root, home, port):
         user_seq = max(e['seq'] for e in log['events'] if e['kind'] == 'message.user')
         assert not any(e['kind'] == 'message.member' and (e.get('payload', {}).get('text') or '').strip() for e in log['events'] if e['seq'] > user_seq), log
         assert soul.read_bytes() == original_soul
+        # The group's members run on separate gateways in the production shape; the owner can
+        # still disband it, and it leaves the native room list.
+        if gateway.room_disband_supported:
+            assert await service.invoke('room.disband', {'room_id': 'reaction-group'}) == {'deleted': 'reaction-group'}
+            listed = await gateway.call('groups.list', {'limit': 100, 'offset': 0})
+            assert 'reaction-group' not in {room.get('room_id') for room in listed.get('rooms', [])}, listed
         await gateway.stop()
         from bot_web.setup import sync_runtime
         before = Model.turns

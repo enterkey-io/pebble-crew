@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Install Pebble Crew</title><link rel="stylesheet" href="/install.css"></head><body><header><a href="/">← Back to app</a></header><main><section class="owner-note"><p class="eyebrow">FOR THE OWNER</p><h1>Give this page to your Hermes agent.</h1><p>Your agent installs the plugin on your Hermes host, sets up reliable startup and a private web address, then gives you one private setup link. Open it to create your administrator login and bring in your existing primary agent.</p><p>The plugin includes the web app. Your conversations, memory, service credentials and login stay on your infrastructure. No pairing conversation is needed.</p><a href="/install.md">Read or copy the plain-text instructions ↗</a></section><nav aria-label="Installer downloads"><a href="https://github.com/enterkey-io/pebble-crew/releases/download/v0.7.23-preview.62/workspace-manifest.json">Package manifest</a><a href="https://github.com/enterkey-io/pebble-crew/releases/download/v0.7.23-preview.62/workspace-plugin-preview.zip">Complete plugin</a><a href="https://github.com/enterkey-io/pebble-crew/releases/download/v0.7.23-preview.62/workspace-source-preview.zip">Source code</a></nav><article><h1>Install Pebble Crew</h1>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Install Pebble Crew</title><link rel="stylesheet" href="/install.css"></head><body><header><a href="/">← Back to app</a></header><main><section class="owner-note"><p class="eyebrow">FOR THE OWNER</p><h1>Give this page to your Hermes agent.</h1><p>Your agent installs the plugin on your Hermes host, sets up reliable startup and a private web address, then gives you one private setup link. Open it to create your administrator login and bring in your existing primary agent.</p><p>The plugin includes the web app. Your conversations, memory, service credentials and login stay on your infrastructure. No pairing conversation is needed.</p><a href="/install.md">Read or copy the plain-text instructions ↗</a></section><nav aria-label="Installer source"><a href="https://github.com/enterkey-io/pebble-crew/tree/v0.7.24-preview.63">Tagged source to build the plugin from</a></nav><article><h1>Install Pebble Crew</h1>
 <p>For the owner&#x27;s Hermes installation agent: install the <strong>combined plugin</strong> on the</p>
 <p>owner&#x27;s Hermes host. It includes the web app, owner login and native Bot Mode</p>
 <p>integration. Finish supervision and HTTPS verification, then give the owner **one</p>
@@ -57,17 +57,28 @@
 <p>service or network route. If deployment authority is missing, report that exact</p>
 <p>requirement before promising a URL. A terminal or <code>nohup</code> process is not a finished</p>
 <p>installation.</p>
-<h2>3. Obtain the immutable combined release</h2>
-<p>Candidate: <code>v0.7.23-preview.62</code>. If these assets are not published, stop and report</p>
-<p>that the candidate is unavailable. Do not substitute main or an API-only package.</p>
-<p class="bullet">• <a href="https://github.com/enterkey-io/pebble-crew/releases/download/v0.7.23-preview.62/workspace-manifest.json" rel="noreferrer">Manifest</a></p>
-<p class="bullet">• <a href="https://github.com/enterkey-io/pebble-crew/releases/download/v0.7.23-preview.62/SHA256SUMS" rel="noreferrer">SHA256SUMS</a></p>
-<p class="bullet">• <a href="https://github.com/enterkey-io/pebble-crew/releases/download/v0.7.23-preview.62/workspace-plugin-preview.zip" rel="noreferrer">Complete plugin</a></p>
-<p class="bullet">• <a href="https://github.com/enterkey-io/pebble-crew/releases/download/v0.7.23-preview.62/workspace-source-preview.zip" rel="noreferrer">Source</a></p>
-<p>Verify size and SHA-256 against both manifest and checksum file. Reject absolute</p>
-<p>archive paths, traversal, symlinks and entries escaping private staging. The</p>
-<p>installable directory is <code>bot-web/</code>, including <code>web-runtime/</code>. The repository root</p>
-<p>is development source, not a prebuilt plugin. Owners do not need to fork it.</p>
+<h2>3. Build the plugin from the tagged source</h2>
+<p>Candidate: <code>v0.7.24-preview.63</code>. Pebble Crew publishes no release downloads; build the</p>
+<p>combined plugin yourself from that tag of the</p>
+<p><a href="https://github.com/enterkey-io/pebble-crew/tree/v0.7.24-preview.63" rel="noreferrer">source</a>, on a build</p>
+<p>machine with Node (see <code>.nvmrc</code>) and Python 3, never on the owner&#x27;s Hermes host. If the</p>
+<p>tag does not exist, stop and report that the candidate is unavailable. Do not</p>
+<p>substitute <code>main</code>, an unreviewed branch or an API-only package.</p>
+<pre><code>git clone --branch v0.7.24-preview.63 --depth 1 https://github.com/enterkey-io/pebble-crew.git pebble-crew-build
+cd pebble-crew-build
+git describe --tags --exact-match   # must print the candidate tag
+npm ci --ignore-scripts
+npm run package                     # builds and writes artifacts/packages/
+(cd artifacts/packages &amp;&amp; sha256sum -c SHA256SUMS)</code></pre>
+<p><code>artifacts/packages/</code> then holds <code>workspace-plugin-preview.zip</code> (the complete plugin),</p>
+<p><code>workspace-manifest.json</code> and <code>SHA256SUMS</code>. Check that the manifest&#x27;s <code>version</code> and</p>
+<p><code>tag</code> match the candidate and its <code>hermes_revisions</code> include the Hermes revision the</p>
+<p>owner runs. Copy the ZIP, manifest and checksum file to the Hermes host privately</p>
+<p>(for example <code>scp</code> over the tailnet) and verify the checksums again there.</p>
+<p>Unpack into private staging. Reject absolute archive paths, traversal, symlinks and</p>
+<p>entries escaping staging. The installable directory is <code>bot-web/</code>, including</p>
+<p><code>web-runtime/</code>. The repository root is development source, not a prebuilt plugin.</p>
+<p>Owners do not need to fork it.</p>
 <p>Back up existing plugin code privately, then put the complete <code>bot-web/</code> directory</p>
 <p>in the root Hermes home&#x27;s plugins directory and enable it natively. Preserve</p>
 <p><code>$HERMES_HOME/bot-web/</code>: mutable state never comes from package files.</p>
@@ -136,7 +147,7 @@ hermes bot-web verify --public</code></pre>
 <p>login. Do not claim the account for the owner or run paid-model tests without</p>
 <p>their authorization.</p>
 <h2>Updates and rollback</h2>
-<p>For an existing combined-plugin installation, obtain and verify the new combined ZIP as in step 3, back up</p>
+<p>For an existing combined-plugin installation, build and verify the new combined ZIP from its tag as in step 3, back up</p>
 <p>and replace only the installed plugin code (preserving all state). Wait for native</p>
 <p>work to finish and stop independent profile processes for maintenance. Activate</p>
 <p>the verified host with <code>hermes bot-web update</code> first, then copy runtime code from</p>
@@ -152,10 +163,14 @@ hermes bot-web verify --public</code></pre>
 <p>staged dependency directories or changes personas or credentials.</p>
 <p>Keep the existing origin, ports, owner login, agent</p>
 <p>bindings and supervisor. Run <code>hermes bot-web verify --public</code> through the existing</p>
-<p>HTTPS route; no new setup link, login creation or pairing is required. If the</p>
+<p>HTTPS route; no new setup link, login creation or pairing is required. Where the</p>
+<p>host has no public DNS or outbound access (an Olares pod), run `hermes bot-web verify</p>
+<p>--via URL<code> instead, with the bridge address the host or tailnet reaches (</code>http://` to a</p>
+<p>private or tailnet IP, or <code>https://</code>). It proves the bridge, an operator connect and</p>
+<p>disconnect of its own lease and a heartbeat over that path, and changes nothing. If the</p>
 <p>new release is activated, also check <code>/version.json</code> through that app URL and</p>
 <p>confirm its tag matches the release being installed. Do not report success from</p>
-<p>the downloaded ZIP or plugin metadata alone. Ask the owner to reload or reopen</p>
+<p>the built ZIP or plugin metadata alone. Ask the owner to reload or reopen</p>
 <p>the app once to load the updated screens; preserve browser data and login.</p>
 <p>If the</p>
 <p>owner has not claimed the initial login, retrieve its still-valid private link</p>
@@ -163,11 +178,11 @@ hermes bot-web verify --public</code></pre>
 <p><code>setup-link</code> returns <code>expires</code> (Unix epoch milliseconds) and <code>expires_in</code> (whole</p>
 <p>remaining seconds). Its output contains the private file path, never the secret.</p>
 <p>Event parsing and legacy access controls are specified in</p>
-<p><a href="https://github.com/enterkey-io/pebble-crew/blob/v0.7.23-preview.62/docs/WIRE_PROTOCOL.md" rel="noreferrer">the wire protocol</a>.</p>
+<p><a href="https://github.com/enterkey-io/pebble-crew/blob/v0.7.24-preview.63/docs/WIRE_PROTOCOL.md" rel="noreferrer">the wire protocol</a>.</p>
 <p>Never use global revocation for diagnostic cleanup: use DELETE <code>/v1/connect</code></p>
 <p>with the probe&#x27;s own lease. Global revocation now requires `hermes bot-web revoke</p>
 <p>--all<code> or the operator-only HTTP body </code>{&quot;all&quot;:true}`.</p>
-<p>Verify the next combined release, back up and replace only installed plugin code,</p>
+<p>Build and verify the next combined plugin from its tag (step 3), back up and replace only installed plugin code,</p>
 <p>and enable it natively. Running services keep using their immutable snapshot until</p>
 <p>activation; preserve private state and native stores.</p>
 <pre><code>hermes bot-web runtime-status
@@ -323,5 +338,5 @@ hermes bot-web verify --public</code></pre>
 <p>successfully connected to Hermes. The device then appears in Devices and can be</p>
 <p>revoked independently. No second login or approval is needed.</p>
 <p>The native credential stays in device Keychain; its hash stays on the owner&#x27;s host.</p>
-<p>Use <a href="https://github.com/enterkey-io/pebble-crew/blob/v0.7.23-preview.62/docs/NATIVE_DEVICE_ENROLLMENT.md" rel="noreferrer">the device contract</a> for protocol and acceptance</p>
-<p>details. Never paste an invitation or permanent device credential into chat or logs.</p></article></main><footer>This page contains installation instructions and public software packages. No owner credentials are requested here.</footer></body></html>
+<p>Use <a href="https://github.com/enterkey-io/pebble-crew/blob/v0.7.24-preview.63/docs/NATIVE_DEVICE_ENROLLMENT.md" rel="noreferrer">the device contract</a> for protocol and acceptance</p>
+<p>details. Never paste an invitation or permanent device credential into chat or logs.</p></article></main><footer>This page contains installation instructions and a link to the public source. No owner credentials are requested here.</footer></body></html>

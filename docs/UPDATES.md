@@ -104,3 +104,17 @@ platform deliveries reach it. Group-chat reads resolve the store Hermes routes
 each room to (read-only). Plugin dependencies are ranges that admit both Hermes
 cores' pins. Install, unpark, `hermes bot-web update`, `sync-runtime
 --native-idle`, then restart, as for any update.
+
+## 0.7.24: group chats across per-profile gateways
+
+On Hermes 0.23.5 with one gateway per profile (Olares), a new group chat names each
+selected pebble whose own gateway is running as an explicit room destination of the
+owning default profile (`hosted_rooms.profiles: {name: absolute home}`, Hermes's
+documented setting for a profile another local gateway owns). Owner-set entries are
+never replaced, and a pebble whose gateway is stopped is refused before anything is
+created. Existing rooms are unchanged. The install guide describes building the plugin
+from the tagged source (no release downloads). `hermes bot-web verify --via URL` checks
+the bridge over the host or tailnet path, read-only. `hermes bot-web doctor` reports
+the Hermes version from the install stamp or the fingerprinted build and lists enrolled
+pebbles whose gateway is not running. `hermes bot-web update` refuses up front when
+the Pebble Crew service is stopped.

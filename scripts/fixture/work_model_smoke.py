@@ -49,6 +49,9 @@ class WorkModel(Model):
         WorkModel.requests += 1
         payload = self.rfile.read(int(self.headers['Content-Length']))
         data = json.loads(payload)
+        # Kept for diagnosis: which request, if any, lands inside a model-free window.
+        WorkModel.log = getattr(WorkModel, 'log', [])
+        WorkModel.log.append((WorkModel.requests, [str(m.get('content'))[:160] for m in data.get('messages', []) if m.get('role') in ('system', 'user')][-2:]))
         if any(str(m.get('content', '')).startswith('You name chat sessions.') for m in data.get('messages', []) if m.get('role') == 'system') and not data.get('tools'):
             return self.respond(data, None, None, json.dumps({'title': 'Native task acceptance'}))
         user = str(next((m.get('content') for m in reversed(data.get('messages', [])) if m.get('role') == 'user'), ''))
@@ -342,7 +345,11 @@ async def exercise(root, home, port):
             saved = setup.invoke('work.proactive.enable', request, 'owner')
             assert saved['state'] == 'completed', saved
             assert setup.invoke('work.proactive.enable', request, 'owner') == saved
-            assert WorkModel.requests == before_setup, 'Routine setup called a model'
+            # A gateway's own Kanban triage decomposer may run on the earlier triage task at any
+            # time; it is not routine setup. Every other model request in this window fails.
+            during = [e for e in WorkModel.log if e[0] > before_setup
+                      and not any(text.startswith('You are the Kanban decomposer') for text in e[1])]
+            assert not during, ('Routine setup called a model', during)
             assert not (home / 'unexpected-tool-call').exists(), 'Discovery invoked a tool'
             adapter = NativeProactive('default')
             with adapter.scoped():
