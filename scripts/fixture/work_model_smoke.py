@@ -352,12 +352,19 @@ async def exercise(root, home, port):
                     return _deliver_result(job, outcome[2])
             delivery_result = await asyncio.to_thread(execute_routine)
             assert delivery_result is None or 'queued' in delivery_result.lower() or 'unverified' in delivery_result.lower(), delivery_result
+            # The native live-owner mailbox hands the routine's result to this existing Bot Chat;
+            # its open session claims it on its own poll. The result lands there exactly once.
             async with asyncio.timeout(60):
                 while True:
                     transcript = await ops.invoke('chat.history', {'session_id': sid})
-                    if 'Your proactive calendar brief reached this existing chat.' in json.dumps(transcript):
+                    delivered = [m for m in transcript['messages'] if 'PROACTIVE_NATIVE_RESULT:' in str(m.get('text'))]
+                    if delivered:
                         break
                     await asyncio.sleep(.2)
+            await asyncio.sleep(6)  # one more mailbox poll: a duplicate delivery would land by now
+            transcript = await ops.invoke('chat.history', {'session_id': sid})
+            delivered = [m for m in transcript['messages'] if 'PROACTIVE_NATIVE_RESULT:' in str(m.get('text'))]
+            assert len(delivered) == 1 and delivered[0]['role'] == 'assistant', delivered
         finally:
             work.close()
         assert soul.read_bytes() == original
