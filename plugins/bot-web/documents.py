@@ -40,7 +40,7 @@ def register_runtime(ctx):
         try:
             if not isinstance(args, dict) or set(args) != {'path'} or not isinstance(args['path'], str):
                 raise ValueError()
-            from .runtime import caller
+            from .runtime import caller, native_session_key
             from .workspace import WorkspaceStore, workspace_path
             from .room_identity import runtime_room
             from gateway.session_context import get_session_env
@@ -49,7 +49,7 @@ def register_runtime(ctx):
             from tui_gateway import server
             store = WorkspaceStore(workspace_path())
             profile = caller(store, session_id)
-            key = get_session_env('HERMES_SESSION_KEY', '') or get_session_env('HERMES_SESSION_ID', '')
+            key = native_session_key(store, profile)
             ui_sid = get_session_env('HERMES_UI_SESSION_ID', '')
             if not profile or caller(store, key) != profile or runtime_room(store, profile, key):
                 raise ValueError()

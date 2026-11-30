@@ -6,6 +6,52 @@ import re
 import sqlite3
 from .operations import InvalidOperation
 
+def _read_only(path):
+    return sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True, timeout=2)
+
+
+def room_database(room_id):
+    """A read-only connection to the one store Hermes routes ``room_id`` to.
+
+    Hermes 0.21 keeps rooms in the root ``shared-state.db``. From 0.23 a room the standalone
+    backend still drives stays there, while a room created through, or handed to, the root
+    gateway lives in that gateway's own store (``tui_gateway/methods_groups_forward.py``). Only
+    those two Hermes-resolved stores are read; a room in both, in neither, or held by a gateway
+    that is not running is refused, never guessed.
+    """
+    from gateway.hosted_rooms import default_db_path
+    standalone = Path(default_db_path())
+    try:
+        from persistence_assembly import profile_scope, store_location
+    except ImportError:  # Hermes 0.21: one coordination store
+        return _read_only(standalone)
+    from gateway.hosted_rooms_gateway_import import handoff_gateway_id
+    root = standalone.parent
+    gateway_store = store_location(profile_scope(home=root))
+    holders = []
+    for path, fenced in ((standalone, handoff_gateway_id()), (gateway_store, None)):
+        if path is None or not Path(path).is_file():
+            continue
+        db = _read_only(path)
+        try:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            row = db.execute('SELECT authority_gateway_id FROM hosted_rooms WHERE room_id=?',
+                             (room_id,)).fetchone() if 'hosted_rooms' in tables else None
+        finally:
+            db.close()
+        if row is not None and (fenced is None or row[0] != fenced):
+            holders.append(Path(path))
+    if len(holders) > 1:
+        raise InvalidOperation('This group chat has more than one owner; refusing to guess')
+    if not holders:
+        raise InvalidOperation('This group chat is no longer available')
+    if holders[0] != standalone:
+        from hermes_cli.gateway_runtime import discover_gateway_endpoint
+        if discover_gateway_endpoint(root, timeout=5).state != 'ready':
+            raise InvalidOperation('The Hermes gateway that holds this group chat is not running')
+    return _read_only(holders[0])
+
+
 MENTION = re.compile(r'(?<![A-Za-z0-9_])@([A-Za-z][A-Za-z0-9_-]{1,127})(?![A-Za-z0-9_-])')
 
 
@@ -78,11 +124,11 @@ def runtime_room_record(store, profile, session_id):
     if source != 'bot_room' or not isinstance(title, str) or not title.startswith('Group: '):
         return None
     room_id = title[len('Group: '):]
-    # Hermes moved room coordination from state.db to shared-state.db between
-    # supported builds. Resolve it through its own adapter, never a guessed filename.
-    from gateway.hosted_rooms import default_db_path
-    path = Path(default_db_path())
-    db = sqlite3.connect(path.resolve().as_uri()+'?mode=ro', uri=True, timeout=1)
+    # Resolve the store Hermes routes this room to, never a guessed filename.
+    try:
+        db = room_database(room_id)
+    except InvalidOperation:
+        return None
     try:
         row = db.execute('SELECT members_json,created_at FROM hosted_rooms WHERE room_id=? AND disbanded_at IS NULL', (room_id,)).fetchone()
     finally:

@@ -41,6 +41,14 @@ def reader(home):
         yield _StoreView(store)
 
 
+def wrap(db):
+    """The same read verbs over a store Hermes handed us (``server._session_db``): a
+    storage-interface handle on 0.23+, a ``SessionDB`` on 0.21."""
+    if hasattr(db, 'get_messages'):
+        return _SessionDBView(db)
+    return _StoreView(db)
+
+
 class _StoreView:
     """Hermes >= 0.23: the documented storage-interface replacements for the old SessionDB verbs."""
 
@@ -62,11 +70,13 @@ class _StoreView:
         """Compression lineage, root first through the tip."""
         return list(self.store.lineage.lineage(session_id))
 
-    def messages(self, session_id, *, include_compacted=False, limit=None, offset=0, latest=False):
+    def messages(self, session_id, *, include_compacted=False, limit=None, offset=0, latest=False,
+                 include_lineage=False):
         from persistence.conversation.messages import TranscriptRead, TranscriptView
         view = TranscriptView.DISPLAY if include_compacted else TranscriptView.ACTIVE
         rows = self.store.messages.read_transcript(
-            session_id, TranscriptRead(view=view, limit=limit, offset=offset, latest=latest))
+            session_id, TranscriptRead(view=view, limit=limit, offset=offset, latest=latest,
+                                       include_lineage=include_lineage))
         return [row.as_wire_row() for row in rows]
 
     def row(self, session_id, row_id):
@@ -114,9 +124,11 @@ class _SessionDBView:
     def lineage(self, session_id):
         return list(self.db.get_compression_lineage(session_id))
 
-    def messages(self, session_id, *, include_compacted=False, limit=None, offset=0, latest=False):
+    def messages(self, session_id, *, include_compacted=False, limit=None, offset=0, latest=False,
+                 include_lineage=False):
         return self.db.get_messages(session_id, include_inactive=False, include_compacted=include_compacted,
-                                    limit=limit, offset=offset, latest=latest)
+                                    limit=limit, offset=offset, latest=latest,
+                                    **({'include_ancestors': True} if include_lineage else {}))
 
     def row(self, session_id, row_id):
         rows = self.db.get_messages_around(session_id, row_id, window=0).get('window', [])

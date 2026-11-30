@@ -437,14 +437,14 @@ def register_runtime(ctx):
         try:
             if not isinstance(args, dict) or set(args) - {'replace_key'} or ('replace_key' in args and type(args['replace_key']) is not bool):
                 raise ValueError('No secret values accepted')
-            from .runtime import caller
+            from .runtime import caller, native_session_key
             from .workspace import WorkspaceStore, workspace_path
             from gateway.session_context import get_session_env
             from tui_gateway import server
             store = WorkspaceStore(workspace_path())
             profile = caller(store, session_id)
             from .room_identity import runtime_room
-            key = get_session_env('HERMES_SESSION_KEY', '') or get_session_env('HERMES_SESSION_ID', '')
+            key = native_session_key(store, profile)
             if not profile or caller(store, key) != profile or runtime_room(store, profile, key):
                 raise ValueError('A verified direct chat is required')
             ui_sid = get_session_env('HERMES_UI_SESSION_ID')

@@ -6,7 +6,7 @@ never typed by hand) and prints the entry as a Python literal. ``--write`` repla
 appends the entry for that revision in plugins/bot-web/compatibility.py.
 
     python3 scripts/fingerprint-hermes-build.py /path/to/hermes-agent <revision> \
-        --version 0.23.5 --server-requests [--extra tui_gateway-relative-path ...] [--write]
+        --version 0.23.5 --server-requests [--native-host serve] [--extra tui_gateway-relative-path ...] [--write]
 
 The file list is the union of the tested surface every build shares (the oldest entry's
 files) plus ``--extra`` paths for surfaces this build added. Paths are relative to the
@@ -49,6 +49,8 @@ def main():
     parser.add_argument('--version', required=True)
     parser.add_argument('--server-requests', action='store_true')
     parser.add_argument('--extra', action='append', default=[])
+    parser.add_argument('--native-host', choices=['stdio', 'serve'], default='stdio',
+                        help='serve: host the native server as the standalone serve backend (entry claims the home)')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     revision = subprocess.run(['git', '-C', args.source, 'rev-parse', '--verify', args.revision + '^{commit}'],
@@ -64,7 +66,10 @@ def main():
     for name in args.extra:
         if files[name] is None:
             raise SystemExit(f'--extra {name} is absent at {revision}: an added surface must exist')
-    entry = {'version': args.version, 'revision': revision, 'server_requests': args.server_requests, 'files': files}
+    entry = {'version': args.version, 'revision': revision, 'server_requests': args.server_requests}
+    if args.native_host != 'stdio':
+        entry['native_host'] = args.native_host
+    entry['files'] = files
     if not args.write:
         pprint.pprint(entry, sort_dicts=False, width=120)
         return

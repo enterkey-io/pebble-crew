@@ -1,4 +1,9 @@
-"""One persistent, local Hermes stdio child; never one child per browser/request."""
+"""One persistent, local Hermes child; never one child per browser/request.
+
+The tested build decides how that child hosts Hermes's tui_gateway server: over stdio
+(``tui_gateway.entry``, 0.21.x) or, on builds where that entry claims the home a running
+gateway owns, as Hermes's own standalone ``serve`` backend on a private loopback socket.
+"""
 
 import asyncio
 import json
@@ -27,12 +32,77 @@ class NativeError(Exception):
                 reason = 'room_history_expired'
             elif error.get('message') == 'hosted room not found' and not data:
                 reason = 'room_not_found'
+        elif (isinstance(error, dict) and error.get('code') == 4001 and isinstance(error.get('data'), dict)
+              and error['data'].get('reason') == 'permission_denied'):
+            # A gateway-owned store answers an unknown room exactly like another owner's room.
+            reason = 'permission_denied'
         return cls('Hermes rejected the operation', reason=reason)
+
+
+class _StdioChannel:
+    """JSON-RPC lines over the child's stdin/stdout (``tui_gateway.entry``)."""
+
+    def __init__(self, process):
+        self.process = process
+
+    async def send(self, frame):
+        self.process.stdin.write((json.dumps(frame) + "\n").encode())
+        await self.process.stdin.drain()
+
+    async def receive(self):
+        return await self.process.stdout.readline()
+
+    async def close(self):
+        self.process.stdin.close()
+
+
+class _WebSocketChannel:
+    """The same JSON-RPC frames over the standalone backend's ``/api/ws``."""
+
+    def __init__(self, websocket):
+        self.websocket = websocket
+
+    async def send(self, frame):
+        await self.websocket.send(json.dumps(frame))
+
+    async def receive(self):
+        from websockets.exceptions import ConnectionClosed
+        try:
+            frame = await self.websocket.recv()
+        except ConnectionClosed:
+            return b""
+        return frame.encode() if isinstance(frame, str) else frame
+
+    async def close(self):
+        await self.websocket.close()
+
+
+def native_host(build):
+    """How the tested build hosts the native server: ``stdio`` unless its entry says ``serve``."""
+    return build.get("native_host", "stdio")
+
+
+async def _connect_backend(process, port, token, *, timeout=90):
+    """Dial the child's loopback backend once it listens; never another process's server."""
+    from websockets.asyncio.client import connect
+    url = f"ws://127.0.0.1:{port}/api/ws?token={token}"
+    deadline = time.monotonic() + timeout
+    while True:
+        if process.returncode is not None:
+            raise NativeError("Hermes native backend exited during startup")
+        try:
+            return await connect(url, proxy=None, open_timeout=5, max_size=32 * 1024 * 1024,
+                                 ping_interval=None)
+        except (OSError, TimeoutError) as error:
+            if time.monotonic() >= deadline:
+                raise NativeError("Hermes native backend did not start") from error
+            await asyncio.sleep(0.25)
 
 
 class NativeGateway:
     def __init__(self):
         self.process = None
+        self.channel = None
         self.pending = {}
         self.listeners = set()
         self.reader = None
@@ -76,12 +146,33 @@ class NativeGateway:
         env["HERMES_SINGLE_QUERY_SESSION"] = ""
         # This client's lifecycle feed is independent of terminal display preferences.
         env["HERMES_TUI_TOOL_PROGRESS"] = "all"
-        self.process = await asyncio.create_subprocess_exec(
-            sys.executable, str(Path(__file__).with_name("native_entry.py")),
-            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-            # Native stderr may contain tool output. Do not duplicate it in HTTP logs.
-            stderr=asyncio.subprocess.DEVNULL, limit=32 * 1024 * 1024, env=env,
-        )
+        entry = str(Path(__file__).with_name("native_entry.py"))
+        if native_host(self.build) == "serve":
+            import secrets
+            import socket
+            with socket.socket() as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
+            token = secrets.token_urlsafe(32)
+            # Hermes's documented deployment-token provider authorizes this one private,
+            # loopback-only backend; the token never leaves this process and its child.
+            env.update(PEBBLE_NATIVE_PORT=str(port), HERMES_DASHBOARD_SESSION_TOKEN=token)
+            self.process = await asyncio.create_subprocess_exec(
+                sys.executable, entry, stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=env)
+            try:
+                self.channel = _WebSocketChannel(await _connect_backend(self.process, port, token))
+            except BaseException:
+                await self.stop()
+                raise
+        else:
+            self.process = await asyncio.create_subprocess_exec(
+                sys.executable, entry,
+                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                # Native stderr may contain tool output. Do not duplicate it in HTTP logs.
+                stderr=asyncio.subprocess.DEVNULL, limit=32 * 1024 * 1024, env=env,
+            )
+            self.channel = _StdioChannel(self.process)
         self.reader = asyncio.create_task(self._read())
         self.healthy = True
         # Startup handshake uses the actual native handler, not a fabricated capability.
@@ -102,7 +193,7 @@ class NativeGateway:
 
     async def _read(self):
         try:
-            while line := await self.process.stdout.readline():
+            while line := await self._channel().receive():
                 frame = json.loads(line)
                 future = self.pending.get(frame.get("id"))
                 if future is not None and not future.done():
@@ -203,9 +294,8 @@ class NativeGateway:
         # or inventing an answer. Never expose arbitrary request/response RPC to web.
         async with asyncio.timeout(8):
             async with self.lock:
-                self.process.stdin.write((json.dumps({"jsonrpc": "2.0", "id": frame["id"],
-                    "error": {"code": -32601, "message": "This client does not support this prompt"}}) + "\n").encode())
-                await self.process.stdin.drain()
+                await self._channel().send({"jsonrpc": "2.0", "id": frame["id"],
+                    "error": {"code": -32601, "message": "This client does not support this prompt"}})
 
     def _capture_questions(self, ident, sid, params, legacy=False):
         if not isinstance(params, dict):
@@ -279,8 +369,7 @@ class NativeGateway:
                         raise InvalidOperation('Secret request already answered')
                     if not self.healthy or not self.process or self.process.returncode is not None:
                         raise NativeError('Hermes gateway unavailable')
-                    self.process.stdin.write((json.dumps({'jsonrpc': '2.0', 'id': row['id'], 'result': {'value': value}}) + '\n').encode())
-                    await self.process.stdin.drain()
+                    await self._channel().send({'jsonrpc': '2.0', 'id': row['id'], 'result': {'value': value}})
         except (TimeoutError, BrokenPipeError, ConnectionError) as error:
             raise NativeError('Secret submission outcome unknown; check Hermes before retrying') from error
         self._publish({'type': 'secret.changed', 'session_id': params['session_id']})
@@ -317,9 +406,7 @@ class NativeGateway:
                 async with self.lock:
                     if not self.healthy:
                         raise NativeError("Hermes gateway unavailable")
-                    self.process.stdin.write((json.dumps({"jsonrpc": "2.0", "id": rid,
-                        "method": method, "params": params}) + "\n").encode())
-                    await self.process.stdin.drain()
+                    await self._channel().send({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
                 result = await future
                 if isinstance(result, dict) and isinstance(result.get('pending_clarify'), dict):
                     pending = result['pending_clarify']
@@ -334,9 +421,21 @@ class NativeGateway:
         finally:
             self.pending.pop(rid, None)
 
+    def _channel(self):
+        if self.channel is None:
+            self.channel = _StdioChannel(self.process)
+        return self.channel
+
     async def stop(self):
         if self.process is not None and self.process.returncode is None:
-            self.process.stdin.close()
+            if self.channel is not None:
+                try:
+                    await self.channel.close()
+                except Exception:
+                    pass
+            if isinstance(self.channel, _WebSocketChannel) or self.channel is None:
+                # The serve backend stops on SIGTERM; it has no stdin to close.
+                self.process.terminate()
             try:
                 await asyncio.wait_for(self.process.wait(), timeout=8)
             except TimeoutError:

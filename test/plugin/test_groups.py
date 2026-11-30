@@ -13,6 +13,7 @@ class ExplicitGroupTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         await fixture.WorkspaceTests.asyncSetUp(self)
         self.rooms = {}; self.creates = []; self.mode = 'normal'; self.fail_read = False
+        self.foreign = set(); self.listed_only = set()
         previous = self.native.call
         async def native(method, params):
             if method == 'bot_web.identities': return {'identities': {'default': 'a'*64, 'amy': 'b'*64}}
@@ -24,17 +25,24 @@ class ExplicitGroupTests(unittest.IsolatedAsyncioTestCase):
                 if self.mode == 'unknown': raise NativeError('Unverified not found')
                 if self.mode == 'expired': raise NativeError('Retired', reason='room_history_expired')
                 room = self.rooms.get(params['room_id'])
+                if self.mode.startswith('gateway') and room is None:
+                    # A 0.23 gateway answers an absent room exactly like another owner's room.
+                    raise NativeError('Refused', reason='permission_denied')
                 if room is None: raise NativeError('Missing', reason='room_not_found')
                 return {'room': deepcopy(room)}
             if method == 'groups.create':
                 self.creates.append(deepcopy(params))
+                if params['room_id'] in self.foreign:
+                    raise NativeError('Refused', reason='permission_denied')
                 if self.mode != 'lost-before':
                     self.rooms[params['room_id']] = {**deepcopy(params), 'created_at': 1700000000.123456}
                 if self.mode in {'lost-after', 'lost-before'}:
                     self.fail_read = True
                     raise NativeError('Lost acknowledgement')
                 return {'room': self.rooms[params['room_id']]}
-            if method == 'groups.list': return {'rooms': list(self.rooms.values())}
+            if method == 'groups.list':
+                listed = list(self.rooms.values()) + [{'room_id': ident} for ident in self.listed_only]
+                return {'rooms': listed}
             return await previous(method, params)
         self.native.call = native
         await self.service.sync(include_model=False)
@@ -72,6 +80,18 @@ class ExplicitGroupTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.creates, [])
         self.mode = 'normal'
         self.assertEqual((await self.create())['state'], 'ready')
+
+    async def test_gateway_refusal_is_absence_only_for_a_room_missing_from_the_owners_listing(self):
+        self.mode = 'gateway'
+        result = await self.create()
+        self.assertEqual(result['state'], 'ready'); self.assertEqual(len(self.creates), 1)
+        # A refused read of a room this owner still lists is never treated as absence.
+        self.params = {**self.params, 'room_id': 'listed-elsewhere'}; self.listed_only.add('listed-elsewhere')
+        self.assertEqual(await self.create(), {'state': 'uncertain'}); self.assertEqual(len(self.creates), 1)
+        # Another owner's unlisted room: Hermes refuses the create and the read-back stays refused.
+        self.params = {**self.params, 'room_id': 'foreign-room'}; self.foreign.add('foreign-room')
+        self.assertEqual(await self.create(), {'state': 'uncertain'})
+        self.assertNotIn('foreign-room', self.rooms)
 
     async def test_unconfirmed_attempt_is_not_replayed_and_existing_rooms_are_never_adopted(self):
         self.mode = 'lost-before'
