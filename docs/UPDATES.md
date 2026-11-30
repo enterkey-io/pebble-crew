@@ -114,7 +114,17 @@ documented setting for a profile another local gateway owns). Owner-set entries 
 never replaced, and a pebble whose gateway is stopped is refused before anything is
 created. Existing rooms are unchanged. The install guide describes building the plugin
 from the tagged source (no release downloads). `hermes bot-web verify --via URL` checks
-the bridge over the host or tailnet path, read-only. `hermes bot-web doctor` reports
+the bridge through another address, read-only (see 0.7.25 for Olares pods). `hermes bot-web doctor` reports
 the Hermes version from the install stamp or the fingerprinted build and lists enrolled
 pebbles whose gateway is not running. `hermes bot-web update` refuses up front when
 the Pebble Crew service is stopped.
+
+## 0.7.25: verify inside an Olares pod, clean CLI refusals
+
+Inside an Olares pod the bridge and owner web bind to pod loopback, so the pod IP,
+tailnet address and ts.net name do not work for `verify --via`. `hermes bot-web
+verify --via` with no URL now uses the configured owner web on loopback
+(`http://127.0.0.1:<web_port>`), which relays `/v1` to the bridge. Expected refusals
+from `update`, `verify` and an unsupported Hermes build (for example `update` while
+the Pebble Crew service is stopped) now print one `bot-web:` line and exit 1 instead
+of a traceback; unexpected failures still show their traceback.

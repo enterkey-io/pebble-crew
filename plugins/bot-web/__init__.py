@@ -19,17 +19,33 @@ def register(ctx):
         parser.add_argument("--supervisor", choices=["external", "systemd-user", "launchd"], default="external")
         parser.add_argument("--public", action="store_true", help="Verify the real HTTPS route")
         parser.add_argument("--ca-file", help="Additional trusted CA for an operator-controlled private HTTPS route")
-        parser.add_argument("--via", help="verify: check the bridge over an address the host or tailnet reaches (http to a private/tailnet IP, or https)")
+        parser.add_argument("--via", nargs="?", const="local-web", metavar="URL",
+            help="verify: check the bridge through another address, read-only. With no URL, the configured owner web on "
+                 "loopback (http://127.0.0.1:<web_port>); inside an Olares pod that is the only address that works. "
+                 "Plain http is accepted only to loopback, private or tailnet IPs; anything else needs https")
         parser.add_argument("--renew-setup", action="store_true", help="Replace only an unclaimed initial setup proof")
         parser.add_argument("--all", action="store_true", help="Required with revoke: invalidate every legacy browser grant and all connection leases")
 
     def run(args):
+        # Expected refusals print one clear line and exit 1; anything else is a real failure and
+        # keeps its traceback.
+        from .compatibility import UnsupportedBuild
+        from .host_install import Refusal
+        try:
+            dispatch(args)
+        except (Refusal, UnsupportedBuild) as error:
+            import sys
+            print(f"bot-web: {error}", file=sys.stderr)
+            raise SystemExit(1) from None
+
+    def dispatch(args):
         if args.action == "revoke" and not args.all:
             raise ValueError("Global revocation requires revoke --all. For probe cleanup, DELETE /v1/connect with only the probe's own lease.")
         if args.action in {"install", "run", "service", "status", "verify", "setup-link", "update", "rollback"}:
             import asyncio
             import json
             from . import host_install, host_service
+            from .host_install import Refusal
             directory = host_install.state_dir()
             if args.action == "update":
                 # Activation is confirmed by the running manager; without it the update would
@@ -38,7 +54,7 @@ def register(ctx):
             if args.action in {"install", "update"}:
                 origin = args.origin or (host_install.load_install(directory)["origin"] if args.action == "update" else None)
                 if not origin:
-                    raise ValueError("Installation requires the owner's chosen public HTTPS origin")
+                    raise Refusal("Installation requires the owner's chosen public HTTPS origin")
                 result = host_install.install(origin, node=args.node, web_port=args.web_port,
                     bridge_port=args.bridge_port, supervisor=args.supervisor, update=args.action == "update")
                 host_service.supervisor_files(directory)
@@ -49,7 +65,7 @@ def register(ctx):
                         if result["changed"]:
                             host_install.rollback(directory)
                             host_service.wait_ready(directory)
-                        raise ValueError("Update activation failed; the previous release was restored") from None
+                        raise Refusal("Update activation failed; the previous release was restored") from None
             elif args.action == "run":
                 asyncio.run(host_service.manager(directory))
                 return
@@ -57,7 +73,7 @@ def register(ctx):
                 result = host_service.enable_supervisor(directory)
             elif args.action in {"status", "verify"}:
                 if args.via and args.action != "verify":
-                    raise ValueError("--via is only for verify")
+                    raise Refusal("--via is only for verify")
                 result = host_service.status(directory, public=args.public, stream=args.action == "verify", ca_file=args.ca_file, via=args.via)
             elif args.action == "setup-link":
                 result = host_install.setup_link(directory, renew=args.renew_setup)

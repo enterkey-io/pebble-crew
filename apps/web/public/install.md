@@ -72,15 +72,15 @@ installation.
 
 ## 3. Build the plugin from the tagged source
 
-Candidate: `v0.7.24-preview.63`. Pebble Crew publishes no release downloads; build the
+Candidate: `v0.7.25-preview.64`. Pebble Crew publishes no release downloads; build the
 combined plugin yourself from that tag of the
-[source](https://github.com/enterkey-io/pebble-crew/tree/v0.7.24-preview.63), on a build
+[source](https://github.com/enterkey-io/pebble-crew/tree/v0.7.25-preview.64), on a build
 machine with Node (see `.nvmrc`) and Python 3, never on the owner's Hermes host. If the
 tag does not exist, stop and report that the candidate is unavailable. Do not
 substitute `main`, an unreviewed branch or an API-only package.
 
 ```sh
-git clone --branch v0.7.24-preview.63 --depth 1 https://github.com/enterkey-io/pebble-crew.git pebble-crew-build
+git clone --branch v0.7.25-preview.64 --depth 1 https://github.com/enterkey-io/pebble-crew.git pebble-crew-build
 cd pebble-crew-build
 git describe --tags --exact-match   # must print the candidate tag
 npm ci --ignore-scripts
@@ -168,7 +168,11 @@ hermes bot-web verify --public
 ```
 
 The real HTTPS route must report the owner service, native bridge, running active
-release, immediate `bridge.ready` and a heartbeat as ready. Probes delete only
+release, immediate `bridge.ready` and a heartbeat as ready.
+
+Host-side note: run `status` and `verify` as the Hermes user that owns the install;
+another user (for example the Olares host itself) trips the private-state 0600
+ownership guard by design. Probes delete only
 their own lease, never globally revoke browsers. They send no model prompts and
 do not print histories or credentials.
 
@@ -216,11 +220,13 @@ and restoring its combined web assets from the active release. It never copies
 staged dependency directories or changes personas or credentials.
 Keep the existing origin, ports, owner login, agent
 bindings and supervisor. Run `hermes bot-web verify --public` through the existing
-HTTPS route; no new setup link, login creation or pairing is required. Where the
-host has no public DNS or outbound access (an Olares pod), run `hermes bot-web verify
---via URL` instead, with the bridge address the host or tailnet reaches (`http://` to a
-private or tailnet IP, or `https://`). It proves the bridge, an operator connect and
-disconnect of its own lease and a heartbeat over that path, and changes nothing. If the
+HTTPS route; no new setup link, login creation or pairing is required. Inside an
+Olares pod (no public DNS or outbound access), run `hermes bot-web verify --via`
+with no URL instead: it uses the configured owner web on loopback,
+`http://127.0.0.1:<web_port>`, which relays `/v1` to the bridge. That is the only
+address that works there, because the bridge and web bind to pod loopback. It proves
+the bridge, an operator connect and disconnect of its own lease and a heartbeat, and
+changes nothing. If the
 new release is activated, also check `/version.json` through that app URL and
 confirm its tag matches the release being installed. Do not report success from
 the built ZIP or plugin metadata alone. Ask the owner to reload or reopen
@@ -233,7 +239,7 @@ with `hermes bot-web setup-link` (use `--renew-setup` only if it expired).
 remaining seconds). Its output contains the private file path, never the secret.
 
 Event parsing and legacy access controls are specified in
-[the wire protocol](https://github.com/enterkey-io/pebble-crew/blob/v0.7.24-preview.63/docs/WIRE_PROTOCOL.md).
+[the wire protocol](https://github.com/enterkey-io/pebble-crew/blob/v0.7.25-preview.64/docs/WIRE_PROTOCOL.md).
 Never use global revocation for diagnostic cleanup: use DELETE `/v1/connect`
 with the probe's own lease. Global revocation now requires `hermes bot-web revoke
 --all` or the operator-only HTTP body `{"all":true}`.
@@ -437,5 +443,5 @@ successfully connected to Hermes. The device then appears in Devices and can be
 revoked independently. No second login or approval is needed.
 
 The native credential stays in device Keychain; its hash stays on the owner's host.
-Use [the device contract](https://github.com/enterkey-io/pebble-crew/blob/v0.7.24-preview.63/docs/NATIVE_DEVICE_ENROLLMENT.md) for protocol and acceptance
+Use [the device contract](https://github.com/enterkey-io/pebble-crew/blob/v0.7.25-preview.64/docs/NATIVE_DEVICE_ENROLLMENT.md) for protocol and acceptance
 details. Never paste an invitation or permanent device credential into chat or logs.

@@ -12,7 +12,7 @@ import sys
 import time
 import urllib.request
 
-from .host_install import (atomic_write, load_install, locked, private_dir, read_private,
+from .host_install import (Refusal, atomic_write, load_install, locked, private_dir, read_private,
                            release_dir, state_dir)
 
 
@@ -144,6 +144,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+LOCAL_WEB = 'local-web'  # ``verify --via`` with no URL: the configured owner web on loopback
+
+
 def reachable_route(url):
     """A bridge address the Olares host or tailnet reaches, for ``verify --via``. The operator
     bearer travels with it, so plain HTTP is accepted only to loopback, private or tailnet
@@ -152,14 +155,14 @@ def reachable_route(url):
     from urllib.parse import urlsplit
     parts = urlsplit(url or '')
     if parts.scheme not in {'http', 'https'} or not parts.hostname or parts.path not in {'', '/'} or parts.query or parts.fragment or parts.username:
-        raise ValueError('--via takes a bare http(s)://host[:port] bridge address')
+        raise Refusal('--via takes a bare http(s)://host[:port] address')
     if parts.scheme == 'http':
         try:
             address = ipaddress.ip_address(parts.hostname)
         except ValueError:
-            raise ValueError('--via over plain HTTP needs a loopback, private or tailnet IP address; use HTTPS for a name') from None
+            raise Refusal('--via over plain HTTP needs a loopback, private or tailnet IP address; use HTTPS for a name') from None
         if not (address.is_loopback or address.is_private or address in ipaddress.ip_network('100.64.0.0/10')):
-            raise ValueError('--via over plain HTTP is only for loopback, private or tailnet addresses')
+            raise Refusal('--via over plain HTTP is only for loopback, private or tailnet addresses')
     return f"{parts.scheme}://{parts.netloc}"
 
 
@@ -186,12 +189,15 @@ def status(directory=None, *, public=False, stream=False, ca_file=None, via=None
     """Read-only readiness. ``via`` checks the bridge (operator connect, event stream, heartbeat,
     then this probe's own disconnect) over an address the host or tailnet reaches; the owner web
     service is still read locally. Nothing else is written or revoked."""
-    if via is not None:
-        if public:
-            raise ValueError('Use either --public or --via')
-        via = reachable_route(via)
+    if via is not None and public:
+        raise Refusal('Use either --public or --via')
     directory = Path(directory or state_dir())
     value = load_install(directory)
+    if via == LOCAL_WEB:
+        # Inside an Olares pod only loopback reaches the services; the owner web relays /v1.
+        via = f"http://127.0.0.1:{value['web_port']}"
+    if via is not None:
+        via = reachable_route(via)
     metadata = read_private(release_dir(directory, value["active_release"]) / "release.json")
     result = {"schema": 1, "version": metadata["version"], "configured": True,
               "owner_service": False, "native_bridge": False, "active_release_running": False,
@@ -271,7 +277,7 @@ def manager_running(directory=None, *, freshness=15):
 
 def require_manager(directory=None):
     if not manager_running(directory):
-        raise ValueError("The Pebble Crew service is not running. Start it first (on Olares: start pebble-crew.service), "
+        raise Refusal("The Pebble Crew service is not running. Start it first (on Olares: start pebble-crew.service), "
                          "then rerun hermes bot-web update; nothing was changed.")
 
 
