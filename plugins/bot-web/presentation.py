@@ -135,6 +135,7 @@ async def snapshot(service, fresh=False):
         return deepcopy(cached[1])
     state, profiles = await service.sync(include_model=False)
     rooms = await service.ops.invoke('rooms.list', {})
+    from .room_identity import latest_message_seq
     reads = dict(service.store.db.execute('SELECT key,cursor FROM read_cursors'))
     for bot in state['bots']:
         key = f"bot:{bot['id']}:{bot.get('cursor_type', 'count')}:{bot.get('conversation_id', '')}"
@@ -146,7 +147,8 @@ async def snapshot(service, fresh=False):
     for room in rooms.get('rooms', []):
         key = 'room:'+str(room.get('room_id', ''))+':'+str(room.get('created_at', ''))
         room['read_key'] = key
-        room['cursor'] = room.get('latest_seq', 0)
+        message_seq = latest_message_seq(str(room.get('room_id', ''))) if room.get('room_id') else None
+        room['cursor'] = room.get('latest_seq', 0) if message_seq is None else min(message_seq, room.get('latest_seq', message_seq))
         room['unread'] = room['cursor'] > reads.get(key, room['cursor'])
         if key not in reads:
             with service.store.db:

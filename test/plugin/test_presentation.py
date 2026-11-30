@@ -1,7 +1,9 @@
 import unittest
+from unittest.mock import patch
 from test_workspace import WorkspaceTests
 from bot_web.operations import InvalidOperation
 from bot_web.native import NativeError
+from bot_web import room_identity
 
 
 class PresentationTests(WorkspaceTests):
@@ -288,6 +290,40 @@ class PresentationTests(WorkspaceTests):
                 await self.service.invoke('presentation.settings.update', {'app_title': title, 'expected_revision': revision})
         self.assertEqual(await self.service.invoke('presentation.settings', {}), {'revision': 0, 'app_title': 'Pebble Crew', 'appearance': None, 'chat_bubbles': None})
 
+
+
+class RoomUnreadSnapshotTests(PresentationTests):
+    async def asyncSetUp(self):
+        self.room = {'room_id': 'group-a', 'created_at': 1, 'latest_seq': 9, 'members': []}
+        await super().asyncSetUp()
+        call = self.native.call
+        async def native(method, params):
+            if method == 'groups.list':
+                return {'rooms': [dict(self.room)]}
+            return await call(method, params)
+        self.native.call = native
+
+    async def snapshot(self):
+        self.service._snapshot = None
+        return (await self.service.invoke('workspace.snapshot', {}))['rooms'][0]
+
+    async def test_events_after_the_last_member_message_do_not_mark_unread(self):
+        with patch.object(room_identity, 'latest_message_seq', lambda room_id: 0):
+            room = await self.snapshot()
+            self.assertEqual(room['cursor'], 0)
+            self.room['latest_seq'] = 12  # e.g. authority.lost after a gateway handoff
+            self.assertFalse((await self.snapshot())['unread'])
+        with patch.object(room_identity, 'latest_message_seq', lambda room_id: 11):
+            room = await self.snapshot()
+            self.assertEqual(room['cursor'], 11)
+            self.assertTrue(room['unread'])
+            await self.service.invoke('presentation.read', {'key': room['read_key'], 'cursor': 11})
+            self.room['latest_seq'] = 14  # turn.settled / room.activity
+            self.assertFalse((await self.snapshot())['unread'])
+
+    async def test_unreadable_store_keeps_the_native_sequence(self):
+        with patch.object(room_identity, 'latest_message_seq', lambda room_id: None):
+            self.assertEqual((await self.snapshot())['cursor'], 9)
 
 class IncarnationTests(unittest.TestCase):
     def test_restart_rename_clone_and_reused_name(self):
