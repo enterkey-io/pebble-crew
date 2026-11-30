@@ -144,9 +144,28 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def request(value, path, *, public=False, port=None, method="GET", lease=None, ca_file=None):
+def reachable_route(url):
+    """A bridge address the Olares host or tailnet reaches, for ``verify --via``. The operator
+    bearer travels with it, so plain HTTP is accepted only to loopback, private or tailnet
+    (100.64.0.0/10) addresses; anything else must be HTTPS. Returns the normalized base."""
+    import ipaddress
     from urllib.parse import urlsplit
-    base = value["origin"] if public else f"http://127.0.0.1:{port or value['bridge_port']}"
+    parts = urlsplit(url or '')
+    if parts.scheme not in {'http', 'https'} or not parts.hostname or parts.path not in {'', '/'} or parts.query or parts.fragment or parts.username:
+        raise ValueError('--via takes a bare http(s)://host[:port] bridge address')
+    if parts.scheme == 'http':
+        try:
+            address = ipaddress.ip_address(parts.hostname)
+        except ValueError:
+            raise ValueError('--via over plain HTTP needs a loopback, private or tailnet IP address; use HTTPS for a name') from None
+        if not (address.is_loopback or address.is_private or address in ipaddress.ip_network('100.64.0.0/10')):
+            raise ValueError('--via over plain HTTP is only for loopback, private or tailnet addresses')
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def request(value, path, *, public=False, port=None, method="GET", lease=None, ca_file=None, via=None):
+    from urllib.parse import urlsplit
+    base = via or (value["origin"] if public else f"http://127.0.0.1:{port or value['bridge_port']}")
     headers = {"Host": urlsplit(value["origin"]).netloc, "Origin": value["origin"]}
     if path.startswith("/v1/"):
         headers["Authorization"] = "Bearer " + value["operator_token"]
@@ -155,7 +174,7 @@ def request(value, path, *, public=False, port=None, method="GET", lease=None, c
     req = urllib.request.Request(base + path, headers=headers, method=method,
                                   data=b"" if method == "POST" else None)
     handlers = [urllib.request.ProxyHandler({}), NoRedirect()]
-    if public and ca_file:
+    if (public or via) and ca_file:
         import ssl
         context = ssl.create_default_context()
         context.load_verify_locations(cafile=str(ca_file))
@@ -163,13 +182,22 @@ def request(value, path, *, public=False, port=None, method="GET", lease=None, c
     return urllib.request.build_opener(*handlers).open(req, timeout=22)
 
 
-def status(directory=None, *, public=False, stream=False, ca_file=None):
+def status(directory=None, *, public=False, stream=False, ca_file=None, via=None):
+    """Read-only readiness. ``via`` checks the bridge (operator connect, event stream, heartbeat,
+    then this probe's own disconnect) over an address the host or tailnet reaches; the owner web
+    service is still read locally. Nothing else is written or revoked."""
+    if via is not None:
+        if public:
+            raise ValueError('Use either --public or --via')
+        via = reachable_route(via)
     directory = Path(directory or state_dir())
     value = load_install(directory)
     metadata = read_private(release_dir(directory, value["active_release"]) / "release.json")
     result = {"schema": 1, "version": metadata["version"], "configured": True,
               "owner_service": False, "native_bridge": False, "active_release_running": False,
               "stream_ready": False, "heartbeat": False, "public_route_checked": public}
+    if via:
+        result["route_checked"] = via
     failures = {}
     def failure_code(error):
         if hasattr(error, 'code'):
@@ -190,14 +218,14 @@ def status(directory=None, *, public=False, stream=False, ca_file=None):
         failures['owner_service'] = failure_code(error)
     lease = None
     try:
-        with request(value, "/v1/connect", public=public, method="POST", ca_file=ca_file) as response:
+        with request(value, "/v1/connect", public=public, method="POST", ca_file=ca_file, via=via) as response:
             data = json.loads(response.read(8192))
             lease = data.get("connection")
             result["native_bridge"] = (response.status == 200 and data.get("bridge_version") == metadata["version"]
                                          and data.get("capabilities", {}).get("owner_login") is True)
         if stream and lease:
             from .setup import read_event_frame
-            with request(value, "/v1/events", public=public, lease=lease, ca_file=ca_file) as response:
+            with request(value, "/v1/events", public=public, lease=lease, ca_file=ca_file, via=via) as response:
                 first = read_event_frame(response)
                 result["stream_ready"] = first.get("type") == "bridge.ready"
                 for _ in range(4):
@@ -210,7 +238,7 @@ def status(directory=None, *, public=False, stream=False, ca_file=None):
     finally:
         if lease:
             try:
-                with request(value, "/v1/connect", public=public, method="DELETE", lease=lease, ca_file=ca_file):
+                with request(value, "/v1/connect", public=public, method="DELETE", lease=lease, ca_file=ca_file, via=via):
                     pass
             except Exception:
                 pass
@@ -220,6 +248,31 @@ def status(directory=None, *, public=False, stream=False, ca_file=None):
     if failures:
         result['failures'] = failures
     return result
+
+
+def manager_running(directory=None, *, freshness=15):
+    """Whether the supervised Pebble Crew manager (pebble-crew.service on Olares) is running:
+    its ``service.json`` names a live process and was refreshed in the last few seconds (the
+    manager rewrites it every second and removes it on exit). Read-only."""
+    path = Path(directory or state_dir()) / "service.json"
+    try:
+        record = read_private(path)
+        age = time.time() - path.stat().st_mtime
+        pid = record["pid"]
+        if type(pid) is not int or pid <= 0 or age > freshness:
+            return False
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return True
+
+
+def require_manager(directory=None):
+    if not manager_running(directory):
+        raise ValueError("The Pebble Crew service is not running. Start it first (on Olares: start pebble-crew.service), "
+                         "then rerun hermes bot-web update; nothing was changed.")
 
 
 def wait_ready(directory, timeout=65):

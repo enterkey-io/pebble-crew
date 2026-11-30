@@ -159,7 +159,14 @@ async def verify(home):
                 for profile in ['default','chloe']:
                     ref=reopened.references(store.read()['bots'][profile]['id'])['exchanges'][0]
                     assert ref['id']==ident and ref['count']==3,ref
-                activity=reopened.activity(store.read()['bots']['default']['id'])[0]
+                # The ack lands during the follow-up turn; the follow-up settles once that turn ends
+                # and the ledger reconciles its mailbox receipt.
+                async with asyncio.timeout(60):
+                    while True:
+                        await ledger.run_pending(native)
+                        activity=reopened.activity(store.read()['bots']['default']['id'])[0]
+                        if activity['reply_notification']!='running': break
+                        await asyncio.sleep(.5)
                 assert activity['reply_notification']=='completed',activity
                 from bot_web.runtime import live_context
                 context=json.loads(live_context(store,'default',compact=True,include_private=True).split('\n',1)[1])

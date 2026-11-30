@@ -13,7 +13,7 @@ class ExplicitGroupTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         await fixture.WorkspaceTests.asyncSetUp(self)
         self.rooms = {}; self.creates = []; self.mode = 'normal'; self.fail_read = False
-        self.foreign = set(); self.listed_only = set()
+        self.foreign = set(); self.listed_only = set(); self.seatable = None
         previous = self.native.call
         async def native(method, params):
             if method == 'bot_web.identities': return {'identities': {'default': 'a'*64, 'amy': 'b'*64}}
@@ -40,6 +40,8 @@ class ExplicitGroupTests(unittest.IsolatedAsyncioTestCase):
                     self.fail_read = True
                     raise NativeError('Lost acknowledgement')
                 return {'room': self.rooms[params['room_id']]}
+            if method == 'groups.capabilities':
+                return {} if self.seatable is None else {'seatable_profiles': sorted(self.seatable)}
             if method == 'groups.list':
                 listed = list(self.rooms.values()) + [{'room_id': ident} for ident in self.listed_only]
                 return {'rooms': listed}
@@ -92,6 +94,29 @@ class ExplicitGroupTests(unittest.IsolatedAsyncioTestCase):
         self.params = {**self.params, 'room_id': 'foreign-room'}; self.foreign.add('foreign-room')
         self.assertEqual(await self.create(), {'state': 'uncertain'})
         self.assertNotIn('foreign-room', self.rooms)
+
+    async def test_separately_owned_members_are_declared_only_while_their_gateway_runs(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        self.seatable, running, declared = {'default'}, {'amy': False}, []
+        gateway_runtime = SimpleNamespace(discover_gateway_endpoint=lambda home, timeout: SimpleNamespace(
+            state='ready' if running.get(Path(home).name) else 'absent'))
+        profiles = SimpleNamespace(get_profile_dir=lambda name: f'/homes/{name}')
+        def declare(names):
+            declared.append(list(names)); self.seatable.update(names)
+        from pathlib import Path
+        with patch.dict(sys.modules, {'hermes_cli.gateway_runtime': gateway_runtime, 'hermes_cli.profiles': profiles}), \
+             patch('bot_web.groups.declare_destinations', side_effect=declare):
+            with self.assertRaisesRegex(InvalidOperation, 'Start the Hermes gateway for amy'):
+                await self.create()
+            self.assertEqual((self.creates, declared), ([], []))
+            running['amy'] = True
+            self.params = {**self.params, 'room_id': 'separate-gateways'}
+            result = await self.create()
+        self.assertEqual(result['state'], 'ready')
+        self.assertEqual(declared, [['amy']])
+        self.assertEqual([m['profile'] for m in self.creates[0]['members']], ['default', 'amy'])
 
     async def test_unconfirmed_attempt_is_not_replayed_and_existing_rooms_are_never_adopted(self):
         self.mode = 'lost-before'

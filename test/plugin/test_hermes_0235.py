@@ -68,6 +68,29 @@ class RoomStoreRoutingTests(unittest.TestCase):
             self.resolve('owned')
 
 
+class RoomDestinationTests(unittest.TestCase):
+    """hosted_rooms.profiles entries are added for the owning profile, never replaced."""
+
+    def test_missing_destinations_are_added_and_owner_entries_are_kept(self):
+        from contextlib import nullcontext
+        import threading
+        from bot_web.groups import declare_destinations
+        saved = {'config': {'model': {'default': 'm'}, 'hosted_rooms': {'discussion': {'max_rounds': 3}}}}
+        config = SimpleNamespace(_CONFIG_LOCK=threading.Lock(), read_user_config_raw=lambda: json.loads(json.dumps(saved['config'])),
+                                 save_config=lambda value, preserve_keys=None: saved.update(config=value))
+        modules = {'hermes_cli.config': config,
+                   'hermes_cli.profiles': SimpleNamespace(get_profile_dir=lambda name: f'/homes/{name}'),
+                   'hermes_cli.web_server_profiles': SimpleNamespace(_config_profile_scope=lambda name: nullcontext())}
+        with patch.dict(sys.modules, modules):
+            declare_destinations(['sage'])
+            self.assertEqual(saved['config']['hosted_rooms'], {'discussion': {'max_rounds': 3},
+                                                               'profiles': {'sage': str(Path('/homes/sage').resolve())}})
+            saved['config']['hosted_rooms']['profiles']['nova'] = '/elsewhere/nova'
+            with self.assertRaisesRegex(InvalidOperation, 'routes group member nova elsewhere'):
+                declare_destinations(['nova'])
+            self.assertEqual(saved['config']['hosted_rooms']['profiles']['nova'], '/elsewhere/nova')
+
+
 class MailboxOwnerTests(unittest.TestCase):
     def test_owner_pin_matches_either_receipt_form_and_nothing_else(self):
         from bot_web.exchanges import same_owner
@@ -137,3 +160,111 @@ class SpokenReplayTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ReachableVerifyTests(unittest.TestCase):
+    """verify --via proves the bridge over the address the host reaches, read-only."""
+
+    def test_bridge_connect_heartbeat_and_own_disconnect_travel_the_given_route(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        import threading
+        from bot_web import host_service
+        seen = []
+
+        class Bridge(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+
+            def reply(self, body, *, stream=False):
+                self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
+                self.wfile.write(body if stream else json.dumps(body).encode())
+
+            def do_POST(self):
+                seen.append(('POST', self.path, self.headers.get('Authorization'), self.headers.get('Host')))
+                self.reply({'connection': 'probe-lease', 'bridge_version': '9.9.9', 'capabilities': {'owner_login': True}})
+
+            def do_DELETE(self):
+                seen.append(('DELETE', self.path, self.headers.get('X-Bot-Connection'), None)); self.reply({})
+
+            def do_GET(self):
+                seen.append(('GET', self.path, self.headers.get('X-Bot-Connection'), None))
+                if self.path == '/api/instance/status':
+                    return self.reply({'setupRequired': False})
+                self.reply(b'{"type":"bridge.ready"}\n{"type":"bridge.heartbeat"}\n', stream=True)
+
+        bridge, web = ThreadingHTTPServer(('127.0.0.1', 0), Bridge), ThreadingHTTPServer(('127.0.0.1', 0), Bridge)
+        for server in (bridge, web):
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.shutdown)
+        install = {'origin': 'https://crew.example', 'bridge_port': 1, 'web_port': web.server_address[1],
+                   'operator_token': 'operator-secret', 'active_release': 'r1'}
+        with patch.object(host_service, 'load_install', return_value=install), \
+             patch.object(host_service, 'read_private', side_effect=lambda path: {'version': '9.9.9'} if path.name == 'release.json' else {'release': 'r1'}), \
+             patch.object(host_service, 'release_dir', return_value=Path('/release')):
+            via = f'http://127.0.0.1:{bridge.server_address[1]}'
+            result = host_service.status('/state', stream=True, via=via)
+            with self.assertRaisesRegex(ValueError, 'only for loopback, private or tailnet'):
+                host_service.status('/state', stream=True, via='http://8.8.8.8:8788')
+        self.assertTrue(result['ready'], result)
+        self.assertEqual(result['route_checked'], via)
+        bridge_calls = [call for call in seen if call[1] != '/api/instance/status']
+        self.assertEqual([c[:2] for c in bridge_calls], [('POST', '/v1/connect'), ('GET', '/v1/events'), ('DELETE', '/v1/connect')])
+        self.assertEqual(bridge_calls[0][2:], ('Bearer operator-secret', 'crew.example'))
+        self.assertEqual(bridge_calls[2][2], 'probe-lease')
+
+
+class UpdatePreflightTests(unittest.TestCase):
+    """update refuses up front, changing nothing, when the supervised manager is not running."""
+
+    def test_update_requires_a_live_recently_refreshed_manager(self):
+        import os
+        from bot_web import host_service
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        record = root / 'service.json'
+        with self.assertRaisesRegex(ValueError, 'start pebble-crew.service'):
+            host_service.require_manager(root)
+        with patch.object(host_service, 'read_private', side_effect=lambda path: json.loads(path.read_text())):
+            record.write_text(json.dumps({'schema': 1, 'pid': os.getpid(), 'release': 'r1'}))
+            host_service.require_manager(root)
+            stale = record.stat().st_mtime - 60
+            os.utime(record, (stale, stale))
+            with self.assertRaisesRegex(ValueError, 'not running'):
+                host_service.require_manager(root)
+            record.write_text(json.dumps({'schema': 1, 'pid': 2 ** 22 + 12345, 'release': 'r1'}))
+            with self.assertRaisesRegex(ValueError, 'not running'):
+                host_service.require_manager(root)
+
+
+class DoctorReportTests(unittest.TestCase):
+    def test_hermes_version_prefers_the_install_stamp_then_the_fingerprinted_build(self):
+        from bot_web.compatibility import hermes_version
+        report = {'supported': True, 'version': '0.23.5', 'distribution_version': '0.0.0'}
+        stamped = SimpleNamespace(get_version_info=lambda: SimpleNamespace(source='docker', base_version='0.23.5+6'))
+        from_git = SimpleNamespace(get_version_info=lambda: SimpleNamespace(source='git', base_version='0.11.0'))
+        with patch.dict(sys.modules, {'hermes_cli.version_info': stamped}):
+            self.assertEqual(hermes_version(report), ('0.23.5+6', 'install-stamp'))
+        with patch.dict(sys.modules, {'hermes_cli.version_info': from_git}):
+            self.assertEqual(hermes_version(report), ('0.23.5', 'fingerprinted-build'))
+            self.assertEqual(hermes_version({**report, 'supported': False}), ('0.0.0', 'package-metadata'))
+
+    def test_gateway_report_lists_enrolled_pebbles_whose_gateway_is_not_running(self):
+        from bot_web import compatibility
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / 'workspace.sqlite'
+        bots = {'default': {'profile': 'default', 'enrolled': True}, 'sage': {'profile': 'sage', 'enrolled': True},
+                'old': {'profile': 'old', 'enrolled': True, 'deleted': True}, 'draft': {'profile': 'draft'}}
+        with closing(sqlite3.connect(path)) as db:
+            db.execute('CREATE TABLE workspace(id INTEGER PRIMARY KEY, revision INTEGER, data TEXT)')
+            db.execute('INSERT INTO workspace VALUES(1,1,?)', (json.dumps({'bots': bots}),))
+            db.commit()
+        before = path.read_bytes()
+        running = {'default'}
+        modules = {'hermes_cli.gateway_runtime': SimpleNamespace(discover_gateway_endpoint=lambda home, timeout: SimpleNamespace(
+                       state='ready' if Path(home).name in running else 'absent')),
+                   'hermes_cli.profiles': SimpleNamespace(get_profile_dir=lambda name: f'/homes/{name}')}
+        with patch.dict(sys.modules, modules), patch('bot_web.workspace.workspace_path', return_value=path):
+            report = compatibility.gateway_report()
+        self.assertEqual(report, {'checked': True, 'profiles': {'default': 'ready', 'sage': 'absent'}, 'not_running': ['sage']})
+        self.assertEqual(path.read_bytes(), before)

@@ -70,6 +70,24 @@ def owner_gateway(home):
     return process
 
 
+def production_gateways(root):
+    """The Olares shape: every named profile that exists now runs its own gateway
+    (Hermes's documented ``gateway.standalone: true`` per-profile shim), and the root
+    gateway serves the default profile plus any profile created later."""
+    import yaml
+    root = Path(root).resolve()
+    for profile in sorted((root / 'profiles').glob('*/config.yaml')) if (root / 'profiles').is_dir() else ():
+        home = profile.parent
+        if home in _OWNER_GATEWAYS:
+            continue
+        config = yaml.safe_load(profile.read_text()) or {}
+        if (config.get('gateway') or {}).get('standalone') is not True:
+            config['gateway'] = {**(config.get('gateway') or {}), 'standalone': True}
+            profile.write_text(yaml.safe_dump(config, sort_keys=False))
+        owner_gateway(home)
+    owner_gateway(root)
+
+
 def _stop_owner_gateway(process):
     import subprocess
     if process.poll() is None:
@@ -96,11 +114,18 @@ def _require_owner_gateway():
         for home, process in list(_OWNER_GATEWAYS.items()):
             if home.is_relative_to(root):
                 _stop_owner_gateway(process)
-        return cleanup(directory)
+        # A stopped gateway's own short-lived helpers (plugin installs) may still be exiting.
+        for attempt in range(10):
+            try:
+                return cleanup(directory)
+            except OSError:
+                if attempt == 9:
+                    raise
+                time.sleep(1)
     tempfile.TemporaryDirectory.cleanup = stop_then_cleanup
 
     async def start(self):
-        await asyncio.to_thread(owner_gateway, os.environ['HERMES_HOME'])
+        await asyncio.to_thread(production_gateways, os.environ['HERMES_HOME'])
         return await original(self)
     NativeGateway.start, NativeGateway._fixture_owner = start, True
 

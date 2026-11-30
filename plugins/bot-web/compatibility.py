@@ -284,3 +284,46 @@ def check_native_adapter():
     if not report["supported"]:
         raise RuntimeError("Unsupported native adapter surface. Run hermes bot-web doctor for a read-only compatibility report; do not downgrade or patch Hermes.")
     return report
+
+
+def hermes_version(report):
+    """``(version, source)`` for the Hermes that runs here. Package metadata reads ``0.0.0`` on
+    images built from source, so it is the last resort: an install stamp (packaged builds) wins,
+    then the fingerprinted build bot-web matched."""
+    try:
+        from hermes_cli.version_info import get_version_info
+        info = get_version_info()
+        if info.source not in {'git', 'local', 'unknown', 'fallback'} and info.base_version:
+            return info.base_version, 'install-stamp'
+    except Exception:
+        pass
+    if report.get('supported') and report.get('version'):
+        return report['version'], 'fingerprinted-build'
+    return report.get('distribution_version'), 'package-metadata'
+
+
+def gateway_report():
+    """Read-only: each enrolled pebble's profile and whether a gateway serves it now. Builds whose
+    native host is stdio run turns in bot-web's own process and need no gateway."""
+    import json
+    import sqlite3
+    from pathlib import Path
+    from .workspace import workspace_path
+    path = Path(workspace_path())
+    if not path.is_file():
+        return {'checked': False, 'reason': 'No workspace yet'}
+    with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=2) as db:
+        row = db.execute('SELECT data FROM workspace WHERE id=1').fetchone()
+    bots = (json.loads(row[0]).get('bots') or {}) if row else {}
+    profiles = sorted({bot.get('profile') or name for name, bot in bots.items()
+                       if isinstance(bot, dict) and bot.get('enrolled') and not bot.get('deleted')})
+    from hermes_cli.gateway_runtime import discover_gateway_endpoint
+    from hermes_cli.profiles import get_profile_dir
+    states = {}
+    for name in profiles:
+        try:
+            states[name] = discover_gateway_endpoint(Path(get_profile_dir(name)), timeout=5).state
+        except Exception as error:
+            states[name] = 'unknown: ' + type(error).__name__
+    down = [name for name, state in states.items() if state != 'ready']
+    return {'checked': True, 'profiles': states, 'not_running': down}

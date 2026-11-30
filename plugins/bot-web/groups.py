@@ -10,6 +10,58 @@ def public_room(room):
     return {**room, 'read_key': 'room:' + str(room['room_id']) + ':' + str(room['created_at'])}
 
 
+def declare_destinations(names):
+    """Name each pebble as an explicit room destination of the owning (default) profile:
+    Hermes's documented ``hosted_rooms.profiles`` entry for a profile another local gateway
+    owns. Adds missing entries only; an entry the owner set differently is never replaced."""
+    from pathlib import Path
+    from hermes_cli.config import _CONFIG_LOCK, read_user_config_raw, save_config
+    from hermes_cli.profiles import get_profile_dir
+    from hermes_cli.web_server_profiles import _config_profile_scope
+    homes = {name: str(Path(get_profile_dir(name)).resolve()) for name in names}
+    with _config_profile_scope('default'), _CONFIG_LOCK:
+        config = read_user_config_raw() or {}
+        section = config.get('hosted_rooms')
+        if section is None:
+            section = config['hosted_rooms'] = {}
+        if not isinstance(section, dict) or not isinstance(section.setdefault('profiles', {}) or {}, dict):
+            raise InvalidOperation('Hermes hosted_rooms configuration is not a mapping; fix it before creating groups')
+        destinations = section['profiles'] = section.get('profiles') or {}
+        for name, home in homes.items():
+            if destinations.get(name, home) != home:
+                raise InvalidOperation(f'Hermes already routes group member {name} elsewhere; review hosted_rooms.profiles')
+            destinations[name] = home
+        save_config(config, preserve_keys={('hosted_rooms', 'profiles', name) for name in homes})
+
+
+async def seat_members(service, profiles):
+    """Hermes 0.23 seats only profiles the owning gateway serves or names as destinations. Make
+    each selected pebble whose own gateway is running seatable; refuse, before any create, a
+    member that still is not. Builds that do not report ``seatable_profiles`` keep their roster."""
+    import asyncio
+    capabilities = await service.ops.gateway.call('groups.capabilities', {})
+    seatable = capabilities.get('seatable_profiles') if isinstance(capabilities, dict) else None
+    if not isinstance(seatable, list):
+        return
+    missing = [name for name in profiles if name not in seatable and name != 'default']
+    if not missing:
+        return
+
+    def running(name):
+        from pathlib import Path
+        from hermes_cli.gateway_runtime import discover_gateway_endpoint
+        from hermes_cli.profiles import get_profile_dir
+        return discover_gateway_endpoint(Path(get_profile_dir(name)), timeout=5).state == 'ready'
+    down = [name for name in missing if not await asyncio.to_thread(running, name)]
+    if down:
+        raise InvalidOperation('Start the Hermes gateway for ' + ', '.join(down) + ' before adding it to a group', 'MEMBER_UNAVAILABLE')
+    await asyncio.to_thread(declare_destinations, missing)
+    capabilities = await service.ops.gateway.call('groups.capabilities', {})
+    still = [name for name in missing if name not in (capabilities.get('seatable_profiles') or [])]
+    if still:
+        raise InvalidOperation('Hermes cannot seat ' + ', '.join(still) + ' in a group yet', 'MEMBER_UNAVAILABLE')
+
+
 async def room_listed(gateway, ident):
     """Whether this owner's native room listing, disbanded rooms included, holds ``ident``."""
     offset = 0
@@ -80,6 +132,7 @@ async def create(service, params):
             bot = state['bots'].get(selected['profile'])
             if not bot or not bot.get('enrolled') or not bot.get('available', True) or (bot['id'], bot.get('native_incarnation')) != (selected['id'], selected['incarnation']):
                 raise InvalidOperation('A selected pebble changed; review the group', 'STALE_REVISION')
+        await seat_members(service, [selected['profile'] for selected in intent['identities']])
         intent.update(attempted=True, state='uncertain')
         with service.store.db:
             service.store.db.execute('UPDATE presentation SET value=? WHERE key=?', (json.dumps(intent), key))
