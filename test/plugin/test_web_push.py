@@ -145,12 +145,9 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         await self.push.reply({**reply, 'session_id': 'unknown'})
         await self.push.reply({**reply, 'payload': {'text': 'NO_REPLY'}})
         await self.push.reply({**reply, 'payload': {'text': '[PEBBLE_NO_REPLY]'}})
-        self.assertEqual(self.received(), [{'title': 'Arlo', 'body': 'Three tasks are open.',
+        self.assertEqual(self.received(), [{'title': 'Arlo', 'body': 'New message from Arlo',
                                             'profile': 'arlo', 'tag': 'arlo'}])
-        await self.push.reply({**reply, 'payload': {'text': 'word ' * 100}})
-        body = self.received()[-1]['body']
-        self.assertLessEqual(len(body), web_push.BODY_LIMIT + 1)
-        self.assertTrue(body.endswith('…'))
+        self.assertNotIn('Three tasks', json.dumps(self.received()))
 
     async def test_messages_without_a_reply_event_alert_once_and_owner_messages_do_not(self):
         now = [1000.0]
@@ -200,7 +197,7 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         await self.push.check_roster()
         now[0] += 30
         await self.push.check_roster()
-        self.assertEqual([alert['body'] for alert in self.received()], ['Done.', 'Done.'])
+        self.assertEqual([alert['body'] for alert in self.received()], ['New message from Arlo'] * 2)
 
     async def test_a_window_in_view_on_one_device_holds_alerts_for_every_device(self):
         await self.push.invoke('push.subscribe', self.device.params())
@@ -248,7 +245,7 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
             if self.posts:
                 break
         task.cancel()
-        self.assertEqual(self.received()[-1]['body'], 'Hi.')
+        self.assertEqual(self.received()[-1]['body'], 'New message from Arlo')
         self.assertEqual(len(self.native.listeners), 1)
 
 
