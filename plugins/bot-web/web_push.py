@@ -23,7 +23,6 @@ IN_VIEW_SECONDS = 40
 CHECK_SECONDS = 30
 # A live turn this close to a roster rise accounts for it.
 QUIET_SECONDS = 120
-BODY_LIMIT = 180
 PUSH_ERROR_CODES = {'PUSH_UNSUPPORTED', 'PUSH_DEVICE_LIMIT', 'PUSH_REFUSED'}
 
 
@@ -238,9 +237,11 @@ class WebPush:
         if payload.get('status') in {'error', 'failed', 'interrupted', 'cancelled'} or not isinstance(text, str) \
                 or not shown_preview(text).strip() or self.in_view() or not self.devices():
             return  # Only a message the Pebble sent alerts; a silent background turn does not.
-        body = ' '.join(text.split())
-        body = body if len(body) <= BODY_LIMIT else body[:BODY_LIMIT].rsplit(' ', 1)[0] + '…'
-        await self.send({'title': await self._name(profile), 'body': body, 'profile': profile, 'tag': profile})
+        # Never put message text in an alert: Web Push encryption is fixed to P-256 ECDH and
+        # AES-128 (RFC 8291) and payloads pass through Apple/Google push services. The app
+        # reads the message itself over post-quantum TLS when opened.
+        name = await self._name(profile)
+        await self.send({'title': name, 'body': f'New message from {name}', 'profile': profile, 'tag': profile})
 
     async def check_roster(self):
         """Messages that arrived without a live reply event, such as scheduled check-ins.

@@ -146,6 +146,8 @@ export function RequestReview({
     </>
   );
   const compactPending = compactResolved && r.state === 'pending';
+  // A request the server can no longer run offers only Dismiss, never a dead Approve.
+  const blocked = client !== undefined && r.state === 'pending' && review?.kind === 'blocked';
   const details = (
     <Collapsible open={expanded} onOpenChange={setExpanded}>
       <ApprovalSurface
@@ -277,23 +279,25 @@ export function RequestReview({
                 disabled={busy}
                 onClick={() => onDecision(false)}
               >
-                Deny
+                {blocked ? 'Dismiss' : 'Deny'}
               </Button>
-              <Button
-                type="button"
-                aria-label={deleting ? 'Delete permanently' : 'Approve exact request'}
-                variant={deleting ? 'destructive' : 'default'}
-                disabled={
-                  busy ||
-                  (client !== undefined &&
-                    (review?.kind !== 'ready' ||
-                      (review.legacy && acceptedDigest !== review.digest))) ||
-                  (deleting && confirmation !== spec.profile)
-                }
-                onClick={() => onDecision(true, deleting ? confirmation : undefined, review)}
-              >
-                {deleting ? 'Delete permanently' : 'Approve'}
-              </Button>
+              {!blocked && (
+                <Button
+                  type="button"
+                  aria-label={deleting ? 'Delete permanently' : 'Approve exact request'}
+                  variant={deleting ? 'destructive' : 'default'}
+                  disabled={
+                    busy ||
+                    (client !== undefined &&
+                      (review?.kind !== 'ready' ||
+                        (review.legacy && acceptedDigest !== review.digest))) ||
+                    (deleting && confirmation !== spec.profile)
+                  }
+                  onClick={() => onDecision(true, deleting ? confirmation : undefined, review)}
+                >
+                  {deleting ? 'Delete permanently' : 'Approve'}
+                </Button>
+              )}
             </div>
           </>
         )}
