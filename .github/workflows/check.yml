@@ -1,11 +1,14 @@
 # Per-PR CI, following TESTING.md: typecheck, lint + format, the fast unit
-# and worker suites, and one e2e smoke (sign-in gate + one core write path).
+# suite, the UI standards contracts, a secret scan, and one e2e smoke
+# (sign-in gate + one core write path).
 #
 # Runs once per PR head. Not on push and not on main after merge: the PR run
-# already tested that code. The `check` job must report on every PR,
-# docs-only ones included, so there is no workflow-level paths filter (a
-# path-skipped workflow never reports). The first step reads the PR's files
-# and the rest only runs when something other than docs changed.
+# already tested that code. The `check` and `secret scan` jobs must report on
+# every PR, docs-only ones included, so there is no workflow-level paths
+# filter (a path-skipped workflow never reports). Typecheck, lint, unit tests,
+# and `check:ui` always run. The first step reads the PR's files and the
+# browser smoke, plugin tests, release UI check, and dependency audit run
+# only when something other than docs changed.
 #
 # Heavy suites (mobile, component system, native owner, legacy native, full
 # chat workspace, avatars) live in full-suite.yml and run on demand.
@@ -52,29 +55,22 @@ jobs:
           echo "Docs-only PR; skipping the rest."
           echo "code=false" >> "$GITHUB_OUTPUT"
 
-      - if: steps.changes.outputs.code == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # Unit rollback fixtures read the exact historical Python payload.
-      - if: steps.changes.outputs.code == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: steps.changes.outputs.code == 'true'
-        run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
 
       - name: Typecheck
-        if: steps.changes.outputs.code == 'true'
         run: npm run typecheck && npm run typecheck:worker
       - name: Lint (prettier --check, then eslint)
-        if: steps.changes.outputs.code == 'true'
         run: npm run format:check && npm run lint
       - name: Unit tests
-        if: steps.changes.outputs.code == 'true'
         run: npm test
       - name: UI, system and connection contracts
-        if: steps.changes.outputs.code == 'true'
         run: npm run check:ui
       - name: Agent guard audit
         if: steps.changes.outputs.code == 'true'
@@ -130,3 +126,19 @@ jobs:
       - name: Dependency audit
         if: steps.changes.outputs.code == 'true'
         run: npm audit --omit=dev --audit-level=high
+
+  secret-scan:
+    name: secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan tracked files
+        run: ./gitleaks detect --no-git --source . --redact --verbose

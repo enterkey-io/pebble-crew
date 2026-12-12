@@ -1,0 +1,161 @@
+# Squash-merge a same-repository pull request once the deterministic checks
+# are green: the `check` job, `secret scan`, and `UI decision record`.
+#
+# workflow_run uses the workflow on the default branch, so a pull request
+# cannot rewrite the merge decision by editing this file. Forks, drafts,
+# conflicting pull requests, pull requests behind their base, and any pull
+# request labeled `hold` stay open.
+name: Auto-merge
+
+on:
+  workflow_run:
+    workflows:
+      - Client foundation checks
+      - UI standards
+    types: [completed]
+  pull_request:
+    types: [ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+  cancel-in-progress: false
+
+jobs:
+  squash:
+    name: squash merge
+    if: >-
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Squash-merge when deterministic checks are green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${HEAD_SHA}" ]; then
+            echo "No head SHA; nothing to merge."
+            exit 0
+          fi
+
+          mapfile -t prs < <(gh api --paginate "repos/${REPO}/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.sha==\"${HEAD_SHA}\" and .head.repo.full_name==\"${REPO}\") | .number")
+
+          if [ "${#prs[@]}" -eq 0 ]; then
+            echo "No open same-repository pull request at ${HEAD_SHA}."
+            exit 0
+          fi
+
+          default_branch="$(gh api "repos/${REPO}" --jq .default_branch)"
+          checks="$(gh api --paginate "repos/${REPO}/commits/${HEAD_SHA}/check-runs?per_page=100" \
+            --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv')"
+
+          pending=0
+          failed=0
+          while IFS= read -r required; do
+            line="$(printf '%s\n' "${checks}" | awk -F '\t' -v name="${required}" '$1 == name { print; exit }')"
+            if [ -z "${line}" ]; then
+              echo "check '${required}': missing"
+              pending=1
+              continue
+            fi
+            status="${line#*$'\t'}"
+            conclusion="${status#*$'\t'}"
+            status="${status%%$'\t'*}"
+            echo "check '${required}': status=${status} conclusion=${conclusion}"
+            if [ "${status}" != "completed" ]; then
+              pending=1
+            elif [ "${conclusion}" != "success" ]; then
+              failed=1
+            fi
+          done <<'EOF'
+          check
+          secret scan
+          UI decision record
+          EOF
+
+          if [ "${pending}" -eq 1 ]; then
+            echo "Deterministic checks are still running."
+            exit 0
+          fi
+          if [ "${failed}" -eq 1 ]; then
+            echo "Deterministic checks are not all green."
+            exit 0
+          fi
+
+          for pr in "${prs[@]}"; do
+            view="$(gh api "repos/${REPO}/pulls/${pr}")"
+            draft="$(jq -r .draft <<<"${view}")"
+            base="$(jq -r .base.ref <<<"${view}")"
+            if [ "${draft}" = "true" ]; then
+              echo "PR #${pr} is a draft; leaving it open."
+              continue
+            fi
+            if [ "${base}" != "${default_branch}" ]; then
+              echo "PR #${pr} targets ${base}, not ${default_branch}; leaving it open."
+              continue
+            fi
+            if jq -e '.labels[].name | select(. == "hold")' <<<"${view}" >/dev/null; then
+              echo "PR #${pr} is labeled hold; leaving it open."
+              continue
+            fi
+
+            mergeable="null"
+            state=""
+            head=""
+            for _ in 1 2 3 4 5 6; do
+              fresh="$(gh api "repos/${REPO}/pulls/${pr}")"
+              mergeable="$(jq -r .mergeable <<<"${fresh}")"
+              state="$(jq -r .mergeable_state <<<"${fresh}")"
+              head="$(jq -r .head.sha <<<"${fresh}")"
+              if [ "${head}" != "${HEAD_SHA}" ]; then
+                echo "PR #${pr} moved to ${head}; not merging ${HEAD_SHA}."
+                continue 2
+              fi
+              if [ "${mergeable}" != "null" ]; then
+                break
+              fi
+              sleep 2
+            done
+
+            if [ "${mergeable}" != "true" ]; then
+              echo "PR #${pr} is not mergeable (${state}); leaving it open."
+              continue
+            fi
+            case "${state}" in
+              behind|dirty|blocked)
+                echo "PR #${pr} mergeable_state=${state}; leaving it open."
+                continue
+                ;;
+              clean|unstable)
+                ;;
+              *)
+                echo "PR #${pr} mergeable_state=${state}; leaving it open."
+                continue
+                ;;
+            esac
+
+            if ! gh api -X PUT "repos/${REPO}/pulls/${pr}/merge" \
+              -f merge_method=squash \
+              -f sha="${HEAD_SHA}"; then
+              merged="$(gh api "repos/${REPO}/pulls/${pr}" --jq .merged)"
+              if [ "${merged}" = "true" ]; then
+                echo "PR #${pr} is already squash-merged."
+                continue
+              fi
+              echo "Squash-merge of PR #${pr} was refused."
+              exit 1
+            fi
+            echo "Squash-merged PR #${pr} at ${HEAD_SHA}."
+          done

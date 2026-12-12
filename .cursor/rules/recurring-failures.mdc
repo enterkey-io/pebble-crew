@@ -1,0 +1,37 @@
+---
+description: Recurring Pebble Crew failures and the enforcement that blocks them
+alwaysApply: true
+---
+
+# Recurring failures
+
+`AGENTS.md` is the source of truth. These failures have come back before. Follow the enforcement listed there, and do not reintroduce the old path.
+
+- Review the installed routes. `ui-lab/main.tsx` imports the real app entry, and `npm run check:ui` rejects a separate review app or theme graph.
+- Production browser servers compare `build-source.json` with the current product inputs and reject stale assets. Name an archive explicitly when the check is about that archive.
+- Keep app roots in normal document flow. Phone checks measure document extent, exposed control edges, header centering, and shared brand, search, and account placement. Viewport changes need installed-iOS cold-open and keyboard/resume evidence before release.
+- Browser checks measure real user and agent Markdown, shared RoleLabel styling, glyph size, and settled bidirectional navigation. Unit discovery includes every test-directory unit test.
+- Use one `ui/theme.css` entry, layered foundation focus rules, and primitive-owned states. Do not add a global product focus override.
+- Use `PebbleProfileFields` in every profile flow, and keep photo, shape, and saved photo persistence covered.
+- Schema-3 sections hold stable direct and group placements. Native groups own explicit rosters. Moving a row never creates a chat.
+- Drag whole rows, tiles, and section headers. Keyboard reordering uses Alt+Arrow. Do not expose grip controls or reorder menu items.
+- The `native-owner` job runs the real owner app and bridge against pinned Hermes. Do not replace that gate with mock-only checks.
+- Phone checks compare the composer field and send-control centers. Inspect the settled iPhone and Android screenshots.
+- `SendProjection` keeps displayed timestamps. Reaction events update the addressed rows. Polling must not replace the transcript during a live turn.
+- Reaction guidance uses the native enabled tool definitions. Describe the deferred schema before invoking it, with catalog listings disabled and a saved tool selection.
+- Reactions stay transparent, borderless, and shadowless in normal, selected, and hover states. Sidebar menus are right-click, keyboard, and press-and-hold, without overflow buttons.
+- Connection fixtures use separate OAuth and API-key services.
+- Transport restoration keeps navigation, drafts, and message elements. An interrupted Add flow keeps its fields and does not flash a red banner.
+- `ReportingField` and `RoleDetails` belong in every profile flow. The bridge rejects reporting cycles before native writes.
+- Feature reducers own baselines, drafts, conflicts, and submission generations. Reconnect must not overwrite an open profile or connection edit.
+- `TranscriptFollow` owns live viewport motion and cancels when the reader scrolls. Each new row animates once.
+- Owner-local runtime status distinguishes absent, verified, and unknown disk copies. Loaded state stays unknown until it is verified.
+- Product styles load in the components layer below kit utilities. `DialogContent` owns sizing, `DiscardChanges` owns every discard prompt, and `Button` owns destructive states.
+
+Main Pebble reporting and Instructions have no enable switch. An unsolicited change needs a question. A clear owner request authorizes that change. Server checks still enforce current Main identity, stable targets, acyclic reporting, and current revisions.
+
+Peer exchanges run in separate hidden native profile sessions. Never register one as an owner session or inject owner-action guidance into it. An ambiguous delivery stays uncertain and does not automatically rerun.
+
+Browser authority, leases, and event recovery have one owner in `OwnerSession`. A stream-only failure must not cancel RPC, replace a valid lease, reset a screen, or disable a healthy chat.
+
+Before changing tests, follow `TESTING.md`. Before driving the app, follow the verify skill.
