@@ -1,0 +1,33 @@
+---
+description: UI standards, shared controls, and the decision record required for interface changes
+alwaysApply: true
+---
+
+# UI standards
+
+Read `docs/UI_STANDARDS.md` before changing the interface. The active table there is the rule. The decision log is the history. Do not keep a second copy of the design system in the change.
+
+When a change introduces, changes, clarifies, or makes an exception to a UI rule, update the active rule and append a decision in the same pull request. Each entry needs a date, decision, why, and evidence, under a new `UI-` slug.
+
+When the diff follows an existing rule without changing it, cite it in the pull request description:
+
+```text
+UI unchanged: UI-theme-controls. Replaced a local button with the shared Button and kept its appearance and behavior.
+```
+
+`scripts/check-ui-decisions.mjs` requires that record or citation. The reason has to match the diff. A code change can affect the interface even when the edited file lives outside `apps/web`.
+
+Keep copy short. Selection and focus use the neutral theme. Avatar colors stay independent of that theme. Do not upload an external design source without the owner's authorization.
+
+The active standards require these shared pieces:
+
+- One semantic theme and the owned shadcn/Radix controls in `apps/web/src/ui` and `apps/web/src/components/ui`
+- Phone safe areas owned once by the workspace; dialogs and sheets measure the viewport in their own layer
+- Brand and search in the header, account in the footer, and one role label for rows and pins
+- Sections for sidebar placement, explicit members for group chats, and drag starting on the row itself
+- The shared editor layout, page header, and `DiscardChanges` for unsaved changes
+- Shared message, composer, and confirmation compositions, with Send, Stop, and Voice in one action position
+- One avatar badge slot: gold for attention, blue for unread, green for active work, otherwise the Main star when it applies. Idle has no gray dot
+- `PebbleProfileFields`, `ReportingField`, and `RoleDetails` on every add and edit flow
+
+Verify interface changes with `npm run check`, the relevant production browser flows, and settled desktop and phone screenshots in light and dark themes. Use the verify skill. Tests show the behavior that ran. They are not owner visual acceptance or a claim about every device.

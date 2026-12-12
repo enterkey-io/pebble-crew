@@ -1,0 +1,25 @@
+title = "Pebble Crew"
+
+[extend]
+useDefault = true
+
+# Dependency trees and build output are not product source.
+[[allowlists]]
+description = "Dependencies and build output"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)artifacts/''',
+]
+
+# compatibility.py records SHA-256 digests of pinned Hermes sources.
+[[allowlists]]
+description = "Pinned Hermes source digests"
+paths = ['''(^|/)plugins/bot-web/compatibility\.py$''']
+regexes = ['''(?i)[0-9a-f]{64}''']
+
+# RFC 6455 section 1.3 sample nonce ("the sample nonce"), not a credential.
+[[allowlists]]
+description = "RFC 6455 sample WebSocket nonce"
+paths = ['''(^|/)packages/owner-service/src/bridge-proxy\.test\.ts$''']
+regexes = ['''dGhlIHNhbXBsZSBub25jZQ==''']
