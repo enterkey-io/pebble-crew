@@ -59,6 +59,7 @@ import { useUploads } from './chat/uploads';
 import type { SharedFile } from './chat/FilesPanel';
 import { fileSize } from './chat/FilesPanel';
 import { Rail, PebbleAvatar, CrewAvatar } from './chat/Rail';
+import { searchRoster, type RosterEntry } from './chat/search-roster';
 import type { ChatBot as Bot } from './chat/Rail';
 import { useAgentExchanges } from './chat/AgentExchanges';
 import { messageMentions } from './chat/mentions';
@@ -576,6 +577,10 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     [workspace],
   );
   const mentions = useMemo(() => messageMentions(workspace?.bots ?? [], rooms), [workspace, rooms]);
+  const roster = useMemo(
+    () => searchRoster(bots, workspace?.bots ?? [], rooms),
+    [bots, workspace, rooms],
+  );
   const authorName = useCallback((name: string) => authorBot(name)?.name ?? name, [authorBot]);
   const authorAvatar = useCallback(
     (name: string) => {
@@ -1852,6 +1857,13 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     });
   }
 
+  function openSearchRoom(room: Row) {
+    navigate(() => {
+      setOrgOpen(false);
+      setSettings(false);
+      openRoom(room);
+    });
+  }
   function openRoom(room: Row, { restore = false }: { restore?: boolean } = {}) {
     rememberScroll();
     if (!restore) rememberConversationView();
@@ -3591,13 +3603,27 @@ export function App({ owner }: { owner?: OwnerConnection }) {
               const bot = bots.find((b) => b.profile === profile);
               if (bot) openFromNavigation(bot, detail);
             }}
-            onRoom={(room) =>
-              navigate(() => {
-                setOrgOpen(false);
-                setSettings(false);
-                openRoom(room);
-              })
-            }
+            onRoom={openSearchRoom}
+            roster={roster}
+            rosterAvatar={(entry: RosterEntry) => {
+              const bot = entry.kind === 'pebble' && bots.find((b) => b.profile === entry.key);
+              const room =
+                entry.kind === 'crew' && rooms.find((r) => String(r.room_id) === entry.key);
+              return bot ? (
+                <PebbleAvatar bot={bot} workspace={workspace} client={client} mainBadge={false} />
+              ) : room ? (
+                <CrewAvatar room={room} workspace={workspace} client={client} />
+              ) : null;
+            }}
+            onRoster={(entry) => {
+              if (entry.kind === 'pebble') {
+                const bot = bots.find((b) => b.profile === entry.key);
+                if (bot) openFromNavigation(bot);
+              } else {
+                const room = rooms.find((r) => String(r.room_id) === entry.key);
+                if (room) openSearchRoom(room);
+              }
+            }}
           />
           {modelPicker && selection?.kind === 'bot' && selection.sessionId === modelPicker && (
             <ModelPicker
