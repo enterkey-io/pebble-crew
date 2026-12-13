@@ -1,7 +1,7 @@
 # Pebble Crew design system — starter specification
 
-**Superseded for new UI work.** The owner rejected the implemented direction.
-Use the [UI standards](UI_STANDARDS.md) for current product patterns and decisions. The specification
+**Superseded.** The current design system is [DESIGN.md](../DESIGN.md).
+Use it and the [UI standards](UI_STANDARDS.md) for current product patterns and decisions. The specification
 below is historical; prior implementation labels do not establish usability.
 
 Date: 2026-10-16. Status: proposed; not implemented or visually approved.

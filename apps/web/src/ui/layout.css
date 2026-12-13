@@ -52,20 +52,10 @@
 .pc-swoosh[data-placement='rail'] {
   opacity: var(--swoosh-rail-strength);
 }
-.pc-swoosh[data-placement='rail'] path {
-  stroke-width: 104;
-}
-.pc-swoosh[data-placement='rail'] path[data-ribbon='1'] {
-  stroke-width: 40;
-  opacity: 0.5;
-}
 .pc-swoosh[data-placement='backdrop'] {
   opacity: var(--swoosh-backdrop-strength);
   animation-delay: calc(var(--swoosh-drift) / -2);
   mask-image: linear-gradient(to right, #000, transparent 90%);
-}
-.pc-swoosh[data-placement='backdrop'] path {
-  stroke-width: 170;
 }
 .pc-rail-top {
   position: relative;

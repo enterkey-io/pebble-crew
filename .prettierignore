@@ -12,3 +12,5 @@ apps/web/public/connection.json
 **/artifacts/
 
 apps/web/public/licenses
+# Generated from design/tokens.json by scripts/build-design-tokens.mjs
+docs/design/index.html

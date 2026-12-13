@@ -27,6 +27,9 @@
   --composer-border: #26252c;
   --bubble-owner: #2a2833;
   --bubble-owner-foreground: #f6f5f9;
+  --bubble-pebble: #141318;
+  --glass: rgba(24, 23, 30, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.08);
   --unread: #3b82f6;
   --attention: #d7ab4c;
   --success: #95baa5;
@@ -47,6 +50,7 @@
   --swoosh-blur: 26px;
   --swoosh-drift: 120s;
   --radius: 0.625rem;
+  --shadow-glass: 0 6px 24px rgba(0, 0, 0, 0.5);
   --text-caption: 12px;
   --text-meta: 13px;
   --text-ui: 14px;
@@ -56,6 +60,8 @@
   --motion-hover: 120ms;
   --motion-overlay: 160ms;
   --motion-panel: 240ms;
+  --motion-slow: 360ms;
+  --motion-stagger: 25ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -86,6 +92,9 @@
   --composer-border: #e6e5ea;
   --bubble-owner: #0b0b0d;
   --bubble-owner-foreground: #ffffff;
+  --bubble-pebble: #f0eff2;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(0, 0, 0, 0.07);
   --attention: #9b6b11;
   --success: #326c4a;
   --destructive: #b73b34;
@@ -96,6 +105,7 @@
   --swoosh-glow: #a68bea;
   --swoosh-rail-strength: 0.6;
   --swoosh-backdrop-strength: 0.3;
+  --shadow-glass: 0 6px 20px rgba(20, 10, 50, 0.08);
 }
 
 @media (max-width: 767px), (any-pointer: coarse) {

@@ -43,6 +43,11 @@ model-free and run that scenario only in disposable acceptance homes.
 Use the project [verification skill](.agents/skills/verify/SKILL.md) for the
 maintained app-driving recipe and feature map.
 
+[DESIGN.md](DESIGN.md) is the source of truth for every design decision: tokens
+in `design/tokens.json`, the generated [reference page](docs/design/index.html),
+components, interaction and motion rules. Change it first when a design needs
+something it doesn't cover.
+
 Read the [UI standards](docs/UI_STANDARDS.md) before changing the interface.
 Record each new, revised, or exceptional UI decision there with its reason and
 evidence. Update the active rule and append a decision entry in the same pull

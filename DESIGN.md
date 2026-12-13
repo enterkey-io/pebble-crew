@@ -1,0 +1,136 @@
+# Pebble Crew design system
+
+This is the source of truth for how Pebble Crew looks, moves and behaves. Every
+interface change follows it. If a change needs something this file doesn't
+cover, add the rule here first in the same pull request, then record the
+decision in [docs/UI_STANDARDS.md](docs/UI_STANDARDS.md).
+
+- **Values:** [design/tokens.json](design/tokens.json) holds every color, size, curve and timing. It's platform-neutral: the web app reads it now, and the native Mac and iOS app will read it later.
+- **Reference:** [docs/design/index.html](docs/design/index.html) has one section per part, with live examples and the approved screens. It's generated from the tokens, so it can't drift.
+- **Run `npm run tokens`** after you edit the tokens. It regenerates `apps/web/src/ui/tokens.css` and the reference page, and `check:ui` fails if either is stale.
+
+The owner approved this direction on 2026-12-13, and it is rolling out in releases. Where the app doesn't match this file yet, this file wins, and new work moves the app toward it. The reference screens set the look only. Pebble Crew's own features are mapped onto that look, and features that only exist in the reference product are left out.
+
+## 1. Principles
+
+1. **Black and quiet.** The dark theme is pure black and the light theme is cool white. Content leads, and chrome steps back.
+2. **One hue.** The deep-purple swoosh is the only color in the interface chrome. Selection, focus, hover and status stay neutral. Avatar colors belong to each pebble, not to the theme.
+3. **Float, don't frame.** Controls are glass pills and circles floating over content, not bordered toolbars. Lists are grouped rows on cards, not tables.
+4. **Motion is the feedback.** Things follow the finger, can be interrupted, and settle on a spring. Nothing just appears.
+5. **Short copy.** Labels are one or two words, and states are plain facts.
+6. **Pebble Crew features only.** Never copy a reference product's screens, branding or features. Map our features onto the patterns.
+
+## 2. Color
+
+Use only the semantic tokens (`bg-background`, `text-muted-foreground`, `var(--bubble-owner)` and so on). Never write hex values in components.
+
+| Group          | Tokens                                                                                           | Rule                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Surfaces       | `background`, `rail`, `card`, `popover`, `secondary`, `muted`, `accent`, `composer`, `surface-*` | `background` is the page. Each step up is slightly lighter in dark and whiter in light.       |
+| Text and lines | `foreground`, `muted-foreground`, `secondary-foreground`, `border`, `input`, `ring`              | Muted text must keep at least 4.5:1 contrast on its surface. Hairlines, never heavy borders.  |
+| Primary        | `primary`, `primary-foreground`                                                                  | White on dark and black on light. Used for Send, Approve and the selected chip. Never purple. |
+| Chat           | `bubble-owner`, `bubble-owner-foreground`, `bubble-pebble`                                       | Your bubble is charcoal in dark and black in light. Pebble bubbles are a quiet grey.          |
+| Glass          | `glass`, `glass-border`, `shadow-glass`                                                          | Only for floating controls. See section 5.                                                    |
+| Status         | `unread` (blue), `attention` (gold), `success`, `destructive`                                    | Small dots, badges and text only. Never a large fill.                                         |
+
+Both themes are designed together. A change to one theme ships with its pair.
+
+### Swoosh
+
+- One ribbon sweeps down through the sidebar (`rail`) and continues faintly behind the conversation (`backdrop`). Its geometry is `swoosh-shape` in the tokens, and its colors and strength are the `swoosh-*` tokens.
+- It's decoration only. It's hidden from assistive technology, takes no input, and always sits below content.
+- It drifts very slowly (`swoosh-drift`, 120 s, alternating) and stands still under Reduce Motion.
+- Don't add new swooshes, gradients or purple accents anywhere else. Other surfaces, such as a pebble's banner or the app icon, reuse the same shape and colors.
+- In dark mode it must stay dim. If it competes with text, lower its strength token. Don't change the color.
+
+## 3. Type
+
+- Use the system UI font (SF Pro on Apple). Caprasimo is only for the wordmark.
+- The sizes are tokens: `text-caption` (times, role labels), `text-meta` (previews, secondary lines), `text-ui` (rows, menus, buttons), `text-chat` (messages), `text-field` and `text-composer`.
+- Phones use the larger sizes below 768 px. Inputs are never smaller than 16 px on touch, so iOS doesn't zoom.
+- Names read as "Name · Role" in one line. A role is text, not a filled chip.
+
+## 4. Shape and spacing
+
+- The base radius is `radius` (10 px). Derived sizes are sm (radius − 4), md (radius − 2), lg (radius) and xl (radius + 4).
+- Bubbles, cards and sheets use about 18 px. Pills, chips, search, the composer and round buttons are fully rounded.
+- Spacing uses a 4 px grid. Rows are 44 px or taller on touch.
+- Grouped lists are card-colored rounded groups, with hairline dividers between rows. The row's value (a count, a status, the current choice) is shown on the right in muted text.
+
+## 5. Glass and elevation
+
+- Floating controls are glass: the name pill, the details button, the composer, search, the + menu, the chips bar and the ⌘K palette. Glass means `glass` fill, a `glass-border` hairline, `shadow-glass`, and a 20 px backdrop blur.
+- Glass floats over content that scrolls under it. Don't nest glass in glass.
+- Sheets and menus use `popover`. Only overlays get shadows, and cards in the page stay flat.
+
+## 6. Iconography and app icon
+
+- Use Lucide icons through the shared kit, at 16 to 20 px with a 1.75 stroke, in `foreground` or `muted-foreground`.
+- Icon-only buttons need an accessible name and a tooltip on desktop.
+- **App icon:** a white pebble with eyes on black. It fills the tile and bleeds off the left and bottom edges, with the app's rail swoosh barely visible behind it. The source is `apps/web/public/icons/pebble.svg`. `scripts/build-app-icons.mjs` renders the 180, 192 and 512 px PNGs used by the favicon, the Apple touch icon and the web manifest.
+
+## 7. Components
+
+Build with the owned shadcn/Radix kit in `apps/web/src/components`. Add a variant to a shared component rather than restyling it in place.
+
+- **Bubbles:** `owner` for your messages (neutral by default; the Pebble color stays available in Settings) and grey `bubble-pebble` for pebbles. Markdown, code and media render inside.
+- **Chat header:** a floating glass pill with the avatar and "Name · Role", plus a round details button. There's no bar and no call button; calls live in the composer.
+- **Composer:** a glass pill with + on the left and one action spot on the right (voice when empty, Send while typing, Stop while running). A reply quote sits above the field.
+- **Approval cards:** a rounded card with the request, then round ✕ and ✓ buttons. Answered cards collapse to a one-line receipt.
+- **Progress line:** a "••• caption" line under the last message while a pebble works.
+- **Pins:** large avatars on the phone home screen and compact ones on desktop, with the Main star and status badges.
+- **Sheets:** they rise from the bottom on phones and push sub-pages (Library, Routines, Tools & skills). On desktop the same content opens in the right panel or a dialog.
+- **Chips:** a kind filter (All, Media, Files; or Pebbles, Messages, Files…). The selected chip is `primary`.
+- **Menus:** glass menus that open from where you pressed.
+
+## 8. Interaction patterns
+
+- **Chat times:** a centered time shows only before the day's first message or after `chat.time-gap-minutes` (60) of quiet. There are no per-message times. The exact time is in the message menu.
+- **NEW divider:** a thin `unread` line labeled NEW sits above the first unread message when you open a chat.
+- **Message actions, desktop:** hovering a message shows a small icon row beside the bubble: react (emoji), reply, and ••• (Copy). Right-click opens the same menu.
+- **Message actions, touch:** a long-press (`gesture.long-press-ms`) lifts the bubble, dims the rest, and opens the reaction strip and the menu.
+- **Reply:** puts a short quote chip of that message above the composer, and the placeholder becomes "Reply…". ✕ removes it. The quote is sent with your message. Messages are not threaded.
+- **Press:** rows and buttons highlight after `gesture.press-delay-ms` (so scrolling doesn't flicker) and scale to `gesture.press-scale`.
+- **Reorder:** drag whole rows and section headers. On touch, hold, then move the same finger. There are no grip handles. Keyboard users press Alt+Arrow.
+- **Search:** a full-width glass bar at the bottom of the phone home screen, or a ⌘K palette on desktop. Results are filtered by kind chips.
+- Every click either does the labeled thing or shows its real pending or failed state.
+
+## 9. Motion
+
+- **Engine:** the `motion` library. Spring and timing values come only from the tokens (`spring.*`, `motion-*`, `ease-out`). Don't add one-off timings.
+- **Springs move things:** `snappy` for presses, toggles and chips; `smooth` for opening chats, sheets and menus; `gentle` for list entry, reflow and the swoosh.
+- **Durations only fade and recolor:** `motion-hover` 120 ms, `motion-overlay` 160 ms, `motion-panel` 240 ms, `motion-slow` 360 ms. List rows stagger by `motion-stagger` (first 10 rows only).
+- Animate only transform and opacity, so motion holds 60 fps.
+- Gestures follow the finger and can be interrupted. Swipe-back commits past `gesture.swipe-commit-fraction` of the width or on a fast flick, and otherwise springs back. Sheets drag down to dismiss, with velocity.
+- **Sending:** your bubble rises out of the composer. Replies fade and rise once. Streaming text doesn't animate per word.
+- **Loading:** the shell fades in, pins scale up with a stagger, and rows rise 8 px. Nothing pops in.
+- **Reduce Motion:** movement becomes a short fade, and the swoosh stands still.
+
+## 10. Layouts
+
+- **Phone:** the home screen has a centered wordmark, your photo (with the connection badge) at the top left and + at the top right. Below that come the pins, the chat sections with "Name · Role" rows (time and preview), and the floating search bar. A chat pushes in from the right with a floating name pill and the composer. Details, Settings and Search are sheets.
+- **Desktop:** its own layout, not a stretched phone.
+  - A persistent sidebar holds compact pins, quiet section labels and two-line rows without times. Search and + are at the top, and you and your status are at the bottom.
+  - The chat is in the center. Pebble details open in a right panel. Edit pebble is a full page.
+  - A narrow window folds the sidebar into an avatar rail.
+- The [reference page](docs/design/index.html#screens) shows the approved screens for both.
+
+## 11. Do and don't
+
+| Do                                                       | Don't                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------ |
+| Use semantic tokens and shared kit components            | Write hex values, one-off shadows or one-off timings in components |
+| Keep purple to the swoosh                                | Use purple for selection, focus, links or buttons                  |
+| Float glass controls over content                        | Add bordered toolbars, header bars or extra chrome                 |
+| Show times only at gaps and in the message menu          | Print a time under every message                                   |
+| Put message actions on hover, long-press and right-click | Add always-visible action rows                                     |
+| Design dark and light together                           | Ship a change that was only checked in one theme                   |
+| Animate with token springs, transform and opacity        | Animate layout properties, or ignore Reduce Motion                 |
+| Map Pebble Crew features onto the patterns               | Copy reference screens, branding or features we don't have         |
+
+## 12. Changing the system
+
+1. Change `design/tokens.json` or this file, then run `npm run tokens`.
+2. Add a decision entry to `docs/UI_STANDARDS.md` with the reason and the evidence.
+3. Check settled desktop and phone screenshots in both themes, and run `npm run check`.
+4. Get the owner's approval for visual changes, using images.

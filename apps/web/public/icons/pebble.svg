@@ -1,14 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- App icon: a white pebble on black with the app's rail swoosh behind it
+       (geometry and dark colors from design/tokens.json). -->
   <defs>
-    <radialGradient id="background" cx="35%" cy="15%" r="95%">
-      <stop stop-color="#272629"/><stop offset="1" stop-color="#0c0c0e"/>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0620" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#22115a"/>
+      <stop offset=".6" stop-color="#3a2788"/>
+      <stop offset="1" stop-color="#0d0620" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-400" y="-200" width="1400" height="1500">
+      <feGaussianBlur stdDeviation="55"/>
+    </filter>
+    <radialGradient id="pebble" cx="35%" cy="25%" r="85%">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6e4ec"/>
     </radialGradient>
   </defs>
-  <path fill="url(#background)" d="M0 0h1024v1024H0z"/>
-  <g transform="translate(-200 165) scale(11.8)">
-    <path fill="#000" opacity=".16" transform="translate(0 2)" d="M22 22Q25 16 34 16L64 12Q71 12 77 21L91 46Q95 54 87 63L66 87Q61 92 51 88L18 76Q10 73 12 61L15 35Q16 26 22 22Z"/>
-    <path fill="#eeaa8d" d="M22 22Q25 16 34 16L64 12Q71 12 77 21L91 46Q95 54 87 63L66 87Q61 92 51 88L18 76Q10 73 12 61L15 35Q16 26 22 22Z"/>
-    <g fill="#252429" transform="rotate(-28 70 34)">
+  <path fill="#000" d="M0 0h1024v1024H0z"/>
+  <svg width="1024" height="1024" viewBox="0 330 400 400" preserveAspectRatio="xMidYMid slice">
+    <g opacity=".7" filter="url(#soft)" fill="none" stroke="url(#ribbon)" stroke-linecap="round">
+      <path stroke-width="104" d="M -40 780 C 80 660, 170 540, 250 430 S 370 250, 470 220"/>
+      <path stroke-width="40" opacity=".5" d="M -40 880 C 120 780, 260 650, 470 560"/>
+    </g>
+  </svg>
+  <g transform="translate(-400 -30) scale(15)">
+    <path fill="url(#pebble)" d="M22 22Q25 16 34 16L64 12Q71 12 77 21L91 46Q95 54 87 63L66 87Q61 92 51 88L18 76Q10 73 12 61L15 35Q16 26 22 22Z"/>
+    <g fill="#0b0b0d" transform="rotate(-28 70 34)">
       <rect x="59" y="25" width="6.5" height="17" rx="3.25"/>
       <rect x="74" y="24" width="5.2" height="12.5" rx="2.6"/>
     </g>
