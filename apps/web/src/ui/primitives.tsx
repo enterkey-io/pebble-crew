@@ -1,9 +1,10 @@
 import { Alert, AlertDescription } from '../components/ui/alert';
 import { Typography } from '../components/ui/typography';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { armHoldDrag, LIFT_SLOP, useHoldDrag } from './hold-drag';
+import { armHoldDrag, useHoldDrag } from './hold-drag';
+import { useLongPress } from './long-press';
 import { X, MoreHorizontal, PanelLeftOpen } from 'lucide-react';
 import { IconButton } from '../components/ui/icon-button';
 import { Button } from '../components/ui/button';
@@ -170,28 +171,8 @@ export function ContextActions({
 }) {
   const keyboardTarget = useRef<HTMLElement | null>(null);
   const dragOwnsGesture = useRef(false);
-  const hold = useRef<
-    | {
-        target: HTMLElement;
-        pointerId: number;
-        x: number;
-        y: number;
-        timer: number;
-        opened: boolean;
-        moved?: boolean;
-        disarm?: () => void;
-      }
-    | undefined
-  >(undefined);
   const holdDrag = useHoldDrag();
   const [open, setOpen] = useState(false);
-  useEffect(
-    () => () => {
-      window.clearTimeout(hold.current?.timer);
-      hold.current?.disarm?.();
-    },
-    [],
-  );
   const finishDrag = () => setOpen(false);
   const openAt = (target: HTMLElement, x: number, y: number) =>
     target.dispatchEvent(
@@ -202,27 +183,22 @@ export function ContextActions({
         clientY: y,
       }),
     );
-  function openHold() {
-    const press = hold.current;
-    if (!press || press.opened || !press.target.isConnected) return;
-    press.opened = true;
-    window.clearTimeout(press.timer);
-    openAt(press.target, press.x, press.y);
-    if (holdDrag)
-      press.disarm = armHoldDrag(holdDrag, press.target, press, () => {
-        dragOwnsGesture.current = true;
-        setOpen(false);
-      });
-  }
-  function releaseHold() {
-    window.clearTimeout(hold.current?.timer);
-  }
-  function resetHold() {
-    releaseHold();
-    hold.current?.disarm?.();
-    hold.current?.target.removeAttribute('data-stationary-press');
-    hold.current = undefined;
-  }
+  const {
+    press: hold,
+    handlers: holdHandlers,
+    trigger: openHold,
+    release: releaseHold,
+  } = useLongPress({
+    enabled: items.length > 0,
+    onLongPress(press) {
+      openAt(press.target, press.x, press.y);
+      if (holdDrag)
+        press.disarm = armHoldDrag(holdDrag, press.target, press, () => {
+          dragOwnsGesture.current = true;
+          setOpen(false);
+        });
+    },
+  });
   return (
     <ContextMenu open={open} onOpenChange={(next) => setOpen(next && !dragOwnsGesture.current)}>
       <ContextMenuTrigger
@@ -230,46 +206,15 @@ export function ContextActions({
         data-context-label={label}
         asChild
         onPointerDown={(event) => {
-          resetHold();
           keyboardTarget.current = null;
           dragOwnsGesture.current = false;
-          if (
-            items.length &&
-            event.isPrimary &&
-            (event.pointerType === 'touch' || event.pointerType === 'pen') &&
-            event.button === 0
-          ) {
-            const target = event.currentTarget;
-            target.setAttribute('data-stationary-press', '');
-            hold.current = {
-              target,
-              pointerId: event.pointerId,
-              x: event.clientX,
-              y: event.clientY,
-              timer: window.setTimeout(openHold, 450),
-              opened: false,
-            };
-          }
+          holdHandlers.onPointerDown(event);
           event.stopPropagation();
         }}
-        onPointerMove={(event) => {
-          const press = hold.current;
-          if (press?.pointerId !== event.pointerId) return;
-          if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= LIFT_SLOP) return;
-          // Before the lift, movement scrolls; after it, movement drags.
-          if (press.opened) {
-            press.moved = true;
-            press.target.removeAttribute('data-stationary-press');
-          } else resetHold();
-        }}
-        onPointerUp={releaseHold}
-        onPointerCancel={releaseHold}
-        onClickCapture={(event) => {
-          if (!hold.current?.opened) return;
-          event.preventDefault();
-          event.stopPropagation();
-          resetHold();
-        }}
+        onPointerMove={holdHandlers.onPointerMove}
+        onPointerUp={holdHandlers.onPointerUp}
+        onPointerCancel={holdHandlers.onPointerCancel}
+        onClickCapture={holdHandlers.onClickCapture}
         onDragStartCapture={(event) => {
           if (hold.current && !hold.current.moved) {
             // WebKit can start a native drag from a stationary touch.

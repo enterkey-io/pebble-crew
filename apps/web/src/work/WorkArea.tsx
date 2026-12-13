@@ -21,6 +21,7 @@ import { Notice } from '../ui/primitives';
 import { useWorkRead } from './use-work-read';
 import { WorkReadError } from './WorkReadError';
 import { WorkHeader } from './WorkHeader';
+import { useTransitions } from '../ui/motion';
 
 export const statusNames: Record<WorkStatus, string> = {
   triage: 'Triage',
@@ -61,6 +62,7 @@ export function WorkArea({
   connected: boolean;
   onReconnect: () => void;
 }) {
+  const transitions = useTransitions();
   const read = useCallback(
     () => new WorkDomain(client).board({ workspaceId: catalog.workspaceId, board }),
     [client, catalog.workspaceId, board, refresh],
@@ -217,7 +219,7 @@ export function WorkArea({
                       key={task.id}
                       className="relative"
                       layout
-                      transition={{ duration: 0.18 }}
+                      transition={transitions.spring('gentle')}
                     >
                       {over?.status === column.status && over.beforeId === task.id && (
                         <span data-slot="task-drop-marker" aria-hidden="true" />

@@ -21,6 +21,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { SessionClient } from '@hermes-client/protocol';
 import { motion, useReducedMotion } from 'motion/react';
+import { spring } from '../ui/motion';
 import type { MentionIndex } from './mentions';
 import { MessageBody, CopyMessage } from '../MessageBody';
 import { messageDate } from '../conversation';
@@ -306,7 +307,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
       className="message-group"
       initial={entering && !reduced ? { opacity: 0, y: 10 } : false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      transition={spring('smooth')}
       data-message-id={m.id ?? rowKey}
       data-message-role={m.role}
       data-message-phase={live ? 'live' : 'committed'}

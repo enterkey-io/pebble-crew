@@ -95,6 +95,17 @@ for (const path of frontendFiles.filter((path) => /\.tsx?$/.test(path))) {
     `${path}: import component styles through ui/theme.css, never through a TS module; earlier CSS can reverse layer ordering.`,
   );
 }
+// DESIGN.md, Motion: timings come from design/tokens.json through ui/motion.ts.
+const literalMotion = /\b(?:duration|stiffness|damping):\s*[\d.]|\bease:\s*\[/;
+for (const path of frontendFiles.filter(
+  (path) =>
+    /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path) && path !== 'apps/web/src/ui/motion.ts',
+)) {
+  requireRule(
+    !literalMotion.test(read(path)),
+    `${path}: use motion tokens from ui/motion.ts (spring, fade, useTransitions), not literal durations, easings or spring constants.`,
+  );
+}
 const rail = read('apps/web/src/ui/OrganizationRail.tsx') + read('apps/web/src/chat/Rail.tsx');
 requireRule(
   sourceContract(read('apps/web/src/ui/OrganizationRail.tsx')).renders(

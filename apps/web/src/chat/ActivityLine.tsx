@@ -1,18 +1,18 @@
 import { TraceLine, TraceTitle } from '../components/ui/trace';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { useMedia } from '../ui/motion';
+import { useTransitions } from '../ui/motion';
 
 function ActivityLabel({ label }: { label: string }) {
   const present = useIsPresent();
-  const reduced = useMedia('(prefers-reduced-motion: reduce)');
+  const transitions = useTransitions();
   return (
     <motion.div
       className="pc-activity"
       data-settling={!present || undefined}
-      initial={reduced ? false : { opacity: 0 }}
+      initial={transitions.reduced ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reduced ? 0 : 0.12 }}
+      transition={transitions.fade('hover')}
     >
       <TraceLine status="running">
         <TraceTitle>{label}</TraceTitle>
