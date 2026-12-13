@@ -50,6 +50,50 @@ def incarnation(home):
     return hashlib.sha256(value['nonce'].encode()).hexdigest()
 
 
+_CLOCKS = {}  # resolved profile path -> (store signature, clock)
+_CLOCK_ENTRIES = 512
+
+
+def _store_signature(home):
+    """Hermes's own session-store signature, or None where this build has none (no memo)."""
+    try:
+        from tui_gateway.profile_roster_cache import store_signature
+    except ImportError:
+        return None
+    try:
+        return store_signature(home)
+    except Exception:
+        return None
+
+
+def cached_clock(home):
+    """``read_clock``, reused while the profile's session store has not moved.
+
+    The clock is a pure function of ``state.db``; reading it opens the store twice, so an
+    unchanged fleet of profiles would otherwise be re-read on every workspace snapshot.
+    """
+    key, signature = str(home), _store_signature(home)
+    if signature is not None:
+        hit = _CLOCKS.get(key)
+        if hit is not None and hit[0] == signature:
+            return dict(hit[1]) if hit[1] is not None else None
+    clock = read_clock(home)
+    if signature is not None:
+        if len(_CLOCKS) >= _CLOCK_ENTRIES:
+            _CLOCKS.clear()
+        _CLOCKS[key] = (signature, dict(clock) if clock is not None else None)
+    return clock
+
+
+def listed_profiles():
+    """Profiles without a synchronous skill walk where Hermes offers the lazy count."""
+    from hermes_cli.profiles import list_profiles
+    try:
+        return list_profiles(lazy_skill_count=True)
+    except TypeError:  # Hermes builds before the lazy count
+        return list_profiles()
+
+
 def read_clock(home):
     try:
         from .native_store import reader
@@ -111,13 +155,13 @@ def register():
         try:
             if params:
                 raise ValueError()
-            from hermes_cli.profiles import get_profile_dir, list_profiles
+            from hermes_cli.profiles import get_profile_dir
             with _lock:
-                profiles = list_profiles()
+                profiles = listed_profiles()
                 clocks = {}
                 for profile in profiles:
                     try:
-                        clock = read_clock(get_profile_dir(profile.name))
+                        clock = cached_clock(get_profile_dir(profile.name))
                         if clock is not None:
                             clocks[profile.name] = clock
                     except Exception:

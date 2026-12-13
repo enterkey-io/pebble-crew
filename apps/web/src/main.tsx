@@ -7,6 +7,7 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { lazy, Suspense } from 'react';
 import { LoadingBar } from './components/ui/loading-bar';
 import { AppearanceProvider } from './ui/AppearanceProvider';
+import { loadApp, probeOwnerEntry } from './startup/owner-entry';
 
 const SystemWorkbench =
   import.meta.env.DEV || import.meta.env.VITE_SYSTEM_WORKBENCH === '1'
@@ -14,7 +15,12 @@ const SystemWorkbench =
     : null;
 const workbench = SystemWorkbench !== null && window.location.pathname === '/system';
 const setupProof = workbench ? '' : consumeSetupLink(window.location, window.history);
-if (!workbench) registerPwa();
+// Sign-in checks and the app chunk download start before React renders.
+const entry = workbench ? undefined : probeOwnerEntry();
+if (!workbench) {
+  void loadApp().catch(() => undefined); // OwnerShell renders the same import and its failure.
+  registerPwa();
+}
 createRoot(document.getElementById('root')!).render(
   <AppearanceProvider>
     <TooltipProvider>
@@ -23,7 +29,7 @@ createRoot(document.getElementById('root')!).render(
           <SystemWorkbench />
         </Suspense>
       ) : (
-        <OwnerShell setupProof={setupProof} />
+        <OwnerShell setupProof={setupProof} entry={entry} />
       )}
     </TooltipProvider>
   </AppearanceProvider>,

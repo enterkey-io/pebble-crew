@@ -763,6 +763,21 @@
   }
 }
 
+/* A touch hold-drag lifts a copy that follows the finger (see hold-drag.ts). */
+.pc-drag-ghost {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+  border-radius: 10px;
+  background: var(--popover);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  opacity: 0.96;
+}
+.pc-row[data-dragging] {
+  opacity: 0.45;
+}
+[data-rail-drag],
 .pc-crew-group[draggable],
 .pc-row[draggable],
 .pc-pin[draggable],

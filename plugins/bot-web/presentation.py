@@ -6,6 +6,7 @@ import re
 import time
 import unicodedata
 from .operations import InvalidOperation, fields, identifier
+from .timing import phase
 
 
 async def identities(service, state, profiles):
@@ -129,22 +130,19 @@ def settings_invoke(service, operation, params):
     return value
 
 
-async def snapshot(service, fresh=False):
-    cached = getattr(service, '_snapshot', None)
-    if not fresh and cached and time.monotonic() - cached[0] < 1:
-        return deepcopy(cached[1])
-    state, profiles = await service.sync(include_model=False)
-    rooms = await service.ops.invoke('rooms.list', {})
-    from .room_identity import latest_message_seq
-    reads = dict(service.store.db.execute('SELECT key,cursor FROM read_cursors'))
-    for bot in state['bots']:
+def _mark_bot_reads(service, bots, reads):
+    for bot in bots:
         key = f"bot:{bot['id']}:{bot.get('cursor_type', 'count')}:{bot.get('conversation_id', '')}"
         bot['read_key'] = key
         bot['unread'] = bot.get('cursor', 0) > reads.get(key, bot.get('cursor', 0))
         if key not in reads:
             with service.store.db:
                 service.store.db.execute('INSERT OR IGNORE INTO read_cursors VALUES(?,?)', (key, bot.get('cursor', 0)))
-    for room in rooms.get('rooms', []):
+
+
+def _mark_room_reads(service, rooms, reads):
+    from .room_identity import latest_message_seq
+    for room in rooms:
         key = 'room:'+str(room.get('room_id', ''))+':'+str(room.get('created_at', ''))
         room['read_key'] = key
         message_seq = latest_message_seq(str(room.get('room_id', ''))) if room.get('room_id') else None
@@ -153,15 +151,30 @@ async def snapshot(service, fresh=False):
         if key not in reads:
             with service.store.db:
                 service.store.db.execute('INSERT OR IGNORE INTO read_cursors VALUES(?,?)', (key, room['cursor']))
-    result = {'workspace': state, 'bots': [service.ops.summary(r) for r in profiles
-        if isinstance(r.get('ui_meta', {}).get('hermes-bots'), dict) and not r['ui_meta']['hermes-bots'].get('hidden')],
-        'rooms': rooms.get('rooms', []), 'rooms_complete': rooms.get('limited') is not True, 'preferences': preferences(service.store),
-        'interface_settings': interface_settings(service.store)}
-    from .organization import read as organization, reconcile
-    current = service.store.read()
-    result['organization'] = reconcile(organization(service.store, current), current, result['rooms'])
-    result['revision'] = hashlib.sha256(json.dumps(result, sort_keys=True, default=str).encode()).hexdigest()
-    service._snapshot = (time.monotonic(), deepcopy(result))
+
+
+async def snapshot(service, fresh=False):
+    cached = getattr(service, '_snapshot', None)
+    if not fresh and cached and time.monotonic() - cached[0] < 1:
+        with phase('snapshot-cached'):
+            return deepcopy(cached[1])
+    state, profiles = await service.sync(include_model=False)
+    with phase('rooms'):
+        rooms = await service.ops.invoke('rooms.list', {})
+    with phase('unread'):
+        reads = dict(service.store.db.execute('SELECT key,cursor FROM read_cursors'))
+        _mark_bot_reads(service, state['bots'], reads)
+        _mark_room_reads(service, rooms.get('rooms', []), reads)
+    with phase('assemble'):
+        result = {'workspace': state, 'bots': [service.ops.summary(r) for r in profiles
+            if isinstance(r.get('ui_meta', {}).get('hermes-bots'), dict) and not r['ui_meta']['hermes-bots'].get('hidden')],
+            'rooms': rooms.get('rooms', []), 'rooms_complete': rooms.get('limited') is not True, 'preferences': preferences(service.store),
+            'interface_settings': interface_settings(service.store)}
+        from .organization import read as organization, reconcile
+        current = service.store.read()
+        result['organization'] = reconcile(organization(service.store, current), current, result['rooms'])
+        result['revision'] = hashlib.sha256(json.dumps(result, sort_keys=True, default=str).encode()).hexdigest()
+        service._snapshot = (time.monotonic(), deepcopy(result))
     return result
 
 

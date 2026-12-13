@@ -88,7 +88,13 @@ export function proxyBridge(
       }
       // The integration cannot set owner-login cookies or replace security headers.
       const responseHeaders: Record<string, string | string[]> = {};
-      for (const name of ['content-type', 'content-disposition', 'location', 'retry-after']) {
+      for (const name of [
+        'content-type',
+        'content-disposition',
+        'location',
+        'retry-after',
+        'server-timing',
+      ]) {
         const value = response.headers[name];
         if (value) responseHeaders[name] = value;
       }

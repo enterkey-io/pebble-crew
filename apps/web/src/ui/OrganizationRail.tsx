@@ -23,17 +23,19 @@ import { ContextActions } from './primitives';
 import type { MenuItem } from './primitives';
 import { DiscardChanges } from './DiscardChanges';
 import { useOverlayHistory } from './overlay-history';
+import { HoldDragContext } from './hold-drag';
+import { useMedia } from './motion';
+import { railTarget } from './rail-drop';
+import { railSourceProps, railTargetProps, useRailDrag } from './rail-drag';
 import {
   addShortcut,
   hasShortcut,
   isSystemSection,
-  moveSection,
   nudgeItem,
   nudgeSection,
   placeItem,
   placePebble,
   placementOf,
-  readRailDrag,
   removeSection,
   removeShortcut,
   sectionChoiceLabel,
@@ -148,99 +150,81 @@ export function OrganizationRail({
   openLabel?: (pebble: RailPebble) => string;
 }) {
   const reduced = useReducedMotion(),
-    [dragging, setDragging] = useState<RailDrag>(),
-    [sectionInsertion, setSectionInsertion] = useState<{ beforeId: string | undefined }>(),
-    [over, setOver] = useState('');
+    fineDrag = useMedia('(any-pointer: fine)');
   const pinned = pebbles.filter((p) => p.pinned).map((p) => p.id);
+  const drag = useRailDrag({
+    org,
+    pebbles: pebbles.map((p) => p.id),
+    pinned,
+    onChange,
+    onPin,
+  });
+  const { dragging, target } = drag;
   const move = { duration: reduced ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] as const };
-  const endDrag = () => {
-    setDragging(undefined);
-    setSectionInsertion(undefined);
-    setOver('');
-  };
-  const startDrag = (event: DragEvent, item: RailDrag) => {
-    if (event.currentTarget.hasAttribute('data-stationary-press')) return;
-    event.stopPropagation();
-    event.dataTransfer.setData(dragFormat, JSON.stringify(item));
-    event.dataTransfer.effectAllowed = 'move';
-    setOver('');
-    setSectionInsertion(undefined);
-    setDragging(item);
-  };
-  function targetEvents(sectionId: string, row?: RailItem) {
-    const key = row?.placementId ?? sectionId;
+  /** Native drag from a mouse or trackpad. Touch drags start from a hold (see hold-drag). */
+  function sourceEvents(item: RailDrag) {
     return {
+      ...railSourceProps(item),
+      draggable: fineDrag,
+      onDragStartCapture: (event: DragEvent) => {
+        if (event.currentTarget.hasAttribute('data-stationary-press')) return;
+        event.stopPropagation();
+        event.dataTransfer.setData(dragFormat, JSON.stringify(item));
+        event.dataTransfer.effectAllowed = 'move';
+        drag.begin(item);
+      },
+      onDragEnd: drag.end,
+    };
+  }
+  function hoverFrom(event: DragEvent, sectionId: string, row?: RailItem) {
+    const box = event.currentTarget.getBoundingClientRect();
+    return {
+      sectionId,
+      placementId: row?.placementId,
+      lower: event.clientY > box.top + box.height / 2,
+    };
+  }
+  function targetEvents(sectionId: string, row?: RailItem) {
+    const edge =
+      dragging?.kind === 'section' || !target || target.kind === 'section'
+        ? undefined
+        : target.kind === 'row'
+          ? target.placementId === row?.placementId && target.edge
+          : !row && target.sectionId === sectionId && 'inside';
+    return {
+      ...railTargetProps(sectionId, row?.placementId),
       onDragOver: (event: DragEvent) => {
         if (!event.dataTransfer.types.includes(dragFormat) || (dragging?.kind === 'section' && row))
           return;
         event.preventDefault();
         event.stopPropagation();
         event.dataTransfer.dropEffect = 'move';
-        const box = event.currentTarget.getBoundingClientRect();
-        if (dragging?.kind === 'section') {
-          const index = org.sections.findIndex((s) => s.id === sectionId);
-          const beforeId =
-            event.clientY > box.top + box.height / 2 ? org.sections[index + 1]?.id : sectionId;
-          const next = moveSection(org, dragging.id, beforeId);
-          const changed = next.sections.some((s, i) => s.id !== org.sections[i]?.id);
-          const position = next.sections.findIndex((s) => s.id === dragging.id);
-          setSectionInsertion(changed ? { beforeId: next.sections[position + 1]?.id } : undefined);
-          return;
-        }
-        setOver(
-          `${key}:${row ? (event.clientY > box.top + box.height / 2 ? 'after' : 'before') : 'inside'}`,
-        );
+        drag.hover(hoverFrom(event, sectionId, row));
       },
       onDragLeave: (event: DragEvent) => {
-        if (dragging?.kind === 'section') return;
+        if (dragging?.kind === 'section' || !edge) return;
         if (
           !(event.relatedTarget instanceof Node) ||
           !event.currentTarget.contains(event.relatedTarget)
         )
-          setOver((value) => (value.startsWith(`${key}:`) ? '' : value));
+          drag.preview(undefined);
       },
       onDrop: (event: DragEvent) => {
         if (dragging?.kind === 'section' && row) return;
         event.preventDefault();
         event.stopPropagation();
-        const item = readRailDrag(
-          event.dataTransfer.getData(dragFormat),
-          org,
-          pebbles.map((p) => p.id),
-        );
-        const box = event.currentTarget.getBoundingClientRect(),
-          after = event.clientY > box.top + box.height / 2;
-        endDrag();
-        if (!item) return;
-        if (item.kind === 'section') {
-          if (sectionInsertion)
-            onChange((current) => moveSection(current, item.id, sectionInsertion.beforeId));
-          return;
-        }
-        const section = org.sections.find((s) => s.id === sectionId);
-        const index = section?.items.findIndex((i) => i.placementId === row?.placementId) ?? -1;
-        const before = row
-          ? after
-            ? section?.items[index + 1]?.placementId
-            : row.placementId
-          : undefined;
-        if (item.kind === 'pebble') {
-          if (pinned.includes(item.id)) onPin(item.id);
-          onChange((current) =>
-            placePebble(current, item.id, { kind: 'section', id: sectionId }, before),
-          );
-        } else onChange((current) => placeItem(current, item.id, sectionId, before));
+        const item = drag.read(event.dataTransfer.getData(dragFormat));
+        // Pins start their drag outside this rail, so resolve the target here.
+        if (!item || item.kind === 'section') return drag.drop(item);
+        drag.drop(item, railTarget(org, item, hoverFrom(event, sectionId, row)));
       },
-      'data-drop-target': (dragging?.kind !== 'section' && over.startsWith(`${key}:`)) || undefined,
-      'data-drop-edge':
-        dragging?.kind !== 'section' && over.startsWith(`${key}:`)
-          ? over.slice(key.length + 1)
-          : undefined,
+      'data-drop-target': edge ? true : undefined,
+      'data-drop-edge': edge || undefined,
     };
   }
   function insertionGap(beforeId?: string) {
     const active =
-      dragging?.kind === 'section' && sectionInsertion?.beforeId === beforeId && !!sectionInsertion;
+      dragging?.kind === 'section' && target?.kind === 'section' && target.beforeId === beforeId;
     return (
       <motion.div
         aria-hidden="true"
@@ -261,14 +245,7 @@ export function OrganizationRail({
           if (!active) return;
           event.preventDefault();
           event.stopPropagation();
-          const item = readRailDrag(
-            event.dataTransfer.getData(dragFormat),
-            org,
-            pebbles.map((p) => p.id),
-          );
-          if (item?.kind === 'section')
-            onChange((current) => moveSection(current, item.id, beforeId));
-          endDrag();
+          drag.drop(drag.read(event.dataTransfer.getData(dragFormat)));
         }}
       />
     );
@@ -321,11 +298,7 @@ export function OrganizationRail({
         data-dragging={
           (dragging?.kind === 'placement' && dragging.id === item.placementId) || undefined
         }
-        draggable
-        onDragStartCapture={(event) =>
-          startDrag(event, { kind: 'placement', id: item.placementId })
-        }
-        onDragEnd={endDrag}
+        {...sourceEvents({ kind: 'placement', id: item.placementId })}
         onKeyDown={(event) => {
           if (event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
             event.preventDefault();
@@ -403,132 +376,132 @@ export function OrganizationRail({
     );
   }
   return (
-    <div
-      className="pc-section-stack"
-      onDragLeave={(event) => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        )
-          setSectionInsertion(undefined);
-      }}
-    >
-      {org.sections.map((section) => {
-        const collapsedAttention = section.collapsed
-          ? section.items.flatMap((item) =>
-              item.kind === 'pebble' &&
-              pebbles.some((p) => p.id === item.id && p.attention && (!p.pinned || item.shortcut))
-                ? [`pebble:${item.id}`]
-                : [],
-            )
-          : [];
-        const collapsedUnread = section.collapsed
-          ? [...new Set(section.items.flatMap((item) => unreadKey(item) ?? []))]
-          : [];
-        return isSystemSection(section.id) ? (
-          <motion.div
-            layout="position"
-            transition={move}
-            key={section.id}
-            className="pc-unsectioned"
-            role="group"
-            aria-label="Unsectioned conversations"
-            {...targetEvents(section.id)}
-          >
-            {orderedRows(section)}
-          </motion.div>
-        ) : (
-          <Fragment key={section.id}>
-            {insertionGap(section.id)}
-            <motion.section
+    <HoldDragContext value={drag.holdDrag}>
+      <div
+        className="pc-section-stack"
+        onDragLeave={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+          )
+            if (dragging?.kind === 'section') drag.preview(undefined);
+        }}
+      >
+        {org.sections.map((section) => {
+          const collapsedAttention = section.collapsed
+            ? section.items.flatMap((item) =>
+                item.kind === 'pebble' &&
+                pebbles.some((p) => p.id === item.id && p.attention && (!p.pinned || item.shortcut))
+                  ? [`pebble:${item.id}`]
+                  : [],
+              )
+            : [];
+          const collapsedUnread = section.collapsed
+            ? [...new Set(section.items.flatMap((item) => unreadKey(item) ?? []))]
+            : [];
+          return isSystemSection(section.id) ? (
+            <motion.div
               layout="position"
               transition={move}
               key={section.id}
-              className="pc-list"
-              aria-label={section.name}
-              data-section-dragging={
-                (dragging?.kind === 'section' && dragging.id === section.id) || undefined
-              }
+              className="pc-unsectioned"
+              role="group"
+              aria-label="Unsectioned conversations"
               {...targetEvents(section.id)}
             >
-              <ContextActions
-                label={`Actions for ${section.name} section`}
-                items={[
-                  {
-                    label: 'Rename section',
-                    action: () => onEditOrganization({ kind: 'edit-section', id: section.id }),
-                  },
-                ]}
+              {orderedRows(section)}
+            </motion.div>
+          ) : (
+            <Fragment key={section.id}>
+              {insertionGap(section.id)}
+              <motion.section
+                layout="position"
+                transition={move}
+                key={section.id}
+                className="pc-list"
+                aria-label={section.name}
+                data-section-dragging={
+                  (dragging?.kind === 'section' && dragging.id === section.id) || undefined
+                }
+                {...targetEvents(section.id)}
               >
-                <div
-                  className="pc-section-header"
-                  data-unread-target
-                  draggable
-                  onDragStart={(event) => startDrag(event, { kind: 'section', id: section.id })}
-                  onDragEnd={endDrag}
-                  onKeyDown={(event) => {
-                    if (event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
-                      event.preventDefault();
-                      onChange((current) =>
-                        nudgeSection(current, section.id, event.key === 'ArrowUp' ? -1 : 1),
-                      );
-                    }
-                  }}
+                <ContextActions
+                  label={`Actions for ${section.name} section`}
+                  items={[
+                    {
+                      label: 'Rename section',
+                      action: () => onEditOrganization({ kind: 'edit-section', id: section.id }),
+                    },
+                  ]}
                 >
-                  <Button
-                    variant="quiet"
-                    className="pc-section-toggle justify-start"
-                    aria-expanded={!section.collapsed}
-                    onClick={() =>
-                      onChange((current) => ({
-                        sections: current.sections.map((s) =>
-                          s.id === section.id ? { ...s, collapsed: !s.collapsed } : s,
-                        ),
-                      }))
-                    }
+                  <div
+                    className="pc-section-header"
+                    data-unread-target
+                    {...sourceEvents({ kind: 'section', id: section.id })}
+                    onKeyDown={(event) => {
+                      if (event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+                        event.preventDefault();
+                        onChange((current) =>
+                          nudgeSection(current, section.id, event.key === 'ArrowUp' ? -1 : 1),
+                        );
+                      }
+                    }}
                   >
-                    <ChevronDown
-                      className="size-4 pointer-coarse:size-5"
-                      data-collapsed={section.collapsed}
-                    />
-                    <span>{section.name}</span>
-                    {!!(collapsedUnread.length || collapsedAttention.length) && (
-                      <span className="pc-section-unread">
-                        <StatusDot kind={collapsedAttention.length ? 'attention' : 'unread'} />
-                        {collapsedAttention.map((key) => (
-                          <span key={key} data-attention-chat={key} className="sr-only" />
-                        ))}
-                        {collapsedUnread.map((key) => (
-                          <span key={key} data-unread-chat={key} className="sr-only" />
-                        ))}
-                      </span>
-                    )}
-                  </Button>
-                </div>
-              </ContextActions>
-              <AnimatePresence initial={false}>
-                {!section.collapsed && (
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: 'auto' }}
-                    exit={{ height: 0 }}
-                    transition={move}
-                    style={{ overflow: 'hidden' }}
-                    className="pc-section-items"
-                  >
-                    {orderedRows(section)}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.section>
-          </Fragment>
-        );
-      })}
-      {insertionGap()}
-    </div>
+                    <Button
+                      variant="quiet"
+                      className="pc-section-toggle justify-start"
+                      aria-expanded={!section.collapsed}
+                      onClick={() =>
+                        onChange((current) => ({
+                          sections: current.sections.map((s) =>
+                            s.id === section.id ? { ...s, collapsed: !s.collapsed } : s,
+                          ),
+                        }))
+                      }
+                    >
+                      <ChevronDown
+                        className="size-4 pointer-coarse:size-5"
+                        data-collapsed={section.collapsed}
+                      />
+                      <span>{section.name}</span>
+                      {!!(collapsedUnread.length || collapsedAttention.length) && (
+                        <span className="pc-section-unread">
+                          <StatusDot kind={collapsedAttention.length ? 'attention' : 'unread'} />
+                          {collapsedAttention.map((key) => (
+                            <span key={key} data-attention-chat={key} className="sr-only" />
+                          ))}
+                          {collapsedUnread.map((key) => (
+                            <span key={key} data-unread-chat={key} className="sr-only" />
+                          ))}
+                        </span>
+                      )}
+                    </Button>
+                  </div>
+                </ContextActions>
+                <AnimatePresence initial={false}>
+                  {!section.collapsed && (
+                    <motion.div
+                      initial={{ height: 0 }}
+                      animate={{ height: 'auto' }}
+                      exit={{ height: 0 }}
+                      transition={move}
+                      style={{ overflow: 'hidden' }}
+                      className="pc-section-items"
+                    >
+                      {orderedRows(section)}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.section>
+            </Fragment>
+          );
+        })}
+        {insertionGap()}
+      </div>
+    </HoldDragContext>
   );
 }
 
