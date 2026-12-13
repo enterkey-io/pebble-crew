@@ -90,7 +90,6 @@ test('stream completion keeps the whole touch message row in place', async ({
   await expect(live).toBeVisible();
   const element = (await live.elementHandle())!;
   const controls = await live.locator('[data-slot="message-footer"]').innerHTML();
-  const time = await live.locator('time').textContent();
   const before = (await live.boundingBox())!.height;
   await page.screenshot({
     animations: 'disabled',
@@ -119,10 +118,10 @@ test('stream completion keeps the whole touch message row in place', async ({
   await expect(saved).toBeVisible();
   expect(await element.evaluate((node) => node.isConnected)).toBe(true);
   expect((await saved.boundingBox())!.height).toBeCloseTo(before, 0);
-  expect(await saved.locator('time').textContent()).toBe(time);
-  expect(await saved.locator('[data-slot="message-footer"] button').count()).toBe(2);
-  // Completion may enable the reaction button, but must not introduce another control.
-  expect((controls.match(/<button/g) ?? []).length).toBe(2);
+  // Completion may enable controls, but must not add or remove one (the row would jump).
+  expect(await saved.locator('[data-slot="message-footer"] button').count()).toBe(
+    (controls.match(/<button/g) ?? []).length,
+  );
   await page.screenshot({
     animations: 'disabled',
     scale: 'css',

@@ -3,12 +3,12 @@
 ## Chat header pill {#chat-header}
 
 - **Source:** `apps/web/src/ui/ConversationIdentity.tsx`, `apps/web/src/App.tsx`
-- **Anatomy:** a floating glass pill with the avatar and "Name · Role" (or a group's faces and name), plus a round glass details button on the right. On phone a round back button sits on the left.
+- **Anatomy:** a floating glass pill with the avatar, "Name · Role" (or a group's faces and name) and a small chevron. The whole pill is the details button. On phone the navigation button sits on the left; on desktop the header actions sit on the right.
 - **States:** default, pressed (opens details), working (the avatar breathes), and attention (a gold badge).
 - **Light and dark:** glass over the scrolling transcript.
 - **Phone and desktop:** centered on both.
 - **Motion:** press uses `snappy`. Opening details uses `smooth`.
-- **Do:** let content scroll under it.
+- **Do:** let content scroll under it. Its accessible name is its visible text plus "Show details" or "Hide details".
 - **Don't:** add a header bar, a share button or a call button.
 
 ## Sheets {#sheets}

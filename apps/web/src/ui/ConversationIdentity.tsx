@@ -1,8 +1,13 @@
-import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Item, ItemContent, ItemTitle, ItemDescription, ItemMedia } from '../components/ui/item';
 
+/**
+ * The chat header pill (design/components/5-surfaces.md#chat-header): a floating
+ * glass pill with the avatar and "Name · Role" that opens the details panel.
+ * Its accessible name is its visible text plus the action, so voice control
+ * users can say what they see.
+ */
 export function ConversationIdentity({
   title,
   description,
@@ -18,43 +23,28 @@ export function ConversationIdentity({
   disabled: boolean;
   onClick: () => void;
 }) {
-  const id = useId();
   return (
-    <Item
-      asChild
-      className="pc-chat-identity chat-title w-auto min-w-0 flex-nowrap gap-2.5 border-0 py-1.5 pr-2.5 pl-0 text-left max-md:max-w-full max-md:pl-2.5"
-    >
+    <Item asChild variant="pill" size="pill" className="pc-chat-identity chat-title">
       <button
         type="button"
-        aria-labelledby={`${id}-title ${description ? `${id}-role ` : ''}${id}-action`}
         aria-expanded={expanded}
         aria-controls="pebble-details"
         disabled={disabled}
         onClick={onClick}
       >
-        {media && (
-          <ItemMedia className="group-has-data-[slot=item-description]/item:self-center group-has-data-[slot=item-description]/item:translate-y-0">
-            {media}
-          </ItemMedia>
-        )}
-        <ItemContent className="min-w-0 gap-0">
-          <ItemTitle id={`${id}-title`} className="max-w-full min-w-0">
-            <h1 className="truncate text-[15px] leading-5 font-medium max-md:text-base">{title}</h1>
-          </ItemTitle>{' '}
+        {media && <ItemMedia className="self-center! translate-y-0!">{media}</ItemMedia>}
+        <ItemContent className="flex-row items-baseline gap-1.5 whitespace-nowrap">
+          <ItemTitle className="min-w-0 shrink">
+            <h1 className="truncate text-[length:var(--text-ui)] font-medium">{title}</h1>
+          </ItemTitle>
           {description && (
-            <>
-              <ItemDescription
-                id={`${id}-role`}
-                className="max-w-full truncate text-xs leading-[18px] max-md:text-[length:var(--text-meta)]"
-              >
-                {description}
-              </ItemDescription>
-            </>
-          )}{' '}
-          <span id={`${id}-action`} className="sr-only">
-            {expanded ? 'Hide details' : 'Show details'}
-          </span>
+            <ItemDescription className="line-clamp-none min-w-0 truncate text-[length:var(--text-meta)]">
+              <span aria-hidden>· </span>
+              {description}
+            </ItemDescription>
+          )}
         </ItemContent>
+        <span className="sr-only">{expanded ? 'Hide details' : 'Show details'}</span>
         <ChevronRight className={`pc-details-chevron ${expanded ? 'is-open' : ''}`} aria-hidden />
       </button>
     </Item>

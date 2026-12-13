@@ -281,19 +281,40 @@
   display: flex;
   flex-direction: column;
 }
+/* The transcript scrolls under a floating header (DESIGN.md, Chat header pill). */
 .pc-chat-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
   min-height: 64px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   padding: 0 24px;
-  flex-shrink: 0;
+  pointer-events: none;
+}
+.pc-chat-header > * {
+  pointer-events: auto;
+}
+.pc-chat-identity {
+  background: var(--glass);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(20px);
+  color: var(--foreground);
+  text-align: left;
+}
+.pc-chat-identity:disabled {
+  opacity: 0.6;
 }
 .pc-chat-identity .agent-avatar {
-  width: 32px;
-  height: 35px;
+  width: 26px;
+  height: 28px;
 }
 .pc-transcript {
+  padding-top: 64px;
+  scroll-padding-top: 64px;
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
@@ -644,6 +665,10 @@
     justify-self: end;
     margin-left: 0;
   }
+  .pc-transcript {
+    padding-top: 72px;
+    scroll-padding-top: 72px;
+  }
   .pc-messages {
     padding: 8px 16px 20px;
     gap: 18px;
@@ -886,5 +911,11 @@
 @media (prefers-reduced-motion: reduce) {
   .message-group [data-slot='message-footer'] {
     transition: none;
+  }
+}
+@media (min-width: 768px) {
+  .pc-chat-header .header-actions {
+    position: absolute;
+    right: 24px;
   }
 }
