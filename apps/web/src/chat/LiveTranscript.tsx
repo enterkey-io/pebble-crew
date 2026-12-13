@@ -39,6 +39,7 @@ export function LiveTranscript({
     <MediaGalleryProvider>
       <Transcript
         {...props}
+        hasEarlier={hasEarlier}
         cards={historyCards}
         messages={displayed.messages}
         liveIds={displayed.liveIds}

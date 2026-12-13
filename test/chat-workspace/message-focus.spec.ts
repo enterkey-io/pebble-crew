@@ -49,6 +49,12 @@ test('long-press or right-click lifts a message with reactions above and actions
   expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(lifted.y + lifted.height - 2);
   await expect(copy).toHaveAttribute('aria-hidden', 'true');
 
+  // Tab wraps inside the view instead of reaching the app behind it.
+  await page.keyboard.press('Shift+Tab');
+  await expect(menu.getByRole('menuitem', { name: 'Copy', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(strip.getByRole('menuitem').first()).toBeFocused();
+
   // Escape and the dimmed backdrop both close it.
   await page.keyboard.press('Escape');
   await expect(focus).toHaveCount(0);

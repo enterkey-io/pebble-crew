@@ -59,6 +59,7 @@ export function Transcript({
   suppressedTools,
   mentions,
   readCursor,
+  hasEarlier = false,
   onReply,
 }: {
   conversationKey: string;
@@ -82,6 +83,8 @@ export function Transcript({
   mentions?: MentionIndex | undefined;
   /** The owner's saved read position; NEW marks the first pebble message after it. */
   readCursor?: number | undefined;
+  /** Older history pages exist, so the unread boundary may not be loaded yet. */
+  hasEarlier?: boolean;
   /** Puts a quote of the message above the composer. */
   onReply?: ((quote: ReplyQuote) => void) | undefined;
 }) {
@@ -117,7 +120,7 @@ export function Transcript({
       )
     : messages;
   const timeline = projectTimeline(visible, positions.current.value.place(visible, cards));
-  const firstUnreadId = useUnreadDivider(conversationKey, readCursor, visible);
+  const firstUnreadId = useUnreadDivider(conversationKey, readCursor, visible, hasEarlier);
   const keys = timeline.map((item, i) =>
     item.kind === 'card'
       ? item.card.id

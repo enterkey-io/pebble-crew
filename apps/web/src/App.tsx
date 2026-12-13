@@ -2167,7 +2167,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         if (edit === draftEdits.current) {
           setDraft(draft);
           drafts.current.set(draftKey(target), draft);
-          if (quote) setReply({ key: draftKey(target), quote });
+          // Bring the quote back unless the owner already picked a newer one.
+          if (quote) setReply((current) => current ?? { key: draftKey(target), quote });
         }
       }
       if (owns() && fileIds.length && !unsent) {

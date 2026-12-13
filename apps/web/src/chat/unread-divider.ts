@@ -11,17 +11,39 @@ export function firstUnread(messages: readonly ChatMessage[], readCursor: number
   )?.id;
 }
 
+/** Where the divider stands for one conversation: still waiting for history, or fixed. */
+export type DividerState = { key: string; fixed: boolean; id: string | undefined };
+
+/**
+ * Fixes the divider once the loaded history is known to contain the boundary:
+ * a positioned message at or before the read position, or no earlier page left.
+ * Until then it waits, so a first page that starts inside the unread run never
+ * marks its own first message as NEW. A new conversation always starts over.
+ */
+export function resolveDivider(
+  state: DividerState | undefined,
+  conversationKey: string,
+  readCursor: number | undefined,
+  messages: readonly ChatMessage[],
+  hasEarlier: boolean,
+): DividerState {
+  if (state?.key === conversationKey && state.fixed) return state;
+  const positioned = messages.some((m) => m.position !== undefined);
+  if (!positioned) return { key: conversationKey, fixed: false, id: undefined };
+  if (readCursor === undefined) return { key: conversationKey, fixed: true, id: undefined };
+  const boundaryLoaded =
+    !hasEarlier || messages.some((m) => m.position !== undefined && m.position <= readCursor);
+  if (!boundaryLoaded) return { key: conversationKey, fixed: false, id: undefined };
+  return { key: conversationKey, fixed: true, id: firstUnread(messages, readCursor) };
+}
+
 export function useUnreadDivider(
   conversationKey: string,
   readCursor: number | undefined,
   messages: readonly ChatMessage[],
+  hasEarlier: boolean,
 ): string | undefined {
-  const fixed = useRef<{ key: string; id: string | undefined } | undefined>(undefined);
-  // Decide once per conversation, as soon as positioned history has loaded.
-  if (fixed.current?.key !== conversationKey && messages.some((m) => m.position !== undefined))
-    fixed.current = {
-      key: conversationKey,
-      id: readCursor === undefined ? undefined : firstUnread(messages, readCursor),
-    };
-  return fixed.current?.key === conversationKey ? fixed.current.id : undefined;
+  const state = useRef<DividerState | undefined>(undefined);
+  state.current = resolveDivider(state.current, conversationKey, readCursor, messages, hasEarlier);
+  return state.current.id;
 }
