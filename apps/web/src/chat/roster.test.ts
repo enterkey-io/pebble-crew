@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { RosterLoader } from './roster';
+import { RosterLoader, rosterPollDelay } from './roster';
 it('refreshes after an overlapping mutation without parallel reads', async () => {
   const loader = new RosterLoader(),
     key = {};
@@ -44,4 +44,10 @@ it('does not publish a snapshot invalidated by a confirmed mutation', async () =
   finish();
   await Promise.all([first, changed]);
   expect(published).toEqual([2]);
+});
+
+it('a live event stream slows background roster polling; failures back off', () => {
+  expect(rosterPollDelay(false, 0)).toBe(5000);
+  expect(rosterPollDelay(true, 0)).toBe(30_000);
+  expect(rosterPollDelay(false, 2)).toBe(20_000);
 });

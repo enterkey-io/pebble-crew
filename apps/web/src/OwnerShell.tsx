@@ -3,8 +3,7 @@ import { Label } from './components/ui/label';
 import { Form } from './components/ui/form';
 import { Input } from './components/ui/input';
 import { Button } from './components/ui/button';
-import { useEffect, useId, useState } from 'react';
-import { App } from './App';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useAppViewport } from './ui/viewport';
 import { StartupScreen } from './StartupScreen';
 import { ownerRequest, OwnerRequestError } from './owner-request';
@@ -12,6 +11,11 @@ import { OwnerPhotoProvider, sessionPhoto } from './OwnerPhoto';
 import { clearSavedDrafts } from './chat/drafts';
 import { Disclosure } from './components/ui/disclosure';
 import { Alert, AlertDescription } from './components/ui/alert';
+import type { SessionTicket } from './connection/session';
+import { FirstTicket, loadApp, probeOwnerEntry } from './startup/owner-entry';
+import type { OwnerEntry } from './startup/owner-entry';
+
+const App = lazy(() => loadApp().then((module) => ({ default: module.App })));
 
 export interface OwnerConnection {
   ticket: (
@@ -19,7 +23,14 @@ export interface OwnerConnection {
   ) => Promise<{ ticket: string; bridgeUrl: string; expiresIn?: number }>;
   logout: () => Promise<void>;
 }
-export function OwnerShell({ setupProof = '' }: { setupProof?: string } = {}) {
+function requestTicket(signal?: AbortSignal) {
+  return ownerRequest('/api/hermes/ticket', {}, signal) as Promise<SessionTicket>;
+}
+
+export function OwnerShell({
+  setupProof = '',
+  entry,
+}: { setupProof?: string; entry?: Promise<OwnerEntry> | undefined } = {}) {
   useAppViewport();
   const [mode, setMode] = useState<
     'loading' | 'preview' | 'setup' | 'login' | 'ready' | 'unavailable'
@@ -42,33 +53,21 @@ export function OwnerShell({ setupProof = '' }: { setupProof?: string } = {}) {
   const errorId = useId();
   const [image, setImage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  async function check() {
-    try {
-      const r = await fetch('/api/instance/status', {
-        credentials: 'same-origin',
-        cache: 'no-store',
-        redirect: 'error',
-      });
-      if (r.status === 404) {
-        setMode('preview');
-        return;
-      }
-      if (!r.ok) throw new Error();
-      const status = (await r.json()) as { setupRequired: boolean };
-      if (status.setupRequired) {
-        setMode('setup');
-        return;
-      }
-      const session = await ownerRequest('/api/auth/get-session');
-      setImage(sessionPhoto(session));
-      setMode(session ? 'ready' : 'login');
-    } catch {
-      setMode('unavailable');
-    }
+  const firstTicket = useRef<FirstTicket | undefined>(undefined);
+  const [initialEntry] = useState(() => entry ?? probeOwnerEntry());
+  function enter(next: OwnerEntry) {
+    // Fetch the bridge ticket while the app chunk is still loading.
+    if (next.mode === 'ready') firstTicket.current = new FirstTicket(() => requestTicket());
+    setImage(next.image);
+    setMode(next.mode);
+  }
+  function check(probe = probeOwnerEntry()) {
+    setMode('loading');
+    void probe.then(enter);
   }
   useEffect(() => {
-    void check();
-  }, []);
+    void initialEntry.then(enter);
+  }, [initialEntry]);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -100,31 +99,35 @@ export function OwnerShell({ setupProof = '' }: { setupProof?: string } = {}) {
       setBusy(false);
     }
   }
-  if (mode === 'preview') return <App />;
+  if (mode === 'preview')
+    return (
+      <Suspense fallback={<StartupScreen />}>
+        <App />
+      </Suspense>
+    );
   if (mode === 'loading') return <StartupScreen />;
   if (mode === 'ready')
     return (
       <OwnerPhotoProvider image={image} onUnauthorized={() => setMode('login')}>
-        <App
-          owner={{
-            ticket: async (signal) => {
-              try {
-                return (await ownerRequest('/api/hermes/ticket', {}, signal)) as {
-                  ticket: string;
-                  bridgeUrl: string;
-                };
-              } catch (error) {
-                if (error instanceof OwnerRequestError && error.status === 401) setMode('login');
-                throw error;
-              }
-            },
-            logout: async () => {
-              await ownerRequest('/api/auth/sign-out', {});
-              clearSavedDrafts();
-              setMode('login');
-            },
-          }}
-        />
+        <Suspense fallback={<StartupScreen />}>
+          <App
+            owner={{
+              ticket: async (signal) => {
+                try {
+                  return await (firstTicket.current?.take() ?? requestTicket(signal));
+                } catch (error) {
+                  if (error instanceof OwnerRequestError && error.status === 401) setMode('login');
+                  throw error;
+                }
+              },
+              logout: async () => {
+                await ownerRequest('/api/auth/sign-out', {});
+                clearSavedDrafts();
+                setMode('login');
+              },
+            }}
+          />
+        </Suspense>
       </OwnerPhotoProvider>
     );
   return (
@@ -140,7 +143,7 @@ export function OwnerShell({ setupProof = '' }: { setupProof?: string } = {}) {
         {mode === 'unavailable' ? (
           <>
             <p>The app isn’t responding. Try again in a moment.</p>
-            <Button variant="secondary" onClick={() => void check()}>
+            <Button variant="secondary" onClick={() => check()}>
               Try again
             </Button>
           </>

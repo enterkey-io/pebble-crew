@@ -592,3 +592,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: A message alert says "New message from Pebble name" and never includes the reply. Opening it shows the message in the app.
 - Why: Web Push encryption is fixed to P-256 key agreement and AES-128 and alerts pass through Apple and Google push services, so message text in alerts is exposed to future quantum decryption ([PQC audit](security/pqc-audit-2026-12-04.md)).
 - Evidence: The [plugin test](../test/plugin/test_web_push.py) decrypts alerts as a device would and checks that the reply text is absent.
+
+### UI-startup-parallel Load the app while sign-in is checked
+
+- Date: 2026-12-13
+- Decision: The page entry holds only the startup screen and sign-in forms. It asks for instance status and the session together, starts the app download at the same time, and fetches the first bridge ticket while that download finishes. The startup screen stays up until the app is ready, so nothing new appears on screen. Each startup stage is recorded as a `pebble:` performance measure with one summary line in the console, and bridge responses carry their duration in Server-Timing. While the event stream is live, the roster is re-read every 30 seconds instead of 5, because the bridge already announces changes.
+- Why: Startup ran as a chain: about 440 KB of compressed script, then status, then session, then the ticket. The owner wanted a faster open, and the slow step could not be found without timings.
+- Evidence: The [startup browser checks](../test/chat-workspace/startup.spec.ts), [sign-in check](../test/chat-workspace/owner-login.spec.ts) and recovery checks pass unchanged. The [timing unit test](../apps/web/src/startup/timing.test.ts) and [roster test](../apps/web/src/chat/roster.test.ts) turn red when a stage is re-marked or live polling stays at 5 seconds.
