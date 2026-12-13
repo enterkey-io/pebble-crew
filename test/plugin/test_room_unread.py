@@ -3,8 +3,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from gateway import hosted_rooms
+import test_security  # noqa: F401  (puts bot_web on the path)
+import hermes_stub
 from bot_web import room_identity
+
+GATEWAY_ROOMS = hermes_stub.available('gateway')
+if GATEWAY_ROOMS:
+    from gateway import hosted_rooms
 
 GATEWAY = 'gateway-a'
 
@@ -16,6 +21,7 @@ def _event(db, seq_id, kind, actor, payload):
                                      payload=payload, authority_gateway_id=GATEWAY, authority_epoch=epoch)
 
 
+@unittest.skipUnless(GATEWAY_ROOMS, 'Reads real Hermes gateway rooms; install the pinned Hermes runtime to run it.')
 class LatestMessageSeqTests(unittest.TestCase):
     """Only a member's visible message moves a group chat's unread cursor."""
 
