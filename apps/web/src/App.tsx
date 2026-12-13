@@ -2896,364 +2896,377 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                     <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
                       <LoadingBar active={switching} label="Opening conversation" />
                     </div>
-                    <header
-                      className="pc-chat-header chat-header outline-none"
-                      data-slot="chat-header"
-                      tabIndex={-1}
-                      data-has-requests={requestCount > 0}
-                    >
-                      <IconButton
-                        quiet
-                        className="md:hidden"
-                        glyphSize="navigation"
-                        label="Toggle navigation"
-                        tooltip={false}
-                        icon={ArrowLeft}
-                        onClick={() => setNav(true)}
-                      />
-                      <ConversationIdentity
-                        title={headerTitle}
-                        description={
-                          headerBot
-                            ? headerProfile?.role.title ||
-                              `@${headerProfile?.handle ?? headerBot.profile}`
-                            : undefined
-                        }
-                        expanded={!switching && details}
-                        disabled={!selection || switching}
-                        onClick={() => toggleDetails(!details)}
-                        media={
-                          headerBot ? (
-                            <PebbleAvatar
-                              bot={headerBot}
-                              workspace={workspace}
-                              client={client}
-                              presence={avatarPresence[headerBot.profile]}
-                            />
-                          ) : selection?.kind === 'room' ? (
-                            <CrewAvatar
-                              room={selection.room}
-                              workspace={workspace}
-                              client={client}
-                            />
-                          ) : undefined
-                        }
-                      />
-                      <div className="header-actions">
-                        {requestCount > 0 && (
-                          <IconButton
-                            quiet
-                            className="request-indicator"
-                            label={`${requestCount} ${requestCount === 1 ? 'request' : 'requests'} to review`}
-                            icon={Inbox}
-                            onClick={() => {
-                              void Promise.resolve(management.requests)
-                                .then((requests) => {
-                                  const request = requests.find(
-                                    (request) =>
-                                      request.state === 'pending' &&
-                                      bots.some((bot) => bot.profile === request.actor),
-                                  );
-                                  const bot = bots.find((bot) => bot.profile === request?.actor);
-                                  if (request && bot) {
-                                    setRequestFocus(request.id);
-                                    setArea('chat');
-                                    void open(bot);
-                                  } else {
-                                    const main = bots.find(
-                                      (bot) => bot.profile === workspace?.orchestrator,
-                                    );
-                                    const pending = requests.find(
-                                      (request) => request.state === 'pending',
-                                    );
-                                    if (main && pending) {
-                                      setRequestFocus(pending.id);
-                                      setArea('chat');
-                                      void open(main);
-                                    }
-                                  }
-                                })
-                                .catch(fail);
-                            }}
-                          />
-                        )}
-                        {selection?.kind === 'bot' && (
-                          <IconButton
-                            quiet
-                            label="Refresh"
-                            icon={RefreshCw}
-                            onClick={() => void refreshHistory(client, selection).catch(fail)}
-                          />
-                        )}
-                      </div>
-                    </header>
                     <div
                       ref={setVoiceBarTarget}
                       className="shrink-0"
                       data-slot="voice-call-position"
                     />
-                    {error && (
-                      <Alert variant="destructive" className="banner mx-4 mb-2 w-auto shrink-0">
-                        <AlertDescription>
-                          <p>{error}</p>
-                          {attachmentUncertain && (
-                            <span className="attachment-recovery">
-                              <Button
-                                variant="secondary"
-                                onClick={() => void checkAttachmentSend()}
-                              >
-                                Check send outcome
-                              </Button>
-                              <Button
-                                variant="secondary"
-                                onClick={() => void checkAttachmentSend(true)}
-                              >
-                                Discard pending files
-                              </Button>
-                            </span>
-                          )}
-                          {streamState === 'lost' && (
-                            <Button variant="secondary" onClick={() => session.current?.retry()}>
-                              {owner ? 'Try reconnecting now' : 'Disconnect and reconnect'}
-                            </Button>
-                          )}
-                        </AlertDescription>
-                        <AlertAction>
-                          <IconButton
-                            quiet
-                            label="Dismiss error"
-                            icon={X}
-                            onClick={() => setError('')}
-                          />
-                        </AlertAction>
-                      </Alert>
-                    )}
-                    <ChatViewport
-                      ref={transcriptPane}
-                      style={switching ? { visibility: 'hidden' } : undefined}
-                      inert={switching}
-                      className={`pc-transcript transcript ${pickingAgents ? 'choosing-agents' : ''}`}
-                      role={pickingAgents ? undefined : 'log'}
-                      aria-live={pickingAgents ? undefined : 'off'}
-                      onWheel={(event) => {
-                        if (event.deltaY < 0) earlierIntent.current = true;
-                        detailsAnchor.current = undefined;
-                        transcriptFollow.current?.readerInput();
-                      }}
-                      onPointerDown={(event) => {
-                        if (event.pointerType === 'mouse' && event.target === event.currentTarget)
-                          transcriptFollow.current?.readerInput();
-                      }}
-                      onTouchStart={() => {
-                        detailsAnchor.current = undefined;
-                        earlierIntent.current = true;
-                      }}
-                      onTouchMove={() => transcriptFollow.current?.readerInput()}
-                      onKeyDown={(event) => {
-                        if (['ArrowUp', 'PageUp', 'Home'].includes(event.key))
-                          earlierIntent.current = true;
-                        if (
-                          ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(
-                            event.key,
-                          )
-                        )
-                          transcriptFollow.current?.readerInput();
-                      }}
-                      onScroll={(event) => {
-                        if (pickingAgents || orgOpen) return;
-                        const pane = event.currentTarget;
-                        if (transcriptFollow.current?.ownsScroll || scrollAnimating.current) return;
-                        transcriptFollow.current?.interrupt();
-                        followLatest.current =
-                          pane.scrollHeight - pane.scrollTop - pane.clientHeight < 96;
-                        setShowLatest(!followLatest.current);
-                        rememberScroll();
-                        acknowledgeRead();
-                        if (earlierIntent.current && !followLatest.current && pane.scrollTop < 120)
-                          void loadOlderHistory();
-                      }}
-                    >
-                      {selection?.kind === 'bot' &&
-                        historyPage?.sessionId === selection.sessionId &&
-                        historyPage.older && (
-                          <div
-                            data-earlier-history
-                            className="flex flex-col items-center gap-1 py-3"
-                          >
-                            <Button
-                              variant="quiet"
-                              size="sm"
-                              disabled={olderLoading}
-                              onClick={() => void loadOlderHistory()}
-                            >
-                              Earlier messages
-                            </Button>
-                            <div className="w-32">
-                              <LoadingBar active={olderLoading} label="Loading earlier messages" />
-                            </div>
-                            {olderError && (
-                              <p role="status" className="text-xs text-muted-foreground">
-                                {olderError}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      <LiveTranscript
-                        hasEarlier={
-                          !!historyPage?.older &&
-                          selection?.kind === 'bot' &&
-                          historyPage.sessionId === selection.sessionId
-                        }
-                        mentions={mentions}
-                        text={liveText}
-                        projection={sendProjection.current}
-                        files={sharedFiles}
-                        onTextLayout={followLiveText}
-                        suppressedTools={agentExchanges.suppressedTools}
-                        readCursor={readCursor(selection)}
-                        onReply={(quote) => {
-                          if (!selection) return;
-                          setReply({ key: draftKey(selection), quote });
-                          requestAnimationFrame(() => composer.current?.focus());
-                        }}
-                        cards={[
-                          ...agentExchanges.cards,
-                          ...(selection?.kind === 'bot' && voiceCalls?.key === draftKey(selection)
-                            ? voiceCalls.entries.map((call) => ({
-                                id: `voice-call-${call.id}`,
-                                createdAt: call.endedAt,
-                                content: <VoiceCallEntry call={call} />,
-                              }))
-                            : []),
-                          ...nativeCards.filter((card) => !card.needsInput),
-                          ...questionCards.filter((card) => !card.needsInput),
-                          ...secretCards.filter((card) => !card.needsInput),
-                          ...requestCards.filter((card) => !card.needsInput),
-                        ]}
-                        footer={
-                          <>
-                            {commandResult &&
-                              selection?.kind === 'bot' &&
-                              commandResult.sessionId === selection.sessionId && (
-                                <div
-                                  role="region"
-                                  aria-label={`${commandResult.command} result`}
-                                  className="my-3 min-w-0 max-w-full"
-                                >
-                                  <Tool
-                                    id="slash-command"
-                                    icon={Terminal}
-                                    name={commandResult.command}
-                                    state="complete"
-                                    output={commandResult.output}
-                                    defaultOpen
-                                  />
-                                </div>
-                              )}
-                            {selection?.kind === 'bot' &&
-                            (capabilities.voice || capabilities.secrets) ? (
-                              <VoiceChat
-                                key={selection.sessionId}
-                                ref={voicePanel}
-                                client={client}
-                                sessionId={selection.sessionId}
-                                running={running}
-                                inputBlocked={awaitingInput}
-                                onActiveChange={setVoiceActive}
-                                barTarget={voiceBarTarget}
-                                agentName={selection.bot.name}
-                                avatar={
-                                  <PebbleAvatar
-                                    bot={selection.bot}
-                                    workspace={workspace}
-                                    client={client}
-                                    presence={avatarPresence[selection.bot.profile]}
-                                  />
-                                }
-                                onOpenSettings={(request) =>
-                                  navigate(() => {
-                                    setVoiceSettingsRequest(request);
-                                    setAgentSettingsTab('voice');
-                                    setEditProfile(selection.bot.profile);
-                                    setSettingsTab('agents');
-                                    setSettings(true);
-                                  })
-                                }
-                                onCallEnded={(call) => {
-                                  if (selected.current === selection)
-                                    observeCalls(selection, [call]);
-                                }}
-                              />
-                            ) : undefined}
-                          </>
-                        }
-                        ownerColor={
-                          selection?.kind === 'bot'
-                            ? workspace?.bots.find((b) => b.profile === selection.bot.profile)
-                                ?.appearance.color
-                            : undefined
-                        }
-                        client={client}
-                        sessionId={selection?.kind === 'bot' ? selection.sessionId : undefined}
-                        conversationKey={selection ? draftKey(selection) : ''}
-                        onReact={
-                          capabilities.reactions && connectionAvailable ? reactToMessage : undefined
-                        }
-                        messages={messages}
-                        onDownloadFile={(file) => {
-                          if (selection?.kind !== 'bot') return;
-                          void client
-                            .downloadFile(selection.sessionId, file.id)
-                            .then((blob) => {
-                              const url = URL.createObjectURL(blob),
-                                a = document.createElement('a');
-                              a.href = url;
-                              a.download = file.name;
-                              a.click();
-                              setTimeout(() => URL.revokeObjectURL(url), 1000);
-                            })
-                            .catch(fail);
-                        }}
-                        title={title}
-                        crew={selection?.kind === 'room'}
-                        running={running}
-                        activity={running && stopping ? 'Stopping' : activity}
-                        authorName={authorName}
-                        authorAvatar={authorAvatar}
+                    {/* The header pill floats over the transcript, below any call bar. */}
+                    <div className="pc-chat-stage">
+                      <header
+                        className="pc-chat-header chat-header outline-none"
+                        data-slot="chat-header"
+                        tabIndex={-1}
+                        data-has-requests={requestCount > 0}
                       >
-                        {!selection && !switching && (
-                          <div className="welcome">
-                            <h2>
-                              {streamState !== 'live' ? 'Connecting…' : 'Choose a conversation'}
-                            </h2>
-                            {streamState === 'live' && !bots.length && (
-                              <Button variant="secondary" onClick={() => setPickingAgents(true)}>
-                                Add existing agents
+                        <IconButton
+                          quiet
+                          className="md:hidden"
+                          glyphSize="navigation"
+                          label="Toggle navigation"
+                          tooltip={false}
+                          icon={ArrowLeft}
+                          onClick={() => setNav(true)}
+                        />
+                        <ConversationIdentity
+                          title={headerTitle}
+                          description={
+                            headerBot
+                              ? headerProfile?.role.title ||
+                                `@${headerProfile?.handle ?? headerBot.profile}`
+                              : undefined
+                          }
+                          expanded={!switching && details}
+                          disabled={!selection || switching}
+                          onClick={() => toggleDetails(!details)}
+                          media={
+                            headerBot ? (
+                              <PebbleAvatar
+                                bot={headerBot}
+                                workspace={workspace}
+                                client={client}
+                                presence={avatarPresence[headerBot.profile]}
+                              />
+                            ) : selection?.kind === 'room' ? (
+                              <CrewAvatar
+                                room={selection.room}
+                                workspace={workspace}
+                                client={client}
+                              />
+                            ) : undefined
+                          }
+                        />
+                        <div className="header-actions">
+                          {requestCount > 0 && (
+                            <IconButton
+                              quiet
+                              className="request-indicator"
+                              label={`${requestCount} ${requestCount === 1 ? 'request' : 'requests'} to review`}
+                              icon={Inbox}
+                              onClick={() => {
+                                void Promise.resolve(management.requests)
+                                  .then((requests) => {
+                                    const request = requests.find(
+                                      (request) =>
+                                        request.state === 'pending' &&
+                                        bots.some((bot) => bot.profile === request.actor),
+                                    );
+                                    const bot = bots.find((bot) => bot.profile === request?.actor);
+                                    if (request && bot) {
+                                      setRequestFocus(request.id);
+                                      setArea('chat');
+                                      void open(bot);
+                                    } else {
+                                      const main = bots.find(
+                                        (bot) => bot.profile === workspace?.orchestrator,
+                                      );
+                                      const pending = requests.find(
+                                        (request) => request.state === 'pending',
+                                      );
+                                      if (main && pending) {
+                                        setRequestFocus(pending.id);
+                                        setArea('chat');
+                                        void open(main);
+                                      }
+                                    }
+                                  })
+                                  .catch(fail);
+                              }}
+                            />
+                          )}
+                          {selection?.kind === 'bot' && (
+                            <IconButton
+                              quiet
+                              label="Refresh"
+                              icon={RefreshCw}
+                              onClick={() => void refreshHistory(client, selection).catch(fail)}
+                            />
+                          )}
+                        </div>
+                      </header>
+                      {error && (
+                        <Alert variant="destructive" className="banner mx-4 mb-2 w-auto shrink-0">
+                          <AlertDescription>
+                            <p>{error}</p>
+                            {attachmentUncertain && (
+                              <span className="attachment-recovery">
+                                <Button
+                                  variant="secondary"
+                                  onClick={() => void checkAttachmentSend()}
+                                >
+                                  Check send outcome
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  onClick={() => void checkAttachmentSend(true)}
+                                >
+                                  Discard pending files
+                                </Button>
+                              </span>
+                            )}
+                            {streamState === 'lost' && (
+                              <Button variant="secondary" onClick={() => session.current?.retry()}>
+                                {owner ? 'Try reconnecting now' : 'Disconnect and reconnect'}
                               </Button>
                             )}
-                          </div>
-                        )}
-                        {selection && !messages.length && !stream && !running && (
-                          <span className="empty-chat" aria-hidden="true" />
-                        )}
-                        {removedDraft && (
-                          <section className="recovered-draft">
-                            <h3>Unsent draft</h3>
-                            <p className="preserve-whitespace">{removedDraft}</p>
-                            <Button
-                              variant="secondary"
-                              onClick={() => void navigator.clipboard.writeText(removedDraft)}
+                          </AlertDescription>
+                          <AlertAction>
+                            <IconButton
+                              quiet
+                              label="Dismiss error"
+                              icon={X}
+                              onClick={() => setError('')}
+                            />
+                          </AlertAction>
+                        </Alert>
+                      )}
+                      <ChatViewport
+                        ref={transcriptPane}
+                        style={switching ? { visibility: 'hidden' } : undefined}
+                        inert={switching}
+                        className={`pc-transcript transcript ${pickingAgents ? 'choosing-agents' : ''}`}
+                        role={pickingAgents ? undefined : 'log'}
+                        aria-live={pickingAgents ? undefined : 'off'}
+                        onWheel={(event) => {
+                          if (event.deltaY < 0) earlierIntent.current = true;
+                          detailsAnchor.current = undefined;
+                          transcriptFollow.current?.readerInput();
+                        }}
+                        onPointerDown={(event) => {
+                          if (event.pointerType === 'mouse' && event.target === event.currentTarget)
+                            transcriptFollow.current?.readerInput();
+                        }}
+                        onTouchStart={() => {
+                          detailsAnchor.current = undefined;
+                          earlierIntent.current = true;
+                        }}
+                        onTouchMove={() => transcriptFollow.current?.readerInput()}
+                        onKeyDown={(event) => {
+                          if (['ArrowUp', 'PageUp', 'Home'].includes(event.key))
+                            earlierIntent.current = true;
+                          if (
+                            ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(
+                              event.key,
+                            )
+                          )
+                            transcriptFollow.current?.readerInput();
+                        }}
+                        onScroll={(event) => {
+                          if (pickingAgents || orgOpen) return;
+                          const pane = event.currentTarget;
+                          if (transcriptFollow.current?.ownsScroll || scrollAnimating.current)
+                            return;
+                          transcriptFollow.current?.interrupt();
+                          followLatest.current =
+                            pane.scrollHeight - pane.scrollTop - pane.clientHeight < 96;
+                          setShowLatest(!followLatest.current);
+                          rememberScroll();
+                          acknowledgeRead();
+                          if (
+                            earlierIntent.current &&
+                            !followLatest.current &&
+                            pane.scrollTop < 120
+                          )
+                            void loadOlderHistory();
+                        }}
+                      >
+                        {selection?.kind === 'bot' &&
+                          historyPage?.sessionId === selection.sessionId &&
+                          historyPage.older && (
+                            <div
+                              data-earlier-history
+                              className="flex flex-col items-center gap-1 py-3"
                             >
-                              Copy draft
-                            </Button>
-                            <Button variant="secondary" onClick={() => setRemovedDraft('')}>
-                              Dismiss
-                            </Button>
-                          </section>
-                        )}
-                      </LiveTranscript>
-                      {agentExchanges.viewer}
-                    </ChatViewport>
+                              <Button
+                                variant="quiet"
+                                size="sm"
+                                disabled={olderLoading}
+                                onClick={() => void loadOlderHistory()}
+                              >
+                                Earlier messages
+                              </Button>
+                              <div className="w-32">
+                                <LoadingBar
+                                  active={olderLoading}
+                                  label="Loading earlier messages"
+                                />
+                              </div>
+                              {olderError && (
+                                <p role="status" className="text-xs text-muted-foreground">
+                                  {olderError}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        <LiveTranscript
+                          hasEarlier={
+                            !!historyPage?.older &&
+                            selection?.kind === 'bot' &&
+                            historyPage.sessionId === selection.sessionId
+                          }
+                          mentions={mentions}
+                          text={liveText}
+                          projection={sendProjection.current}
+                          files={sharedFiles}
+                          onTextLayout={followLiveText}
+                          suppressedTools={agentExchanges.suppressedTools}
+                          readCursor={readCursor(selection)}
+                          onReply={(quote) => {
+                            if (!selection) return;
+                            setReply({ key: draftKey(selection), quote });
+                            requestAnimationFrame(() => composer.current?.focus());
+                          }}
+                          cards={[
+                            ...agentExchanges.cards,
+                            ...(selection?.kind === 'bot' && voiceCalls?.key === draftKey(selection)
+                              ? voiceCalls.entries.map((call) => ({
+                                  id: `voice-call-${call.id}`,
+                                  createdAt: call.endedAt,
+                                  content: <VoiceCallEntry call={call} />,
+                                }))
+                              : []),
+                            ...nativeCards.filter((card) => !card.needsInput),
+                            ...questionCards.filter((card) => !card.needsInput),
+                            ...secretCards.filter((card) => !card.needsInput),
+                            ...requestCards.filter((card) => !card.needsInput),
+                          ]}
+                          footer={
+                            <>
+                              {commandResult &&
+                                selection?.kind === 'bot' &&
+                                commandResult.sessionId === selection.sessionId && (
+                                  <div
+                                    role="region"
+                                    aria-label={`${commandResult.command} result`}
+                                    className="my-3 min-w-0 max-w-full"
+                                  >
+                                    <Tool
+                                      id="slash-command"
+                                      icon={Terminal}
+                                      name={commandResult.command}
+                                      state="complete"
+                                      output={commandResult.output}
+                                      defaultOpen
+                                    />
+                                  </div>
+                                )}
+                              {selection?.kind === 'bot' &&
+                              (capabilities.voice || capabilities.secrets) ? (
+                                <VoiceChat
+                                  key={selection.sessionId}
+                                  ref={voicePanel}
+                                  client={client}
+                                  sessionId={selection.sessionId}
+                                  running={running}
+                                  inputBlocked={awaitingInput}
+                                  onActiveChange={setVoiceActive}
+                                  barTarget={voiceBarTarget}
+                                  agentName={selection.bot.name}
+                                  avatar={
+                                    <PebbleAvatar
+                                      bot={selection.bot}
+                                      workspace={workspace}
+                                      client={client}
+                                      presence={avatarPresence[selection.bot.profile]}
+                                    />
+                                  }
+                                  onOpenSettings={(request) =>
+                                    navigate(() => {
+                                      setVoiceSettingsRequest(request);
+                                      setAgentSettingsTab('voice');
+                                      setEditProfile(selection.bot.profile);
+                                      setSettingsTab('agents');
+                                      setSettings(true);
+                                    })
+                                  }
+                                  onCallEnded={(call) => {
+                                    if (selected.current === selection)
+                                      observeCalls(selection, [call]);
+                                  }}
+                                />
+                              ) : undefined}
+                            </>
+                          }
+                          ownerColor={
+                            selection?.kind === 'bot'
+                              ? workspace?.bots.find((b) => b.profile === selection.bot.profile)
+                                  ?.appearance.color
+                              : undefined
+                          }
+                          client={client}
+                          sessionId={selection?.kind === 'bot' ? selection.sessionId : undefined}
+                          conversationKey={selection ? draftKey(selection) : ''}
+                          onReact={
+                            capabilities.reactions && connectionAvailable
+                              ? reactToMessage
+                              : undefined
+                          }
+                          messages={messages}
+                          onDownloadFile={(file) => {
+                            if (selection?.kind !== 'bot') return;
+                            void client
+                              .downloadFile(selection.sessionId, file.id)
+                              .then((blob) => {
+                                const url = URL.createObjectURL(blob),
+                                  a = document.createElement('a');
+                                a.href = url;
+                                a.download = file.name;
+                                a.click();
+                                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                              })
+                              .catch(fail);
+                          }}
+                          title={title}
+                          crew={selection?.kind === 'room'}
+                          running={running}
+                          activity={running && stopping ? 'Stopping' : activity}
+                          authorName={authorName}
+                          authorAvatar={authorAvatar}
+                        >
+                          {!selection && !switching && (
+                            <div className="welcome">
+                              <h2>
+                                {streamState !== 'live' ? 'Connecting…' : 'Choose a conversation'}
+                              </h2>
+                              {streamState === 'live' && !bots.length && (
+                                <Button variant="secondary" onClick={() => setPickingAgents(true)}>
+                                  Add existing agents
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                          {selection && !messages.length && !stream && !running && (
+                            <span className="empty-chat" aria-hidden="true" />
+                          )}
+                          {removedDraft && (
+                            <section className="recovered-draft">
+                              <h3>Unsent draft</h3>
+                              <p className="preserve-whitespace">{removedDraft}</p>
+                              <Button
+                                variant="secondary"
+                                onClick={() => void navigator.clipboard.writeText(removedDraft)}
+                              >
+                                Copy draft
+                              </Button>
+                              <Button variant="secondary" onClick={() => setRemovedDraft('')}>
+                                Dismiss
+                              </Button>
+                            </section>
+                          )}
+                        </LiveTranscript>
+                        {agentExchanges.viewer}
+                      </ChatViewport>
+                    </div>
                     {!pickingAgents && !switching && (
                       <div className="relative shrink-0">
                         {showLatest && (

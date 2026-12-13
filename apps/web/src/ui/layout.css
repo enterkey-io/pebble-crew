@@ -282,6 +282,13 @@
   flex-direction: column;
 }
 /* The transcript scrolls under a floating header (DESIGN.md, Chat header pill). */
+.pc-chat-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
 .pc-chat-header {
   position: absolute;
   inset: 0 0 auto;
