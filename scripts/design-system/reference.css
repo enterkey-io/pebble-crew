@@ -624,6 +624,13 @@ figcaption {
   font-weight: 400;
   color: var(--muted-foreground);
 }
+.list-row .text b .highlight {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--muted-foreground);
+  text-underline-offset: 3px;
+}
 .list-row .text small {
   color: var(--muted-foreground);
   font-size: var(--text-meta);

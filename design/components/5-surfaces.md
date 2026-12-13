@@ -58,7 +58,7 @@
 ## Command palette {#palette}
 
 - **Source:** `apps/web/src/chat/SearchOverlay.tsx`, `apps/web/src/components/ui/command.tsx`
-- **Anatomy:** a centered glass panel with the field on top, kind chips, and results. Keyboard hints sit in the footer.
+- **Anatomy:** a centered glass panel with the field on top, kind chips, and results (pebbles first, then content). Keyboard hints sit in the footer.
 - **States:** as search results.
 - **Light and dark:** glass.
 - **Phone and desktop:** desktop (⌘K). Phone uses the search sheet.

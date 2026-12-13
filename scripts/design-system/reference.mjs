@@ -7,6 +7,13 @@ import { inline, readComponents } from './components.mjs';
 
 const css = readFileSync(new URL('./reference.css', import.meta.url), 'utf8');
 
+// The wordmark uses the same hand-picked Caprasimo file the app ships, embedded
+// so the standalone page never falls back to another serif.
+const brandFont = readFileSync(
+  new URL('../../apps/web/src/assets/fonts/Caprasimo-Regular.ttf', import.meta.url),
+).toString('base64');
+const brandFontFace = `@font-face { font-family: Caprasimo; src: url(data:font/ttf;base64,${brandFont}) format('truetype'); font-display: block; }`;
+
 const designUrl = 'https://github.com/enterkey-io/pebble-crew/blob/main/DESIGN.md';
 
 const esc = (text) =>
@@ -288,6 +295,7 @@ ${declarations(dark)}
 .light {
 ${declarations(light)}
 }
+${brandFontFace}
 ${css}</style>
 </head>
 <body>

@@ -64,7 +64,7 @@
 - **Phone and desktop:** the bottom bar on phone opens the search sheet. ⌘K opens the palette on desktop.
 - **Motion:** the sheet or palette springs in with `smooth`.
 - **Do:** say "Search stays on your server" in the empty state.
-- **Don't:** search as each letter is typed against remote services.
+- **Don't:** send each letter to the server. Pebble matches are local and instant; content search waits for a short pause.
 
 ## Selects and comboboxes {#selects}
 

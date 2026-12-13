@@ -627,3 +627,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The design system now includes a component library in `design/components/*.md`, with 65 entries in 8 groups (navigation, controls, lists, chat, surfaces, states, identity, screens). Each entry lists its source files, anatomy, states, light and dark, phone and desktop, motion, do and don't. A live example in `design/examples/<id>.html` renders in both themes on the [reference page](design/index.html). The page's styles moved to `scripts/design-system/reference.css`.
 - Why: The owner said the first docs didn't cover enough of the app (sidebar, toggles, the kinds of lists like the media library) and asked for every part to be documented before the rollout.
 - Evidence: `npm run tokens` throws when an entry is missing a required field, repeats an id, names a source file that doesn't exist, or has an example without an entry, so `check:ui` fails. The desktop voice check now opts into Pebble-colored bubbles, since neutral is the default.
+
+### UI-search-pebbles-first Search finds pebbles first, then content
+
+- Date: 2026-12-13
+- Decision: Search filters pebbles and crews by name and role on the device with every keystroke, puts those matches at the top with the first one selected, and fills in server content results (messages, files, routines) below after a short pause. When no pebble matches, content results take the whole list. The wordmark is always the shipped, hand-picked Caprasimo file, and the reference page now embeds it instead of falling back to another serif. After each release the owner reviews it live and asks for adjustments one at a time, each changing DESIGN.md and the app together.
+- Why: The owner has many pebbles and wants search to work like the reference: one or two keystrokes to any chat, with content search as the fallback. The reference page showed the wordmark in a fallback serif, which looked like a font change.
+- Evidence: DESIGN.md section 8, the search entries in `design/components/`, and the search example on the reference page describe the pebbles-first order. The app change follows in its own PR with browser checks.

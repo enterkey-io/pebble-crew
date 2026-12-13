@@ -14,12 +14,12 @@
 ## Search results {#search-results}
 
 - **Source:** `apps/web/src/chat/SearchOverlay.tsx`
-- **Anatomy:** kind chips (All, Pebbles, Messages, Crews, Files, Routines), then results grouped by kind. Each result is a row with an avatar or icon, a title, and a snippet with the match highlighted in `foreground` bold. A coverage note says what was searched.
+- **Anatomy:** kind chips (All, Pebbles, Messages, Crews, Files, Routines), then results grouped by kind. Matching pebbles and crews always come first: they are filtered on the device as you type, with no wait, and the top one is selected so Enter opens its chat. Content results (messages, files, routines) come from the owner's server after a short pause and appear below. When no pebble matches, content results fill the list. Each result is a row with an avatar or icon, a title, and a snippet with the match highlighted in `foreground` bold. A coverage note says what was searched.
 - **States:** empty query (recent items), searching, results, no results, partial coverage, and a preview of a selected result.
 - **Light and dark:** `popover` palette or sheet. The highlighted row is `accent`.
 - **Phone and desktop:** a full sheet on phone, with the field at the bottom. A ⌘K palette on desktop, with arrow-key navigation and ⌘1–9 to jump to pebbles.
 - **Motion:** opens with `smooth`. Results fade in over `motion-overlay`, without reflowing the field.
-- **Do:** keep search on the owner's server, and say so.
+- **Do:** match pebbles by name and role from the first letter, so a long roster is one or two keystrokes from any chat. Keep content search on the owner's server, and say so.
 - **Don't:** show results from services the owner hasn't connected.
 
 ## Library: media grid {#media-grid}
