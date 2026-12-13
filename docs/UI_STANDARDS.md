@@ -683,3 +683,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The composer's action spot shows the call button while the field is empty and morphs into the white Send circle as soon as you type. The old glyph fades over `motion-hover`, and the new one scales up from 0.6 over `motion-overlay` (instant under Reduce Motion). The dictation mic now stays beside the action while you type, instead of hiding. The `keepBeforeAction` switch, which only existed to keep the mic during dictation, is gone.
 - Why: The owner's reference shows the mic still there while typing, with the call button turned into a white Send arrow.
 - Evidence: The [dictation check](../test/chat-workspace/composer-dictation.spec.ts) now types and expects both Dictate and Send message. The morph timings come from motion tokens instead of a literal 120 ms.
+
+### UI-chat-header-pill The chat header is a floating name pill
+
+- Date: 2026-12-13
+- Decision: The chat header bar is gone. The avatar and "Name · Role" sit in a centered glass pill that floats over the transcript (glass fill, hairline, `shadow-glass`, 20 px blur), and the whole pill opens and closes details, with a small chevron. The transcript pads its top so the first message clears the pill, and content scrolls under it. The pill's accessible name is its visible text plus "Show details" or "Hide details", so it matches what a voice-control user sees.
+- Why: The approved mockups and the design system's chat header entry show a floating pill, not a bar.
+- Evidence: The [chat header check](../test/chat-workspace/chat-header.spec.ts) (desktop and phone) checks the text, the blur, the round shape, centering, that the log starts under the pill, and that a click opens details. The phone keyboard check no longer reads the per-message time, which moved into the More menu in UI-message-actions-reply.

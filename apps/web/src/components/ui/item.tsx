@@ -38,11 +38,14 @@ const itemVariants = cva(
         default: 'border-transparent',
         outline: 'border-border',
         muted: 'border-transparent bg-muted/50',
+        // A compact one-line row in a rounded pill, such as the chat header pill.
+        pill: 'w-auto max-w-full flex-nowrap rounded-full',
       },
       size: {
         default: 'gap-2.5 px-3 py-2.5',
         sm: 'gap-2.5 px-3 py-2.5',
         xs: 'gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0',
+        pill: 'gap-2 py-1 pr-3 pl-1',
       },
     },
     defaultVariants: {
