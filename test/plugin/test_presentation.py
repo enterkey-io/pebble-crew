@@ -126,12 +126,16 @@ class PresentationTests(WorkspaceTests):
         self.service._snapshot = None
         snap = await self.service.invoke('workspace.snapshot', {})
         self.assertTrue(snap['workspace']['bots'][1]['unread'])
+        saved = self.store.db.execute('SELECT cursor FROM read_cursors WHERE key=?', (bot['read_key'],)).fetchone()[0]
+        self.assertEqual(snap['workspace']['bots'][1]['read_cursor'], saved)
+        self.assertLess(saved, 5)
         before = len(self.native.calls)
         await self.service.invoke('presentation.read', {'key': bot['read_key'], 'cursor': 5})
         await self.service.invoke('presentation.read', {'key': bot['read_key'], 'cursor': 3})
         self.assertEqual(self.store.db.execute('SELECT cursor FROM read_cursors WHERE key=?', (bot['read_key'],)).fetchone()[0], 5)
         snap = await self.service.invoke('workspace.snapshot', {})
         self.assertFalse(snap['workspace']['bots'][1]['unread'])
+        self.assertEqual(snap['workspace']['bots'][1]['read_cursor'], 5)
         self.native.profiles[1]['canonical_session']['message_count'] = 6
         self.service._snapshot = None
         await self.service.invoke('presentation.read', {'key': bot['read_key'], 'cursor': 5})
@@ -317,9 +321,12 @@ class RoomUnreadSnapshotTests(PresentationTests):
             room = await self.snapshot()
             self.assertEqual(room['cursor'], 11)
             self.assertTrue(room['unread'])
+            self.assertEqual(room['read_cursor'], 0)
             await self.service.invoke('presentation.read', {'key': room['read_key'], 'cursor': 11})
             self.room['latest_seq'] = 14  # turn.settled / room.activity
-            self.assertFalse((await self.snapshot())['unread'])
+            room = await self.snapshot()
+            self.assertFalse(room['unread'])
+            self.assertEqual(room['read_cursor'], 11)
 
     async def test_unreadable_store_keeps_the_native_sequence(self):
         with patch.object(room_identity, 'latest_message_seq', lambda room_id: None):

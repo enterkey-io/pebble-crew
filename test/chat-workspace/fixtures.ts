@@ -100,6 +100,8 @@ export async function installFixture(
     roomDisband?: boolean;
     roomLog?: (params: Record<string, unknown>) => unknown | Promise<unknown>;
     historyPage?: (params: Record<string, unknown>) => unknown | Promise<unknown>;
+    /** Gives the first pebble a row read cursor at this message row. */
+    readCursor?: number;
   } = {},
 ) {
   const messages = options.messages ?? history;
@@ -115,6 +117,8 @@ export async function installFixture(
     });
   });
   let state = fixtureState();
+  if (options.readCursor !== undefined)
+    Object.assign(state.bots[0]!, { cursor_type: 'row', read_cursor: options.readCursor });
   state.bots.push({
     ...structuredClone(state.bots[1]!),
     id: 'existing-id',

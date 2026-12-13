@@ -27,6 +27,7 @@ import { MessageBody, CopyMessage } from '../MessageBody';
 import { messageDate } from '../conversation';
 import { CardPositions, projectTimeline } from './presentation';
 import { timeMarkers } from './time-markers';
+import { useUnreadDivider } from './unread-divider';
 import type { TranscriptCard } from './presentation';
 import type { ChatMessage } from '../conversation';
 import { MessageReactions, ReactionPicker } from './MessageReactions';
@@ -54,6 +55,7 @@ export function Transcript({
   cards = [],
   suppressedTools,
   mentions,
+  readCursor,
 }: {
   conversationKey: string;
   messages: ChatMessage[];
@@ -74,6 +76,8 @@ export function Transcript({
   cards?: readonly TranscriptCard[];
   suppressedTools?: ReadonlySet<string>;
   mentions?: MentionIndex | undefined;
+  /** The owner's saved read position; NEW marks the first pebble message after it. */
+  readCursor?: number | undefined;
 }) {
   const content = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -110,6 +114,7 @@ export function Transcript({
       )
     : messages;
   const timeline = projectTimeline(visible, positions.current.value.place(visible, cards));
+  const firstUnreadId = useUnreadDivider(conversationKey, readCursor, visible);
   const keys = timeline.map((item, i) =>
     item.kind === 'card'
       ? item.card.id
@@ -231,6 +236,7 @@ export function Transcript({
             m={m}
             mentions={mentions}
             timeLabel={timeLabel}
+            unread={!!m.id && m.id === firstUnreadId}
             timeFormatter={timeFormatter}
             live={live}
             entering={seen.conversationKey === conversationKey && !seen.keys.has(key)}
@@ -267,6 +273,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
   mentions,
   rowKey,
   timeLabel,
+  unread,
   timeFormatter,
   live,
   entering,
@@ -286,6 +293,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
   mentions: MentionIndex | undefined;
   rowKey: string;
   timeLabel: string | undefined;
+  unread: boolean;
   timeFormatter: Intl.DateTimeFormat;
   live: boolean;
   entering: boolean;
@@ -316,6 +324,11 @@ const TranscriptMessage = memo(function TranscriptMessage({
       key={rowKey}
     >
       {timeLabel && <ChatTime label={timeLabel} />}
+      {unread && (
+        <p className="pc-new-divider" role="separator" aria-label="New messages">
+          NEW
+        </p>
+      )}
       <Message
         id={m.id ?? rowKey}
         role={m.role === 'user' ? 'user' : crew ? 'member' : 'agent'}

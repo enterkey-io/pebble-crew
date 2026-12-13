@@ -577,6 +577,15 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     [workspace],
   );
   const mentions = useMemo(() => messageMentions(workspace?.bots ?? [], rooms), [workspace, rooms]);
+  /** The saved read position the NEW divider is measured from (row cursors and rooms only). */
+  function readCursor(target: Selection | undefined) {
+    if (target?.kind === 'room') {
+      const value = rooms.find((r) => r.room_id === target.room.room_id)?.read_cursor;
+      return typeof value === 'number' ? value : undefined;
+    }
+    const bot = target && workspace?.bots.find((b) => b.id === target.bot.id);
+    return bot?.cursor_type === 'row' ? bot.read_cursor : undefined;
+  }
   const roster = useMemo(
     () => searchRoster(bots, workspace?.bots ?? [], rooms),
     [bots, workspace, rooms],
@@ -3095,6 +3104,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                         files={sharedFiles}
                         onTextLayout={followLiveText}
                         suppressedTools={agentExchanges.suppressedTools}
+                        readCursor={readCursor(selection)}
                         cards={[
                           ...agentExchanges.cards,
                           ...(selection?.kind === 'bot' && voiceCalls?.key === draftKey(selection)

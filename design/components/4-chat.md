@@ -13,12 +13,12 @@
 
 ## Times, day labels and the NEW divider {#timeline}
 
-- **Source:** `apps/web/src/chat/Transcript.tsx`, `apps/web/src/chat/time-markers.ts`
+- **Source:** `apps/web/src/chat/Transcript.tsx`, `apps/web/src/chat/time-markers.ts`, `apps/web/src/chat/unread-divider.ts`
 - **Anatomy:** a centered `text-caption` time in `muted-foreground` ("Today 9:41", "Yesterday 18:02", "Mon, Dec 8 10:15"). The NEW divider is a thin `unread` line with NEW in the middle.
 - **States:** a time shows before the day's first message or after `chat.time-gap-minutes` of quiet. NEW shows above the first unread message when the chat opens and stays until you leave.
 - **Light and dark:** muted text. NEW uses `unread` at full strength for the label and half for the line.
 - **Phone and desktop:** the same.
-- **Motion:** NEW fades out over `motion-slow` when you leave the chat.
+- **Motion:** none. NEW is placed once when the chat opens (from the server's saved read position) and goes away when you leave.
 - **Do:** put the exact time of any message in its menu.
 - **Don't:** show seconds or time zones.
 
