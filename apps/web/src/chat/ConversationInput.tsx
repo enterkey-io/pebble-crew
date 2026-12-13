@@ -50,7 +50,6 @@ export function ConversationInput({
   onStop,
   onVoice,
   beforeAction,
-  keepBeforeAction,
   quote,
   onClearQuote,
   children,
@@ -73,8 +72,6 @@ export function ConversationInput({
   onStop: () => void;
   onVoice: () => void;
   beforeAction?: ReactNode;
-  /** Keeps `beforeAction` shown while the box has text (dictation in progress). */
-  keepBeforeAction?: boolean;
   /** A reply quote shown above the field and sent with the message. */
   quote?: ReplyQuote | undefined;
   onClearQuote?: () => void;
@@ -202,7 +199,7 @@ export function ConversationInput({
             }
           }}
         />
-        {((!value && !hasMessage) || keepBeforeAction) && beforeAction}
+        {beforeAction}
         <ComposerAction
           mode={
             running && !composing

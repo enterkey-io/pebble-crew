@@ -165,7 +165,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const voicePanel = useRef<VoiceChatHandle>(null);
   const dictation = useRef<DictationHandle>(null);
   const sendLatest = useRef<() => void>(() => undefined);
-  const [dictating, setDictating] = useState(false);
   // Dictation uses Apple's built-in speech recognition (Safari on Mac and iOS).
   const [dictationAvailable] = useState(() => !!builtInRecognition());
   /** The dictated words currently shown at the end of the message box. */
@@ -3398,7 +3397,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                             onSend={(command) => void send(command)}
                             onStop={() => void stop()}
                             onVoice={() => voicePanel.current?.open()}
-                            keepBeforeAction={dictating}
                             quote={replyQuote}
                             onClearQuote={() => setReply(undefined)}
                             beforeAction={
@@ -3408,9 +3406,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                                   key={selection.sessionId}
                                   ref={dictation}
                                   disabled={dictationBlocked}
-                                  onActiveChange={(active) => {
+                                  onActiveChange={() => {
                                     dictated.current = '';
-                                    setDictating(active);
                                   }}
                                   onWords={(words) => showDictated(words)}
                                   onText={(spoken) => {

@@ -58,11 +58,11 @@
 ## Composer {#composer}
 
 - **Source:** `apps/web/src/chat/ConversationInput.tsx`, `apps/web/src/components/ai-elements/prompt-input.tsx`, `apps/web/src/chat/ComposerAction.tsx`, `apps/web/src/voice/Dictation.tsx`
-- **Anatomy:** a glass pill. + on the left (photos, files, commands), the field in the middle, and one action spot on the right: voice when empty, Send while typing, Stop while a pebble works. Attachments show as chips above the field, and the model picker sits beside +.
+- **Anatomy:** a glass pill. + on the left (photos, files, commands), the field in the middle, and then the mic for dictation and one action spot on the right. The action is the call button while the field is empty, a white Send circle as soon as you type (the mic stays beside it), and Stop while a pebble works. Attachments show as chips above the field, and the model picker sits beside +.
 - **States:** empty, typing, multi-line (grows to a limit), with attachments, uploading, dictating (live words), sending, working (Stop), offline (disabled, draft kept), and quoting.
 - **Light and dark:** `composer` fill with a `composer-border` hairline and glass blur.
 - **Phone and desktop:** above the keyboard and safe area on phone (16 px or more text). Centered under the transcript on desktop.
-- **Motion:** the action icon cross-fades over `motion-hover`. Height changes spring with `smooth`.
+- **Motion:** the call glyph morphs into the Send arrow: the old one fades over `motion-hover` while the new one scales up from 0.6 over `motion-overlay` on `ease-out`. Height changes spring with `smooth`.
 - **Do:** keep the field and the action centers aligned.
 - **Don't:** add buttons to the right of the action spot.
 

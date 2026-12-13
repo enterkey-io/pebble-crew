@@ -676,3 +676,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: Pebble and crew-member messages use a new `pebble` bubble variant filled with `bubble-pebble` (a quiet grey in both themes), instead of the borderless full-width `ghost` layout. Like your bubbles, they take up to 80% of the width on desktop. On phones every bubble takes up to 85%. The Markdown response inside stays transparent, so code blocks and cards keep their own surfaces.
 - Why: The owner approved mockups with black owner bubbles and grey pebble bubbles. DESIGN.md (Color, Chat) already names `bubble-pebble` for them.
 - Evidence: The [transcript layout check](../test/chat-workspace/transcript-layout.spec.ts) expects the `pebble` variant and the `--bubble-pebble` fill. With the old `ghost` variant restored, it fails.
+
+### UI-composer-call-send The call button morphs into Send, and the mic stays
+
+- Date: 2026-12-13
+- Decision: The composer's action spot shows the call button while the field is empty and morphs into the white Send circle as soon as you type. The old glyph fades over `motion-hover`, and the new one scales up from 0.6 over `motion-overlay` (instant under Reduce Motion). The dictation mic now stays beside the action while you type, instead of hiding. The `keepBeforeAction` switch, which only existed to keep the mic during dictation, is gone.
+- Why: The owner's reference shows the mic still there while typing, with the call button turned into a white Send arrow.
+- Evidence: The [dictation check](../test/chat-workspace/composer-dictation.spec.ts) now types and expects both Dictate and Send message. The morph timings come from motion tokens instead of a literal 120 ms.

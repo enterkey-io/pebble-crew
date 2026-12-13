@@ -94,6 +94,7 @@ When you add or change a UI part, update its entry and example in the same chang
 - **NEW divider:** a thin `unread` line labeled NEW sits above the first unread message when you open a chat.
 - **Message actions, desktop:** hovering a message shows a small icon row beside the bubble: react (emoji), reply, and ••• (Copy). Right-click opens the same menu.
 - **Message actions, touch:** a long-press (`gesture.long-press-ms`) lifts the bubble, dims the rest, and opens the reaction strip and the menu.
+- **Composer action:** while the field is empty, the right button is the call (voice) button. As soon as you type, it morphs into a white Send circle, and the mic stays beside it for dictation. While a pebble works, it becomes Stop.
 - **Reply:** puts a short quote chip of that message above the composer, and the placeholder becomes "Reply…". ✕ removes it. The quote is sent with your message. Messages are not threaded.
 - **Press:** rows and buttons highlight after `gesture.press-delay-ms` (so scrolling doesn't flicker) and scale to `gesture.press-scale`.
 - **Reorder:** drag whole rows and section headers. On touch, hold, then move the same finger. There are no grip handles. Keyboard users press Alt+Arrow.
