@@ -117,13 +117,24 @@ export function MessageFocus({
       onClose();
       return;
     }
-    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+    // Arrows and Tab both move through the choices and wrap, so focus never
+    // leaves the view for the dimmed app behind it.
+    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab'];
     if (!keys.includes(event.key)) return;
     const all = [
       ...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'),
     ];
     const at = all.indexOf(document.activeElement as HTMLElement);
-    const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+    const back =
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowUp' ||
+      (event.key === 'Tab' && event.shiftKey);
+    const step = back ? -1 : 1;
+    if (at < 0 && back) {
+      all.at(-1)?.focus({ preventScroll: true });
+      event.preventDefault();
+      return;
+    }
     all[(at + step + all.length) % all.length]?.focus({ preventScroll: true });
     event.preventDefault();
   };
