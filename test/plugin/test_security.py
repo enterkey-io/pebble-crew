@@ -118,6 +118,16 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.native.calls, [])
 
+    async def test_rpc_timing_names_only_catalog_operations(self):
+        headers = await self.connected()
+        response = await self.http.post("/v1/rpc", json={"operation": "bots.list", "params": {}}, headers=headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertRegex(response.headers["server-timing"], r'^bridge;desc="bots\.list";dur=\d+\.\d$')
+        self.assertEqual(response.headers["timing-allow-origin"], ORIGIN)
+        injected = 'bots.list";dur=0, evil;desc="x'
+        response = await self.http.post("/v1/rpc", json={"operation": injected, "params": {}}, headers=headers)
+        self.assertRegex(response.headers["server-timing"], r'^bridge;dur=\d+\.\d$')
+
     async def test_bounded_connection_count(self):
         for _ in range(8):
             await self.connected()

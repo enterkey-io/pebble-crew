@@ -54,6 +54,15 @@ def configuration():
     return token, origins, hosts
 
 
+def server_timing(started, state):
+    """Server-Timing for one bridge response: its duration, named by a catalog operation only."""
+    duration = f"dur={(time.perf_counter() - started) * 1000:.1f}"
+    operation = state.get("operation") if isinstance(state, dict) else None
+    if isinstance(operation, str) and operation in PROTOCOL_CATALOG['operations']:
+        return f'bridge;desc="{operation}";{duration}'
+    return f"bridge;{duration}"
+
+
 def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, public_callback=None):
     native = gateway or NativeGateway()
     ops = BotOperations(native)
@@ -220,6 +229,7 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
         async def __call__(self, scope, receive, send):
             if scope["type"] != "http":
                 return await self.inner(scope, receive, send)
+            started = time.perf_counter()
             headers = dict(scope["headers"])
             origin = headers.get(b"origin", b"").decode("latin1")
             host = headers.get(b"host", b"").decode("latin1")
@@ -230,6 +240,7 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
             if origin in origins:
                 common["Access-Control-Allow-Origin"] = origin
                 common["Access-Control-Expose-Headers"] = "Content-Disposition"
+                common["Timing-Allow-Origin"] = origin
             async def reject(status):
                 await JSONResponse({"error": "Request denied"}, status, headers=common)(scope, receive, send)
             # Duplicated boundary headers are ambiguous and always rejected.
@@ -284,6 +295,7 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
             async def secured_send(message):
                 if message["type"] == "http.response.start":
                     message["headers"] += [(k.lower().encode(), v.encode()) for k, v in common.items()]
+                    message["headers"] += [(b"server-timing", server_timing(started, scope.get("state")).encode())]
                 await send(message)
             await self.inner(scope, bounded_receive, secured_send)
 
