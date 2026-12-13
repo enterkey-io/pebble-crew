@@ -7,7 +7,7 @@ import { PebbleTile } from '../ui/PebbleTile';
 import { Button } from '../components/ui/button';
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { LayoutGroup, motion } from 'motion/react';
 import {
   Search,
   Plus,
@@ -41,6 +41,7 @@ import type { PebblePresence } from '../ui/avatar-status';
 import type { Row } from '../conversation';
 import { PersonalAvatar } from '../OwnerPhoto';
 import { previewText } from './preview-text';
+import { useTransitions } from '../ui/motion';
 export type ChatBot = {
   profile: string;
   name: string;
@@ -220,7 +221,7 @@ export function Rail({
       }
     | undefined
   >(undefined);
-  const reduced = useReducedMotion();
+  const transitions = useTransitions();
   const identity = (bot: ChatBot) => workspace?.bots.find((b) => b.profile === bot.profile);
   const pinned = (bot: ChatBot) => {
     const b = identity(bot);
@@ -532,7 +533,7 @@ export function Rail({
                             }
                           }
                         }}
-                        transition={{ duration: reduced ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        transition={transitions.spring('gentle')}
                         data-dragging={
                           (pinPreview && pinDrag.current?.id === identity(b)!.id) || undefined
                         }

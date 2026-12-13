@@ -1,14 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  frame,
-  cancelFrame,
-} from 'motion/react';
-import { useMedia } from './motion';
+import { animate, motion, useMotionValue, frame, cancelFrame } from 'motion/react';
+import { useMedia, useTransitions } from './motion';
 
 const widthKey = 'pebble-crew.document-width';
 const minimumWidth = 280;
@@ -61,7 +54,7 @@ export function DetailsDock({
       : wide
         ? 320
         : 288;
-  const reduce = useReducedMotion();
+  const transitions = useTransitions();
   const width = useMotionValue(open ? target : 0);
   const panel = useRef<HTMLElement>(null);
   const drag = useRef<{ id: number; x: number; width: number } | null>(null);
@@ -107,12 +100,9 @@ export function DetailsDock({
     };
   }, [width, onFrame]);
   useEffect(() => {
-    const animation = animate(width, open ? target : 0, {
-      duration: reduce ? 0 : 0.24,
-      ease: [0.22, 1, 0.36, 1],
-    });
+    const animation = animate(width, open ? target : 0, transitions.spring('smooth'));
     return () => animation.stop();
-  }, [open, target, reduce, width]);
+  }, [open, target, transitions, width]);
   return (
     <motion.aside
       ref={panel}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useTransitions } from '../../ui/motion';
 import { Minus, Plus, Scan, X, Play, Pause, Volume2, VolumeX, Download } from 'lucide-react';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 import type { ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
@@ -72,8 +72,9 @@ export default function ImageViewerContent({
   useEffect(() => {
     void controls.current?.centerView(1, 0);
   }, [shownPhoto]);
-  const reduced = useReducedMotion();
-  const duration = reduced ? 0 : 180;
+  const transitions = useTransitions();
+  const reduced = transitions.reduced;
+  const duration = transitions.ms('overlay');
   function zoomBy(step: number) {
     const controller = controls.current;
     if (controller)

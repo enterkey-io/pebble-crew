@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Dispatch, DragEvent, ReactNode, SetStateAction } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown, CornerUpRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,7 @@ import type { MenuItem } from './primitives';
 import { DiscardChanges } from './DiscardChanges';
 import { useOverlayHistory } from './overlay-history';
 import { HoldDragContext } from './hold-drag';
-import { useMedia } from './motion';
+import { useMedia, useTransitions } from './motion';
 import { railTarget } from './rail-drop';
 import { railSourceProps, railTargetProps, useRailDrag } from './rail-drag';
 import {
@@ -149,7 +149,7 @@ export function OrganizationRail({
   actions: (id: string, children: ReactNode, placementId?: string) => ReactNode;
   openLabel?: (pebble: RailPebble) => string;
 }) {
-  const reduced = useReducedMotion(),
+  const transitions = useTransitions(),
     fineDrag = useMedia('(any-pointer: fine)');
   const pinned = pebbles.filter((p) => p.pinned).map((p) => p.id);
   const drag = useRailDrag({
@@ -160,7 +160,7 @@ export function OrganizationRail({
     onPin,
   });
   const { dragging, target } = drag;
-  const move = { duration: reduced ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] as const };
+  const move = transitions.spring('gentle');
   /** Native drag from a mouse or trackpad. Touch drags start from a hold (see hold-drag). */
   function sourceEvents(item: RailDrag) {
     return {

@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type RefObject } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useTransitions } from '../ui/motion';
 import { TransformComponent, TransformWrapper, useControls } from 'react-zoom-pan-pinch';
 import { LocateFixed, Maximize, Minus, Plus } from 'lucide-react';
 import type { SessionClient, WorkspaceSnapshot } from '@hermes-client/protocol';
@@ -26,7 +26,7 @@ function ChartCards({
   landmark: RefObject<string | null>;
 }) {
   const id = useId();
-  const reduced = useReducedMotion();
+  const transitions = useTransitions();
   const { zoomToElement, setTransform, instance } = useControls();
   const previous = useRef(layout);
   useLayoutEffect(() => {
@@ -94,7 +94,7 @@ function ChartCards({
                             void zoomToElement(
                               event.currentTarget.closest('li') ?? event.currentTarget,
                               1,
-                              reduced ? 0 : 160,
+                              transitions.ms('overlay'),
                             );
                           }
                         }}
@@ -164,7 +164,7 @@ export function OrganizationDiagram({
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const landmark = useRef(workspace.orchestrator);
-  const reduced = useReducedMotion();
+  const transitions = useTransitions();
   const layout = organizationLayout(workspace);
   const anchor =
     layout.nodes.find((node) => node.bot.profile === workspace.orchestrator) ?? layout.nodes[0];
@@ -201,13 +201,13 @@ export function OrganizationDiagram({
                 quiet
                 label="Zoom out"
                 icon={Minus}
-                onClick={() => void controls.zoomOut(0.4, reduced ? 0 : 180)}
+                onClick={() => void controls.zoomOut(0.4, transitions.ms('overlay'))}
               />
               <IconButton
                 quiet
                 label="Zoom in"
                 icon={Plus}
-                onClick={() => void controls.zoomIn(0.4, reduced ? 0 : 180)}
+                onClick={() => void controls.zoomIn(0.4, transitions.ms('overlay'))}
               />
               <IconButton
                 quiet
@@ -221,7 +221,7 @@ export function OrganizationDiagram({
                       ((viewport.current?.clientWidth ?? 800) - 48) / layout.width,
                       ((viewport.current?.clientHeight ?? 600) - 48) / layout.height,
                     ),
-                    reduced ? 0 : 180,
+                    transitions.ms('overlay'),
                   );
                 }}
               />
@@ -236,7 +236,7 @@ export function OrganizationDiagram({
                       (viewport.current?.clientWidth ?? 800) / 2 - anchor.x - orgCard.width / 2,
                       32 - anchor.y,
                       1,
-                      reduced ? 0 : 180,
+                      transitions.ms('overlay'),
                     );
                 }}
               />
