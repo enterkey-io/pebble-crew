@@ -3,7 +3,7 @@ import {
   blendPose,
   nextPoseDelay,
   samplePose,
-  sampleWelcomePose,
+  sampleEagerPose,
   seedFromId,
   easeGaze,
 } from './engine';
@@ -213,8 +213,8 @@ export class AvatarView {
   render(clock: number, reduced: boolean, crowded = false) {
     if (this.state === 'done' && clock - this.changedAt >= 900) this.setState('ready', clock);
     const target =
-      this.mood === 'welcoming'
-        ? sampleWelcomePose(clock - this.changedAt, this.seed, reduced)
+      this.mood === 'eager'
+        ? sampleEagerPose(clock - this.changedAt, this.seed, reduced)
         : samplePose(this.state, clock - this.changedAt, this.seed, reduced);
     const progress = (clock - this.changedAt) / 280;
     const pose =

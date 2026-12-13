@@ -277,6 +277,25 @@
   width: 72px;
   height: 78px;
 }
+/* The brand pebble is flat: the foreground ink with eyes cut in the background color,
+   so it is white on black in dark mode and black on white in light mode. */
+.startup-screen {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--background);
+}
+/* The loading screen has nothing else on it, so the swoosh shows at the sidebar's strength. */
+.startup-screen > .pc-swoosh {
+  opacity: var(--swoosh-rail-strength);
+  mask-image: none;
+}
+.startup-pebble .avatar-silhouette {
+  fill: var(--foreground);
+}
+.startup-pebble [data-avatar-part='face'] {
+  fill: var(--background);
+}
 @keyframes startup-pebble-enter {
   from {
     opacity: 0;

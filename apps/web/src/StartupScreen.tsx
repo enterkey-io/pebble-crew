@@ -1,34 +1,31 @@
-import type { WorkspaceBot } from '@hermes-client/protocol';
 import { AgentAvatar } from './AgentAvatar';
 import { Button } from './components/ui/button';
+import { Swoosh } from './ui/Swoosh';
 
+/**
+ * The loading screen (DESIGN.md, Loading screen): the flat brand pebble,
+ * white on black or black on white, hopping eagerly over the swoosh.
+ */
 export function StartupScreen({
-  mainPebble,
   error,
   onRetry,
 }: {
-  mainPebble?: Pick<WorkspaceBot, 'id' | 'appearance'> | undefined;
   error?: string | undefined;
   onRetry?: (() => void) | undefined;
 }) {
   return (
-    <main className="owner-entry">
+    <main className="owner-entry startup-screen">
+      <Swoosh placement="backdrop" />
       <div className="startup-progress">
         <div className="startup-pebble-stage" role="progressbar" aria-label="Opening Pebble Crew">
-          {mainPebble && (
-            <div className="startup-pebble" key={mainPebble.id} aria-hidden="true">
-              <AgentAvatar
-                id={mainPebble.id}
-                look={{
-                  kind: 'shape',
-                  shape: mainPebble.appearance.shape,
-                  color: mainPebble.appearance.color,
-                }}
-                mood="welcoming"
-                large
-              />
-            </div>
-          )}
+          <div className="startup-pebble" aria-hidden="true">
+            <AgentAvatar
+              id="pebble-crew"
+              look={{ kind: 'shape', shape: 'pebble', color: 'iris' }}
+              mood="eager"
+              large
+            />
+          </div>
         </div>
         {error && (
           <div className="startup-error">

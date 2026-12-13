@@ -113,10 +113,10 @@
 ## Startup and connection banners {#startup}
 
 - **Source:** `apps/web/src/StartupScreen.tsx`, `apps/web/public/offline.html`, `apps/web/src/chat/ConversationAttention.tsx`
-- **Anatomy:** the startup screen (the Main pebble's greeting and the wordmark on the background), the offline page, and an inline reconnecting line.
+- **Anatomy:** the loading screen (the flat brand pebble centered over the swoosh), the offline page, and an inline reconnecting line. The brand pebble is the `foreground` ink with eyes in the `background` color: white on black in dark, black on white in light. No shading, no color, no badge.
 - **States:** starting, signing in, ready (fades into the app), reconnecting, and offline.
 - **Light and dark:** the page background. Text in `foreground` and `muted-foreground`.
 - **Phone and desktop:** the same.
-- **Motion:** the shell fades in after startup, and the swoosh drifts into place over `motion-slow`.
+- **Motion:** the pebble hops eagerly (one quick hop every 0.8 s, stretching in the air and squashing on landing) while it looks both ways and blinks. The swoosh shows at the sidebar's strength and drifts. Reduce Motion holds the pebble still. The shell fades in after startup.
 - **Do:** keep the last good screen visible while reconnecting.
 - **Don't:** flash a red banner for a short reconnect.

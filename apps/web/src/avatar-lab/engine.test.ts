@@ -3,23 +3,28 @@ import {
   blendPose,
   nextPoseDelay,
   samplePose,
-  sampleWelcomePose,
+  sampleEagerPose,
+  EAGER_HOP_SECONDS,
   seedFromId,
   STATES,
   easeGaze,
 } from './engine';
 
 describe('portable avatar motion', () => {
-  it('the loading greeting looks both ways, blinks and gently hops without changing resting avatars', () => {
-    const poses = Array.from({ length: 330 }, (_, i) => sampleWelcomePose(i * 10, 123));
+  it('the loading pebble hops eagerly, squashes on landing, looks both ways and blinks', () => {
+    const poses = Array.from({ length: 330 }, (_, i) => sampleEagerPose(i * 10, 123));
     expect(Math.min(...poses.map((p) => p.gazeX))).toBeLessThan(-5);
     expect(Math.max(...poses.map((p) => p.gazeX))).toBeGreaterThan(5);
     expect(Math.min(...poses.map((p) => p.leftOpen))).toBeLessThan(0.1);
-    expect(Math.min(...poses.map((p) => p.y))).toBeLessThan(-4.9);
+    expect(Math.min(...poses.map((p) => p.y))).toBeLessThan(-6.9);
+    // At least three hops in 3.3 seconds, each landing with a squash.
+    expect(3.3 / EAGER_HOP_SECONDS).toBeGreaterThan(3);
+    expect(sampleEagerPose(0, 123).sy).toBeLessThan(0.95);
+    expect(sampleEagerPose((EAGER_HOP_SECONDS / 2) * 1000, 123).sy).toBeGreaterThan(1);
     for (const pose of poses)
       for (const value of Object.values(pose).flat()) expect(Number.isFinite(value)).toBe(true);
-    expect(sampleWelcomePose(0, 123, true)).toEqual(sampleWelcomePose(999999, 123, true));
-    expect(sampleWelcomePose(Infinity, 123)).toEqual(sampleWelcomePose(0, 123));
+    expect(sampleEagerPose(0, 123, true)).toEqual(sampleEagerPose(999999, 123, true));
+    expect(sampleEagerPose(Infinity, 123)).toEqual(sampleEagerPose(0, 123));
     expect(samplePose('ready', 0, 123, true).leftOpen).toBe(1);
   });
   it('replays the same pose regardless of intervening frame samples', () => {
