@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse, Redirec
 
 from .native import NativeError, NativeGateway
 from .operations import BotOperations, InvalidOperation
+from . import timing
 from .live_voice import VOICE_ERROR_CODES
 from .web_push import PUSH_ERROR_CODES
 from .atmee_video import AtmeeVideo, ERROR_CODES as ATMEE_ERROR_CODES
@@ -54,13 +55,16 @@ def configuration():
     return token, origins, hosts
 
 
-def server_timing(started, state):
-    """Server-Timing for one bridge response: its duration, named by a catalog operation only."""
+def server_timing(started, state, phases=()):
+    """Server-Timing for one bridge response: its duration, named by a catalog operation only,
+    then any timed phases of that request."""
     duration = f"dur={(time.perf_counter() - started) * 1000:.1f}"
     operation = state.get("operation") if isinstance(state, dict) else None
     if isinstance(operation, str) and operation in PROTOCOL_CATALOG['operations']:
-        return f'bridge;desc="{operation}";{duration}'
-    return f"bridge;{duration}"
+        total = f'bridge;desc="{operation}";{duration}'
+    else:
+        total = f"bridge;{duration}"
+    return ", ".join([total, *timing.header_entries(phases)])
 
 
 def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, public_callback=None):
@@ -230,6 +234,7 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
             if scope["type"] != "http":
                 return await self.inner(scope, receive, send)
             started = time.perf_counter()
+            phases = timing.begin()
             headers = dict(scope["headers"])
             origin = headers.get(b"origin", b"").decode("latin1")
             host = headers.get(b"host", b"").decode("latin1")
@@ -295,7 +300,7 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
             async def secured_send(message):
                 if message["type"] == "http.response.start":
                     message["headers"] += [(k.lower().encode(), v.encode()) for k, v in common.items()]
-                    message["headers"] += [(b"server-timing", server_timing(started, scope.get("state")).encode())]
+                    message["headers"] += [(b"server-timing", server_timing(started, scope.get("state"), phases).encode())]
                 await send(message)
             await self.inner(scope, bounded_receive, secured_send)
 

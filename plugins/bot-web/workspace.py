@@ -17,6 +17,7 @@ import uuid
 
 from .operations import InvalidOperation, identifier, fields
 from .native import NativeError
+from .timing import phase
 
 SHAPES = {'pebble', 'beacon', 'petal', 'kite', 'arch', 'cairn', 'seed', 'dune', 'flint', 'drift'}
 COLORS = {'iris', 'citron', 'clay', 'lagoon', 'rose', 'sky', 'white', 'umber', 'moss', 'ocean', 'heather', 'sienna'}
@@ -298,9 +299,11 @@ class WorkspaceService:
     async def sync(self, include_model=True):
         state = self.store.read()
         before = json.dumps(state, sort_keys=True)
-        profiles = await self.ops.profiles()
+        with phase('profiles'):
+            profiles = await self.ops.profiles()
         from .presentation import identities, bind
-        stamps = await identities(self, state, profiles)
+        with phase('identities'):
+            stamps = await identities(self, state, profiles)
         changed = False
         if include_model:
             try:
