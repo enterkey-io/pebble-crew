@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdir, readFile, writeFile, chmod, lstat } from 'node:fs/promises';
-import { resolve, extname, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { generateKeyPair, exportJWK } from 'jose';
 import { NodeOwnerDatabase } from '../../packages/owner-service/src/node-store';
@@ -11,6 +11,7 @@ import type { OwnerSettings } from '../../packages/owner-service/src/service';
 import { proxyBridge, proxyBridgeUpgrade } from '../../packages/owner-service/src/bridge-proxy';
 import ownerSchema from '../../packages/owner-service/src/schema.sql';
 import { ownerPolicy } from './csp';
+import { StaticFiles } from './static-files';
 
 const command = process.argv[2];
 function flag(name: string) {
@@ -128,17 +129,7 @@ if (command === 'init' || command === 'recover') {
       headers['Content-Security-Policy'],
       settings.origin,
     );
-  const mime: Record<string, string> = {
-    '.html': 'text/html; charset=utf-8',
-    '.js': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8',
-    '.ttf': 'font/ttf',
-    '.json': 'application/json',
-    '.webmanifest': 'application/manifest+json',
-    '.png': 'image/png',
-    '.svg': 'image/svg+xml',
-    '.md': 'text/plain; charset=utf-8',
-  };
+  const files = new StaticFiles(root);
   const server = createServer(async (req, res) => {
     for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
     try {
@@ -215,24 +206,13 @@ if (command === 'init' || command === 'recover') {
         res.writeHead(404).end();
         return;
       }
-      const path = resolve(
-        root,
-        '.' +
-          decodeURIComponent(
-            url.pathname === '/'
-              ? '/index.html'
-              : url.pathname === '/install'
-                ? '/install.html'
-                : url.pathname,
-          ),
-      );
-      if (!path.startsWith(root + sep) || !mime[extname(path)]) {
+      const file = await files.read(url.pathname, String(req.headers['accept-encoding'] ?? ''));
+      if (!file) {
         res.writeHead(404).end();
         return;
       }
-      const data = await readFile(path);
-      res.setHeader('Content-Type', mime[extname(path)]!);
-      res.writeHead(200).end(req.method === 'HEAD' ? undefined : data);
+      for (const [key, value] of Object.entries(file.headers)) res.setHeader(key, value);
+      res.writeHead(200).end(req.method === 'HEAD' ? undefined : file.body);
     } catch {
       res.writeHead(404).end();
     }
