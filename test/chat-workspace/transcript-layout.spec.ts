@@ -33,11 +33,24 @@ test('installed chat uses standard user bubbles, unboxed replies and separate ac
   await expect(user.locator('[data-slot="message"]')).toHaveAttribute('data-align', 'end');
   await expect(agent.locator('[data-slot="message"]')).toHaveAttribute('data-align', 'start');
   await expect(user.locator('[data-slot="bubble"]')).toHaveAttribute('data-variant', 'owner');
-  await expect(agent.locator('[data-slot="bubble"]')).toHaveAttribute('data-variant', 'ghost');
+  await expect(agent.locator('[data-slot="bubble"]')).toHaveAttribute('data-variant', 'pebble');
   await expect(agent.getByRole('heading', { name: 'Next steps' })).toBeVisible();
   await expect(agent.locator('[data-slot="message-response"]')).toHaveCSS(
     'background-color',
     'rgba(0, 0, 0, 0)',
+  );
+  // Pebble replies sit in the quiet grey bubble; the response inside stays clear.
+  const pebbleGrey = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.background = 'var(--bubble-pebble)';
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  expect(pebbleGrey).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(agent.locator('[data-slot="bubble-content"]')).toHaveCSS(
+    'background-color',
+    pebbleGrey,
   );
   await expect(user.locator('[data-slot="bubble-content"] time')).toHaveCount(0);
   const surface = (await user.locator('[data-slot="bubble-content"]').boundingBox())!;

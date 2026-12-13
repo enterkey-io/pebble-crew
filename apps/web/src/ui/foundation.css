@@ -81,6 +81,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-bubble-owner: var(--bubble-owner);
   --color-bubble-owner-foreground: var(--bubble-owner-foreground);
+  --color-bubble-pebble: var(--bubble-pebble);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
