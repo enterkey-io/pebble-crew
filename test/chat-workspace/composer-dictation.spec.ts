@@ -80,8 +80,10 @@ test('dictation shows words as they are heard, sends on a pause and keeps listen
   await expect(input).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Start video call' })).toHaveCount(0);
   await expect(dictate).toBeVisible();
+  // The mic stays beside Send while typing; the call button turns into Send.
   await input.fill('Typing');
-  await expect(dictate).toHaveCount(0);
+  await expect(dictate).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeVisible();
   await input.clear();
 
   await input.focus();

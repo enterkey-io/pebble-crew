@@ -114,12 +114,16 @@
 }
 .pc-action-glyphs > span {
   opacity: 0;
-  transition: opacity 120ms ease-out;
+  scale: 0.6;
+  transition:
+    opacity var(--motion-hover) var(--ease-out),
+    scale var(--motion-overlay) var(--ease-out);
 }
 .voice-button [data-glyph='voice'],
 .send-button [data-glyph='send'],
 .stop-button [data-glyph='stop'] {
   opacity: 1;
+  scale: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .pc-action-glyphs > span {
