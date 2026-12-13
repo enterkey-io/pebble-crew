@@ -58,7 +58,7 @@ test('reload restores a selected room and waits for its history', async ({ page,
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`startup waits for the Main Pebble then fades in its welcoming animation in ${theme}`, async ({
+  test(`startup shows the flat brand pebble hopping eagerly over the swoosh in ${theme}`, async ({
     page,
     context,
   }, info) => {
@@ -109,24 +109,41 @@ for (const theme of ['light', 'dark'] as const) {
       const body = avatar.locator('[data-avatar-part="body"]');
       await expect(progress).toBeVisible();
       await expect(page.getByRole('heading')).toHaveCount(0);
-      await expect(avatar).toHaveCount(0);
-      await expect(page.locator('.startup-progress svg')).toHaveCount(0);
+      // The brand pebble shows from the first frame; it is not the Main Pebble.
+      await expect(avatar).toHaveClass(/avatar-pebble/);
       await expect(page.locator('.startup-progress .loading-track')).toHaveCount(0);
+      await expect(page.locator('.startup-screen > .pc-swoosh')).toHaveAttribute(
+        'aria-hidden',
+        'true',
+      );
       const first = await track.boundingBox();
       if (!first) throw new Error('Missing startup indicator');
       releaseAuth();
       await requested;
-      await expect(avatar).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(0);
       releaseConnect();
-      await expect(avatar).toHaveClass(/avatar-cairn/);
-      await expect(avatar.locator('svg')).toHaveAttribute('data-mood', 'welcoming');
+      await expect(avatar).toHaveClass(/avatar-pebble/);
+      await expect(avatar.locator('svg')).toHaveAttribute('data-mood', 'eager');
       await expect(page.locator('.startup-pebble')).toHaveCSS('opacity', '1');
       await expect(page.locator('.startup-pebble')).toHaveCSS(
         'animation-name',
         'startup-pebble-enter',
       );
-      await expect(body.locator(':scope > path')).toHaveAttribute('fill', '#8dcec6');
+      // Flat: foreground ink with eyes in the background color (white on black, black on white).
+      const ink = await page.evaluate(() => {
+        const probe = (name: string) => {
+          const node = document.createElement('span');
+          node.style.color = `var(${name})`;
+          document.body.append(node);
+          const value = getComputedStyle(node).color;
+          node.remove();
+          return value;
+        };
+        return { foreground: probe('--foreground'), background: probe('--background') };
+      });
+      await expect(body.locator(':scope > path')).toHaveCSS('fill', ink.foreground);
+      await expect(body.locator('[data-avatar-part="face"]')).toHaveCSS('fill', ink.background);
+      await expect(page.locator('.startup-screen')).toHaveCSS('background-color', ink.background);
       await expect(avatar.locator('[aria-label="Main Pebble"]')).toHaveCount(0);
       await expect(page.getByRole('progressbar')).toHaveCount(1);
       await expect(page.getByLabel('Message', { exact: true })).toHaveCount(0);

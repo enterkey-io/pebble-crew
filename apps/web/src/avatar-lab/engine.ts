@@ -4,7 +4,7 @@ export { SHAPES } from '@hermes-client/core';
 export type { Shape } from '@hermes-client/core';
 export const STATES = ['ready', 'thinking', 'working', 'waiting', 'attention', 'done'] as const;
 export type Activity = (typeof STATES)[number];
-export type AvatarMood = 'resting' | 'welcoming';
+export type AvatarMood = 'resting' | 'eager';
 export const COLORS = [
   { id: 'iris', label: 'Iris', hex: '#aca8ed' },
   { id: 'citron', label: 'Citron', hex: '#d4dc85' },
@@ -170,18 +170,23 @@ export function samplePose(
   return pose;
 }
 
-/** A small greeting while the real Main Pebble's conversation opens. */
-export function sampleWelcomePose(milliseconds: number, seed: number, reduced = false): Pose {
+/** One eager hop on the loading screen, in seconds: quick, like it can't wait. */
+export const EAGER_HOP_SECONDS = 0.8;
+
+/** The loading pebble: eager quick hops, squashing as it lands, looking both ways and blinking. */
+export function sampleEagerPose(milliseconds: number, seed: number, reduced = false): Pose {
   const pose = samplePose('ready', 0, seed, true);
   pose.leftOpen = pose.rightOpen = 1.08;
   if (reduced) return pose;
   const t = Number.isFinite(milliseconds) ? Math.max(0, milliseconds) / 1000 : 0;
   pose.gazeX = Math.sin((t * TAU) / 3.2 + 0.6) * 5.2;
   pose.gazeY = -2.2 + Math.sin(t * 1.7) * 0.8;
-  const hop = Math.max(0, Math.sin((t * TAU) / 2.4));
-  pose.y = -5 * hop * hop;
+  const hop = Math.sin(((t % EAGER_HOP_SECONDS) / EAGER_HOP_SECONDS) * Math.PI);
+  const landing = (1 - hop) ** 6;
+  pose.y = -7 * hop;
   pose.rotation = Math.sin(t * 2.3) * 3.5;
-  pose.sy = 1 + Math.sin((t * TAU) / 2.4) * 0.025;
+  // Stretch in the air, squash on the ground.
+  pose.sy = 1 + 0.03 * hop - 0.07 * landing;
   pose.sx = 2 - pose.sy;
   const blinkPhase = (t + 1.8) % 2.7;
   const blink = blinkPhase < 0.18 ? 1 - Math.sin((blinkPhase / 0.18) * Math.PI) * 0.95 : 1;

@@ -2486,13 +2486,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     );
 
   if (starting && client.supportsWorkspace)
-    return (
-      <StartupScreen
-        mainPebble={workspace?.bots.find((bot) => bot.profile === workspace.orchestrator)}
-        error={error}
-        onRetry={owner ? retryConnection : disconnect}
-      />
-    );
+    return <StartupScreen error={error} onRetry={owner ? retryConnection : disconnect} />;
 
   const rail = (
     <Rail
