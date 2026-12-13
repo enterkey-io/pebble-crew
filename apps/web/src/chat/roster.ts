@@ -24,3 +24,11 @@ export class RosterLoader {
     return flight.promise;
   }
 }
+
+/**
+ * Background roster reconciliation. While the event stream is live the bridge pushes
+ * `workspace.changed`, so polling is only a slow safety net; otherwise it is the update path.
+ */
+export function rosterPollDelay(live: boolean, failures: number): number {
+  return (live ? 30_000 : 5000) * 2 ** Math.min(failures, 3);
+}

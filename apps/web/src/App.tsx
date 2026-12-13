@@ -54,7 +54,7 @@ const WorkspaceSettings = lazy(() =>
 import { useMedia, scrollToLatest } from './ui/motion';
 import { roomMessages } from './conversation';
 import type { ChatMessage as Message } from './conversation';
-import { RosterLoader } from './chat/roster';
+import { RosterLoader, rosterPollDelay } from './chat/roster';
 import { useUploads } from './chat/uploads';
 import type { SharedFile } from './chat/FilesPanel';
 import { fileSize } from './chat/FilesPanel';
@@ -110,6 +110,7 @@ import { useOverlayHistory } from './ui/overlay-history';
 import type { OwnerConnection } from './OwnerShell';
 import { WorkspaceSetup } from './WorkspaceSetup';
 import { StartupScreen } from './StartupScreen';
+import { startupTimeline } from './startup/timing';
 import { OwnerSession } from './connection/session';
 import { ConnectionRecovery } from './connection/recovery-context';
 import { ConversationFeed } from './connection/conversation-feed';
@@ -308,6 +309,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const switching = !!openingBot;
   const [blocked, setBlocked] = useState(false);
   const [streamState, setStreamState] = useState<'opening' | 'live' | 'lost'>('opening');
+  const streamLive = useRef(false);
+  streamLive.current = streamState === 'live';
   const work = useWorkCatalog(
     client,
     workspace?.initialized ? workspace.id : undefined,
@@ -797,6 +800,9 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     followLatest.current = true;
     setShowLatest(false);
   }
+  useEffect(() => {
+    if (client && !starting) startupTimeline.mark('ready');
+  }, [client, starting]);
   useEffect(() => {
     disposed.current = false;
     if (ownerRef.current) void startConnection((signal) => ownerRef.current!.ticket(signal));
@@ -1374,6 +1380,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           }
           setWorkspace(state);
           workspaceRef.current = state;
+          startupTimeline.mark('roster');
           setBots(state.bots.filter((b) => b.managed && !b.hidden));
           const loadedRooms = rows(data.rooms);
           setRooms((existing) =>
@@ -1456,12 +1463,13 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           failures = Math.min(failures + 1, 3);
         }
       }
-      if (!gone) timer = setTimeout(() => void tick(), 5000 * 2 ** failures);
+      if (!gone)
+        timer = setTimeout(() => void tick(), rosterPollDelay(streamLive.current, failures));
     };
     const focus = () => {
       if (document.visibilityState === 'visible') void loadRoster(client).catch(() => undefined);
     };
-    timer = setTimeout(() => void tick(), 5000);
+    timer = setTimeout(() => void tick(), rosterPollDelay(streamLive.current, 0));
     window.addEventListener('focus', focus);
     document.addEventListener('visibilitychange', focus);
     return () => {
@@ -1584,6 +1592,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
               : 'lost',
         );
         if (available) {
+          startupTimeline.mark('connected');
           if (!usable) setError('');
           usable = true;
           setClient(connection);
