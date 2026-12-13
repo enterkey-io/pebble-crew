@@ -164,9 +164,11 @@ test('the phone header is centered and navigation glyphs are readable at every s
     const identity = page.locator('.pc-chat-identity');
     const box = (await identity.boundingBox())!;
     expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+    // The pill is centered; its avatar and chevron sit inside it.
     const avatar = (await identity.locator('.agent-avatar').boundingBox())!;
     const chevron = (await identity.locator('.pc-details-chevron').boundingBox())!;
-    expect(Math.abs((avatar.x + chevron.x + chevron.width) / 2 - width / 2)).toBeLessThanOrEqual(1);
+    expect(avatar.x).toBeGreaterThanOrEqual(box.x);
+    expect(chevron.x + chevron.width).toBeLessThanOrEqual(box.x + box.width);
     const back = page.getByRole('button', { name: 'Toggle navigation', exact: true });
     expect((await back.locator('svg').boundingBox())!.width).toBeGreaterThanOrEqual(22);
     await fullyExposed(back);

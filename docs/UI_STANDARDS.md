@@ -690,3 +690,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The chat header bar is gone. The avatar and "Name · Role" sit in a centered glass pill that floats over the transcript (glass fill, hairline, `shadow-glass`, 20 px blur), and the whole pill opens and closes details, with a small chevron. The transcript pads its top so the first message clears the pill, and content scrolls under it. The pill's accessible name is its visible text plus "Show details" or "Hide details", so it matches what a voice-control user sees.
 - Why: The approved mockups and the design system's chat header entry show a floating pill, not a bar.
 - Evidence: The [chat header check](../test/chat-workspace/chat-header.spec.ts) (desktop and phone) checks the text, the blur, the round shape, centering, that the log starts under the pill, and that a click opens details. The phone keyboard check no longer reads the per-message time, which moved into the More menu in UI-message-actions-reply.
+
+### UI-chat-header-stage The header pill floats below the call bar
+
+- Date: 2026-12-13
+- Decision: The header pill and the transcript share a `pc-chat-stage` that starts below the voice call bar, so the floating pill never covers a call's controls. The phone header check now asks that the pill itself is centered and holds its avatar and chevron, instead of centering the glyphs, because the pill's padding is uneven on purpose.
+- Why: With UI-chat-header-pill the absolute header sat on top of the phone call bar and blocked Stop voice call.
+- Evidence: The [phone voice check](../test/chat-workspace/voice.spec.ts) stops a call through the pill area again, and the [installed shell check](../test/mobile/installed-shell.spec.ts) passes at 440, 390 and 320 px.
