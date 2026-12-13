@@ -275,15 +275,22 @@ test('a lifted touch hold drags sections and rows, saving only on release', asyn
   await expect(north.locator('[data-placement-id="row-identity-0"]')).toHaveCount(0);
   await expect.poll(() => writes).toBe(2);
 
-  // A cancelled touch restores everything and saves nothing.
+  // A cancelled touch, or a release outside the rail, restores everything and saves nothing.
   await north.locator('.pc-section-header').scrollIntoViewIfNeeded();
   const first = await center(south, 0.2);
-  const cancelled = await lift(north.locator('.pc-section-header'), 'Actions for North section');
-  await slide(cancelled.start, first);
-  await expect(gap).toHaveAttribute('data-before-section', 'south');
-  await touch('touchCancel');
-  await expect(gap).toHaveCount(0);
-  await expect(page.locator('.pc-drag-ghost')).toHaveCount(0);
-  await expect.poll(names).toEqual(['South', 'North', 'West']);
-  expect(writes).toBe(2);
+  const outside = await center(page.getByRole('button', { name: 'New', exact: true }));
+  for (const ending of ['outside', 'cancel'] as const) {
+    const held = await lift(north.locator('.pc-section-header'), 'Actions for North section');
+    await slide(held.start, first);
+    await expect(gap).toHaveAttribute('data-before-section', 'south');
+    if (ending === 'outside') {
+      await slide(first, outside);
+      await expect(gap).toHaveCount(0);
+      await touch('touchEnd');
+    } else await touch('touchCancel');
+    await expect(gap).toHaveCount(0);
+    await expect(page.locator('.pc-drag-ghost')).toHaveCount(0);
+    await expect.poll(names).toEqual(['South', 'North', 'West']);
+    expect(writes).toBe(2);
+  }
 });
