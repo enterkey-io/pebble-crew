@@ -45,7 +45,7 @@ Both themes are designed together. A change to one theme ships with its pair.
 
 ## 3. Type
 
-- Use the system UI font (SF Pro on Apple). Caprasimo is only for the wordmark.
+- Use the system UI font (SF Pro on Apple). The wordmark is always Caprasimo, which the owner chose by hand. Every surface, including docs and mockups, loads the shipped `apps/web/src/assets/fonts/Caprasimo-Regular.ttf`, never a fallback serif. Don't change it.
 - The sizes are tokens: `text-caption` (times, role labels), `text-meta` (previews, secondary lines), `text-ui` (rows, menus, buttons), `text-chat` (messages), `text-field` and `text-composer`.
 - Phones use the larger sizes below 768 px. Inputs are never smaller than 16 px on touch, so iOS doesn't zoom.
 - Names read as "Name · Role" in one line. A role is text, not a filled chip.
@@ -97,7 +97,7 @@ When you add or change a UI part, update its entry and example in the same chang
 - **Reply:** puts a short quote chip of that message above the composer, and the placeholder becomes "Reply…". ✕ removes it. The quote is sent with your message. Messages are not threaded.
 - **Press:** rows and buttons highlight after `gesture.press-delay-ms` (so scrolling doesn't flicker) and scale to `gesture.press-scale`.
 - **Reorder:** drag whole rows and section headers. On touch, hold, then move the same finger. There are no grip handles. Keyboard users press Alt+Arrow.
-- **Search:** a full-width glass bar at the bottom of the phone home screen, or a ⌘K palette on desktop. Results are filtered by kind chips.
+- **Search:** a full-width glass bar at the bottom of the phone home screen, or a ⌘K palette on desktop. It finds pebbles first. Each keystroke filters your pebbles and crews by name and role on the device, instantly, and those matches sit at the top so one tap or Enter opens the chat. Content search (messages, files, routines) runs on your server after a short pause and fills in below. When no pebble matches, the content results take the whole list. Kind chips narrow the results.
 - Every click either does the labeled thing or shows its real pending or failed state.
 
 ## 9. Motion
@@ -139,3 +139,4 @@ When you add or change a UI part, update its entry and example in the same chang
 2. Add a decision entry to `docs/UI_STANDARDS.md` with the reason and the evidence.
 3. Check settled desktop and phone screenshots in both themes, and run `npm run check`.
 4. Get the owner's approval for visual changes, using images.
+5. After a release, the owner reviews it live and asks for adjustments one at a time. Each adjustment changes this system and the app together in one PR.
