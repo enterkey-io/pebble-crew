@@ -131,3 +131,24 @@ test('foundation keyboard and accessibility semantics', async ({ page }) => {
     if (id === 'dialog') await page.keyboard.press('Escape');
   }
 });
+test('foundations show the live theme tokens and a decorative swoosh', async ({ page }, info) => {
+  await page.goto('/system');
+  await page.getByRole('tab', { name: 'Foundations', exact: true }).click();
+  const kit = page.locator('[data-specimen="foundations"]');
+  await expect(kit).toBeVisible();
+  for (const token of ['background', 'rail', 'swoosh-core', 'swoosh-glow']) {
+    const value = (await kit
+      .locator(`[data-token="${token}"] figcaption span`)
+      .last()
+      .textContent())!;
+    expect(value, token).toMatch(/^#(?:[0-9a-f]{3}){1,2}$/i);
+  }
+  const swoosh = kit.locator('.pc-swoosh');
+  await expect(swoosh).toHaveCount(2);
+  for (const layer of await swoosh.all()) {
+    await expect(layer).toHaveAttribute('aria-hidden', 'true');
+    expect(await layer.evaluate((node) => getComputedStyle(node).pointerEvents)).toBe('none');
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('foundations.png'), fullPage: true });
+});
