@@ -12,7 +12,13 @@ export function firstUnread(messages: readonly ChatMessage[], readCursor: number
 }
 
 /** Where the divider stands for one conversation: still waiting for history, or fixed. */
-export type DividerState = { key: string; fixed: boolean; id: string | undefined };
+export type DividerState = {
+  key: string;
+  fixed: boolean;
+  id: string | undefined;
+  /** The read position when the chat opened; opening it moves the live cursor forward. */
+  cursor?: number | undefined;
+};
 
 /**
  * Fixes the divider once the loaded history is known to contain the boundary:
@@ -30,11 +36,14 @@ export function resolveDivider(
   if (state?.key === conversationKey && state.fixed) return state;
   const positioned = messages.some((m) => m.position !== undefined);
   if (!positioned) return { key: conversationKey, fixed: false, id: undefined };
-  if (readCursor === undefined) return { key: conversationKey, fixed: true, id: undefined };
+  // Keep the cursor from the first loaded page while waiting for older pages.
+  const cursor =
+    state?.key === conversationKey && state.cursor !== undefined ? state.cursor : readCursor;
+  if (cursor === undefined) return { key: conversationKey, fixed: true, id: undefined };
   const boundaryLoaded =
-    !hasEarlier || messages.some((m) => m.position !== undefined && m.position <= readCursor);
-  if (!boundaryLoaded) return { key: conversationKey, fixed: false, id: undefined };
-  return { key: conversationKey, fixed: true, id: firstUnread(messages, readCursor) };
+    !hasEarlier || messages.some((m) => m.position !== undefined && m.position <= cursor);
+  if (!boundaryLoaded) return { key: conversationKey, fixed: false, id: undefined, cursor };
+  return { key: conversationKey, fixed: true, id: firstUnread(messages, cursor), cursor };
 }
 
 export function useUnreadDivider(

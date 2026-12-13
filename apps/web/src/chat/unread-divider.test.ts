@@ -26,9 +26,12 @@ describe('resolveDivider', () => {
   const page = [m(41), m(42, 'user'), m(43)];
   it('waits while the first page starts inside the unread run, then fixes the real boundary', () => {
     const waiting = resolveDivider(undefined, 'a', 20, page, true);
-    expect(waiting).toEqual({ key: 'a', fixed: false, id: undefined });
+    expect(waiting).toMatchObject({ key: 'a', fixed: false, id: undefined });
+    // Opening the chat marks it read, so the live cursor jumps ahead; the opening one still counts.
+    const stillWaiting = resolveDivider(waiting, 'a', 43, page, true);
+    expect(stillWaiting).toMatchObject({ fixed: false, cursor: 20 });
     const older = [m(19), m(20, 'user'), m(21), ...page];
-    expect(resolveDivider(waiting, 'a', 20, older, true)).toEqual({
+    expect(resolveDivider(stillWaiting, 'a', 43, older, true)).toMatchObject({
       key: 'a',
       fixed: true,
       id: '21',
@@ -39,14 +42,14 @@ describe('resolveDivider', () => {
   });
   it('stays put once fixed, even when newer replies arrive', () => {
     const fixed = resolveDivider(undefined, 'a', 41, page, true);
-    expect(fixed).toEqual({ key: 'a', fixed: true, id: '43' });
+    expect(fixed).toMatchObject({ key: 'a', fixed: true, id: '43' });
     expect(resolveDivider(fixed, 'a', 43, [...page, m(44)], true)).toBe(fixed);
   });
   it('starts over for every conversation, including an empty one in between', () => {
     const a = resolveDivider(undefined, 'a', 41, page, true);
     const empty = resolveDivider(a, 'group', 0, [], false);
-    expect(empty).toEqual({ key: 'group', fixed: false, id: undefined });
-    expect(resolveDivider(empty, 'a', 43, page, true)).toEqual({
+    expect(empty).toMatchObject({ key: 'group', fixed: false, id: undefined });
+    expect(resolveDivider(empty, 'a', 43, page, true)).toMatchObject({
       key: 'a',
       fixed: true,
       id: undefined,
