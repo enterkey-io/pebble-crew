@@ -166,6 +166,19 @@ class WorkspaceStore:
         row = self.db.execute('SELECT id,actor,action,spec,fingerprint,state,result,created FROM requests WHERE id=?', (identifier(request_id),)).fetchone()
         return self.decode_request(row) if row else None
 
+    def withdraw(self, actor, request_id):
+        """The requesting pebble retracts its own pending proposal; nothing is executed."""
+        if not isinstance(request_id, str) or not request_id or len(request_id) > 128:
+            raise InvalidOperation('Invalid request identity')
+        with self.db:
+            row = self.db.execute('SELECT actor,state FROM requests WHERE id=?', (request_id,)).fetchone()
+            if not row or row[0] != actor:
+                raise InvalidOperation('Only the pebble that sent a request can withdraw it')
+            if row[1] == 'pending':
+                self.db.execute("UPDATE requests SET state='withdrawn',result=? WHERE id=? AND state='pending'",
+                                (json.dumps({'reason': 'Withdrawn by the requesting pebble'}), request_id))
+            return {'request_id': request_id, 'state': self.db.execute('SELECT state FROM requests WHERE id=?', (request_id,)).fetchone()[0]}
+
     def request_generation(self):
         return self.db.execute('SELECT generation FROM request_clock WHERE id=1').fetchone()[0]
 
@@ -551,7 +564,8 @@ class WorkspaceService:
                     return {'state': 'pending', 'result': {'code': 'REVIEW_CHANGED', 'error': 'Review the current request before approving.'}}
                 if request['action'] == 'agent.delete' and params.get('confirmation') != execution['profile']:
                     raise InvalidOperation('Type the exact profile name to confirm deletion')
-                if request['action'] == 'agent.create':
+                from .request_review import REBASED
+                if request['action'] in REBASED:
                     execution = {**execution, 'expected_revision': state['revision']}
             status = 'executing' if approving else 'denied'
             with self.store.db:

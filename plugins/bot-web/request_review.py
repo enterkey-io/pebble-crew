@@ -2,6 +2,13 @@
 import hashlib
 import json
 
+# Actions whose approval rebinds to the workspace revision current at decision time. The
+# saved basis (target identity, manager, and for updates the target's role and reporting)
+# detects a change that matters, and hiding sets an absolute choice. An unrelated edit,
+# such as the owner approving a sibling request, must not strand them. Attach and delete
+# stay pinned to their revision.
+REBASED = frozenset({'agent.create', 'agent.update', 'agent.hide'})
+
 
 def basis(state, actor, action, spec):
     bots = state['bots']
@@ -44,7 +51,7 @@ def review(store, request, state):
             reason = 'This proposal changes retired team membership. Ask for a new proposal without a team.'
     elif action == 'agent.update' and spec.get('team') != state['bots'].get(spec.get('profile'), {}).get('team'):
         reason = 'This proposal changes retired team membership. Ask for a role-only proposal.'
-    elif 'expected_revision' in spec and spec['expected_revision'] != state['revision']:
+    elif action not in REBASED and 'expected_revision' in spec and spec['expected_revision'] != state['revision']:
         reason = 'The affected setup needs a fresh proposal. This request has not been executed.'
     if reason:
         return {'kind': 'blocked', 'reason': reason, 'request': request}
@@ -52,9 +59,9 @@ def review(store, request, state):
     # survive an unrelated edit while the manager/model/target bindings agree.
     context = {'workspace': state['id'], 'id': request['id'], 'fingerprint': request['fingerprint'],
                'bindings': current, 'model': spec.get('model_fingerprint')}
-    if action != 'agent.create':
+    if action not in REBASED:
         context['revision'] = state['revision']
     digest = hashlib.sha256(json.dumps(context, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return {'kind': 'ready', 'request': request, 'digest': digest,
-            'current_context': original is None or (action == 'agent.create' and spec.get('expected_revision') != state['revision']),
+            'current_context': original is None or (action in REBASED and spec.get('expected_revision') != state['revision']),
             'legacy': original is None, 'manager': spec.get('manager'), 'manager_identity': current['manager']}

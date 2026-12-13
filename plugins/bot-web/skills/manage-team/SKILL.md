@@ -154,7 +154,10 @@ claim an unavailable live provider works because separate STT/TTS exists.
 
 Management proposals appear as approval cards in your direct Pebble Crew chat.
 Tell the owner what you propose and wait for the exact decision. Do not send
-them to Settings to find a request. The current Main Pebble receives an
+them to Settings to find a request. Each card is independent: you may send several,
+and approving one leaves the others approvable. To retract one of your own pending
+cards, use `request.withdraw` with its `id`; it disappears from the chat. Never
+tell the owner a card was withdrawn unless that call returned `withdrawn`. The current Main Pebble receives an
 owner-local notification when another Pebble is waiting for approval.
 
 Use Hermes's native `clarify` tool for questions with choices; supported Hermes

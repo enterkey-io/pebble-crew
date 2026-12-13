@@ -170,9 +170,7 @@ for (const theme of ['dark', 'light'] as const)
     await expect(page.getByRole('log').locator('[data-request-id="first"]')).toContainText(
       'Approved',
     );
-    await expect(page.getByRole('log').locator('[data-request-id="second"]')).toContainText(
-      'Denied',
-    );
+    await expect(page.locator('[data-request-id="second"]')).toHaveCount(0);
     await page.screenshot({
       path: info.outputPath('compact-decision-receipts.png'),
       animations: 'disabled',
@@ -583,7 +581,8 @@ test('a blocked approval can be minimized to chat, survives reconnect and reopen
   const queue = dock(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(queue).toContainText('needs a fresh proposal');
-  await expect(queue.getByRole('button', { name: 'Approve exact request' })).toBeDisabled();
+  await expect(queue.getByRole('button', { name: 'Approve exact request' })).toHaveCount(0);
+  await expect(queue.getByRole('button', { name: 'Dismiss', exact: true })).toBeEnabled();
   await queue.getByRole('button', { name: 'Minimize request', exact: true }).click();
   await expect(field).toBeEnabled();
   await expect(queue.getByRole('button', { name: /Review pending requests$/ })).toBeVisible();
@@ -630,4 +629,33 @@ test('minimizing a queue preserves each request and a new request still opens fo
   await expect(page.getByLabel('Message', { exact: true })).toBeHidden();
   expect(decisions).toHaveLength(0);
   expect(requests.every((row) => row.state === 'pending')).toBe(true);
+});
+
+test('approving one of many requests keeps the rest approvable; dismissed and withdrawn cards leave the chat', async ({
+  page,
+  context,
+}, info) => {
+  await installFixture(context);
+  const requests = ['one', 'two', 'three', 'four'].map((id) => proposal(id));
+  const { decisions } = await journal(page, requests);
+  await page.goto('/');
+  const queue = dock(page);
+  await expect(queue).toContainText('1 of 4');
+  await queue.getByRole('button', { name: 'Approve exact request' }).click();
+  await expect(queue).toContainText('1 of 3');
+  await expect(queue.getByRole('button', { name: 'Approve exact request' })).toBeEnabled();
+  await queue.getByRole('button', { name: 'Deny', exact: true }).click();
+  await expect(queue).toContainText('1 of 2');
+  requests.find((row) => row.id === 'three')!.state = 'withdrawn';
+  await emit(page, 'requests.changed');
+  await expect(queue.locator('[data-attention-id]')).toHaveCount(1);
+  await expect(queue.getByRole('button', { name: 'Approve exact request' })).toBeEnabled();
+  await queue.getByRole('button', { name: 'Approve exact request' }).click();
+  await expect(queue).toHaveCount(0);
+  await expect(page.locator('[data-request-id="two"]')).toHaveCount(0);
+  await expect(page.locator('[data-request-id="three"]')).toHaveCount(0);
+  await expect(page.getByRole('log').locator('[data-request-id="one"]')).toContainText('Approved');
+  await expect(page.getByRole('log').locator('[data-request-id="four"]')).toContainText('Approved');
+  expect(decisions.map((row) => row.id)).toEqual(['one', 'two', 'four']);
+  await page.screenshot({ animations: 'disabled', path: info.outputPath('batch-decisions.png') });
 });

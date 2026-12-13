@@ -20,8 +20,9 @@ export function useConversationRequests({
   onOpen: (profile: string, requestId: string) => void;
 }): TranscriptCard[] {
   if (!client || !workspace || !profile) return [];
+  // A denied or withdrawn request changed nothing, so it leaves the chat entirely.
   const requests = management.requests
-    .slice()
+    .filter((request) => request.state !== 'denied' && request.state !== 'withdrawn')
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
   const available = new Set<string | null>(
     workspace.bots
