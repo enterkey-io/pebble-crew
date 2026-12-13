@@ -18,8 +18,8 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run typecheck:worker && npm run lint && npm run check:ui && npm run format:check && npm test && npm run build",
     "lint": "eslint .",
-    "format": "prettier --write packages apps scripts *.config.* README.md docs test .github .prettierrc.json tsconfig.json package.json",
-    "format:check": "prettier --check packages apps scripts *.config.* README.md docs test .github .prettierrc.json tsconfig.json package.json",
+    "format": "prettier --write design packages apps scripts *.config.* README.md docs test .github .prettierrc.json tsconfig.json package.json",
+    "format:check": "prettier --check design packages apps scripts *.config.* README.md docs test .github .prettierrc.json tsconfig.json package.json",
     "compatibility:audit": "node scripts/audit-hermes-source.mjs",
     "compatibility:gate": "npm run build --silent && node scripts/check-compatibility.mjs",
     "dev": "vite --config vite.web.config.ts",
@@ -33,13 +33,15 @@
     "package": "npm run build && python3 scripts/package.py",
     "test:avatars": "playwright test --config playwright.avatar.config.ts",
     "test:mobile": "playwright test --config playwright.mobile.config.ts",
+    "test:design-kit": "playwright test --config playwright.design-kit.config.ts",
     "build:owner": "node scripts/build-owner.mjs",
     "serve:owner": "node apps/owner-node/dist/main.mjs serve",
     "typecheck:worker": "tsc --noEmit -p apps/owner-worker/tsconfig.json",
     "test:owner-worker": "node scripts/test-owner-worker.mjs",
     "test:owner-browser": "node scripts/test-owner-browser.mjs",
     "test:installed-plugin": "node scripts/test-installed-plugin.mjs",
-    "check:ui": "node scripts/check-ui-decisions.mjs && node scripts/check-ui-contract.mjs && node scripts/check-system-contract.mjs && node scripts/check-connection-contract.mjs"
+    "tokens": "node scripts/build-design-tokens.mjs",
+    "check:ui": "node scripts/build-design-tokens.mjs --check && node scripts/check-ui-decisions.mjs && node scripts/check-ui-contract.mjs && node scripts/check-system-contract.mjs && node scripts/check-connection-contract.mjs"
   },
   "dependencies": {
     "@novnc/novnc": "1.7.0",

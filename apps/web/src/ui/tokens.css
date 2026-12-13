@@ -1,0 +1,126 @@
+/* Generated from design/tokens.json by scripts/build-design-tokens.mjs. Do not edit. */
+
+:root {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #f2f1f5;
+  --card: #0e0d12;
+  --card-foreground: #f2f1f5;
+  --popover: #17161b;
+  --popover-foreground: #f2f1f5;
+  --primary: #f2f1f5;
+  --primary-foreground: #0b0b0d;
+  --secondary: #1d1c23;
+  --secondary-foreground: #a9a7b2;
+  --muted: #141318;
+  --muted-foreground: #85838e;
+  --accent: #222127;
+  --accent-foreground: #f3f3f4;
+  --border: #24222b;
+  --input: #3d3c45;
+  --ring: #b7b7bc;
+  --rail: #050407;
+  --surface-selected: #1f1e24;
+  --surface-hover: #15141a;
+  --surface-raised: #1d1c22;
+  --composer: #121116;
+  --composer-border: #26252c;
+  --bubble-owner: #2a2833;
+  --bubble-owner-foreground: #f6f5f9;
+  --bubble-pebble: #141318;
+  --glass: rgba(24, 23, 30, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --unread: #3b82f6;
+  --attention: #d7ab4c;
+  --success: #95baa5;
+  --destructive: #f39d9d;
+  --destructive-solid: #b73333;
+  --scrollbar-thumb: #3b3a43;
+  --scrollbar-thumb-hover: #575561;
+  --chart-1: #a89cbe;
+  --chart-2: #94a68c;
+  --chart-3: #c2a184;
+  --chart-4: #7c9eaf;
+  --chart-5: #b89199;
+  --swoosh-ink: #0d0620;
+  --swoosh-core: #22115a;
+  --swoosh-glow: #3a2788;
+  --swoosh-rail-strength: 0.7;
+  --swoosh-backdrop-strength: 0.38;
+  --swoosh-blur: 26px;
+  --swoosh-drift: 120s;
+  --radius: 0.625rem;
+  --shadow-glass: 0 6px 24px rgba(0, 0, 0, 0.5);
+  --text-caption: 12px;
+  --text-meta: 13px;
+  --text-ui: 14px;
+  --text-chat: 14px;
+  --text-field: 13px;
+  --text-composer: 14px;
+  --motion-hover: 120ms;
+  --motion-overlay: 160ms;
+  --motion-panel: 240ms;
+  --motion-slow: 360ms;
+  --motion-stagger: 25ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --background: #fbfbfc;
+  --foreground: #111113;
+  --card: #ffffff;
+  --card-foreground: #111113;
+  --popover: #ffffff;
+  --popover-foreground: #111113;
+  --primary: #0b0b0d;
+  --primary-foreground: #ffffff;
+  --secondary: #efeef2;
+  --secondary-foreground: #4a4950;
+  --muted: #f0eff2;
+  --muted-foreground: #6b6a72;
+  --accent: #ebeaef;
+  --accent-foreground: #111113;
+  --border: #e2e1e6;
+  --input: #c3c2c9;
+  --ring: #75747c;
+  --rail: #f4f4f6;
+  --surface-selected: #e6e5ea;
+  --surface-hover: #ecebef;
+  --surface-raised: #ffffff;
+  --composer: #ffffff;
+  --composer-border: #e6e5ea;
+  --bubble-owner: #0b0b0d;
+  --bubble-owner-foreground: #ffffff;
+  --bubble-pebble: #f0eff2;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(0, 0, 0, 0.07);
+  --attention: #9b6b11;
+  --success: #326c4a;
+  --destructive: #b73b34;
+  --scrollbar-thumb: #c4c3ca;
+  --scrollbar-thumb-hover: #a7a6ae;
+  --swoosh-ink: #efe9ff;
+  --swoosh-core: #cdbcf7;
+  --swoosh-glow: #a68bea;
+  --swoosh-rail-strength: 0.6;
+  --swoosh-backdrop-strength: 0.3;
+  --shadow-glass: 0 6px 20px rgba(20, 10, 50, 0.08);
+}
+
+@media (max-width: 767px), (any-pointer: coarse) {
+  :root {
+    --text-field: max(16px, 1rem);
+    --text-composer: max(16px, 1rem);
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --text-caption: 13px;
+    --text-meta: 14px;
+    --text-ui: 15px;
+    --text-chat: 16px;
+    --text-composer: max(17px, 1rem);
+  }
+}

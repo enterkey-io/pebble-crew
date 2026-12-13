@@ -1,0 +1,315 @@
+<!doctype html>
+<!-- Generated from design/tokens.json by scripts/build-design-tokens.mjs. Do not edit. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pebble Crew design system</title>
+<meta name="claude:search" content="Reference page for the Pebble Crew design system. It shows every color token in dark and light, the purple swoosh, type, shape, glass, motion springs you can play, chat components and the approved phone and desktop screens. A black, minimal style guide.">
+<style>
+.dark {
+  --background: #000000;
+  --foreground: #f2f1f5;
+  --card: #0e0d12;
+  --card-foreground: #f2f1f5;
+  --popover: #17161b;
+  --popover-foreground: #f2f1f5;
+  --primary: #f2f1f5;
+  --primary-foreground: #0b0b0d;
+  --secondary: #1d1c23;
+  --secondary-foreground: #a9a7b2;
+  --muted: #141318;
+  --muted-foreground: #85838e;
+  --accent: #222127;
+  --accent-foreground: #f3f3f4;
+  --border: #24222b;
+  --input: #3d3c45;
+  --ring: #b7b7bc;
+  --rail: #050407;
+  --surface-selected: #1f1e24;
+  --surface-hover: #15141a;
+  --surface-raised: #1d1c22;
+  --composer: #121116;
+  --composer-border: #26252c;
+  --bubble-owner: #2a2833;
+  --bubble-owner-foreground: #f6f5f9;
+  --bubble-pebble: #141318;
+  --glass: rgba(24, 23, 30, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --unread: #3b82f6;
+  --attention: #d7ab4c;
+  --success: #95baa5;
+  --destructive: #f39d9d;
+  --destructive-solid: #b73333;
+  --scrollbar-thumb: #3b3a43;
+  --scrollbar-thumb-hover: #575561;
+  --chart-1: #a89cbe;
+  --chart-2: #94a68c;
+  --chart-3: #c2a184;
+  --chart-4: #7c9eaf;
+  --chart-5: #b89199;
+  --swoosh-ink: #0d0620;
+  --swoosh-core: #22115a;
+  --swoosh-glow: #3a2788;
+  --swoosh-rail-strength: 0.7;
+  --swoosh-backdrop-strength: 0.38;
+  --swoosh-blur: 26px;
+  --swoosh-drift: 120s;
+  --radius: 0.625rem;
+  --shadow-glass: 0 6px 24px rgba(0, 0, 0, 0.5);
+  --text-caption: 12px;
+  --text-meta: 13px;
+  --text-ui: 14px;
+  --text-chat: 14px;
+  --text-field: 13px;
+  --text-composer: 14px;
+  --motion-hover: 120ms;
+  --motion-overlay: 160ms;
+  --motion-panel: 240ms;
+  --motion-slow: 360ms;
+  --motion-stagger: 25ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.light {
+  --background: #fbfbfc;
+  --foreground: #111113;
+  --card: #ffffff;
+  --card-foreground: #111113;
+  --popover: #ffffff;
+  --popover-foreground: #111113;
+  --primary: #0b0b0d;
+  --primary-foreground: #ffffff;
+  --secondary: #efeef2;
+  --secondary-foreground: #4a4950;
+  --muted: #f0eff2;
+  --muted-foreground: #6b6a72;
+  --accent: #ebeaef;
+  --accent-foreground: #111113;
+  --border: #e2e1e6;
+  --input: #c3c2c9;
+  --ring: #75747c;
+  --rail: #f4f4f6;
+  --surface-selected: #e6e5ea;
+  --surface-hover: #ecebef;
+  --surface-raised: #ffffff;
+  --composer: #ffffff;
+  --composer-border: #e6e5ea;
+  --bubble-owner: #0b0b0d;
+  --bubble-owner-foreground: #ffffff;
+  --bubble-pebble: #f0eff2;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(0, 0, 0, 0.07);
+  --unread: #3b82f6;
+  --attention: #9b6b11;
+  --success: #326c4a;
+  --destructive: #b73b34;
+  --destructive-solid: #b73333;
+  --scrollbar-thumb: #c4c3ca;
+  --scrollbar-thumb-hover: #a7a6ae;
+  --chart-1: #a89cbe;
+  --chart-2: #94a68c;
+  --chart-3: #c2a184;
+  --chart-4: #7c9eaf;
+  --chart-5: #b89199;
+  --swoosh-ink: #efe9ff;
+  --swoosh-core: #cdbcf7;
+  --swoosh-glow: #a68bea;
+  --swoosh-rail-strength: 0.6;
+  --swoosh-backdrop-strength: 0.3;
+  --swoosh-blur: 26px;
+  --swoosh-drift: 120s;
+  --radius: 0.625rem;
+  --shadow-glass: 0 6px 20px rgba(20, 10, 50, 0.08);
+  --text-caption: 12px;
+  --text-meta: 13px;
+  --text-ui: 14px;
+  --text-chat: 14px;
+  --text-field: 13px;
+  --text-composer: 14px;
+  --motion-hover: 120ms;
+  --motion-overlay: 160ms;
+  --motion-panel: 240ms;
+  --motion-slow: 360ms;
+  --motion-stagger: 25ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #000; color: #f2f1f5; font: 15px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+header { padding: 48px 40px 16px; max-width: 1200px; margin: auto; }
+header h1 { margin: 0; font-size: 34px; letter-spacing: -0.02em; }
+header p { color: #a9a7b2; margin: 6px 0 0; }
+nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 40px; background: rgba(0,0,0,.72); backdrop-filter: blur(20px); border-bottom: 1px solid #1c1b22; }
+nav a { color: #f2f1f5; text-decoration: none; padding: 5px 12px; border-radius: 999px; background: #18171d; font-size: 13px; }
+main { max-width: 1200px; margin: auto; padding: 0 40px 80px; }
+section { padding-top: 48px; }
+h2 { font-size: 24px; margin: 0 0 4px; }
+h3 { font-size: 15px; color: #a9a7b2; margin: 28px 0 10px; font-weight: 600; }
+.intro { color: #a9a7b2; margin: 0 0 16px; max-width: 760px; }
+a { color: #b9a8f5; }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 860px) { .pair { grid-template-columns: 1fr; } }
+.theme { background: var(--background); color: var(--foreground); border-radius: 18px; padding: 16px; border: 1px solid #1c1b22; overflow: hidden; }
+.label { margin: 0 0 12px; font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .06em; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.swatch { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; align-items: center; }
+.swatch span { grid-row: span 2; width: 34px; height: 34px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border); }
+.swatch code { font-size: 11.5px; }
+.swatch small { color: var(--muted-foreground); font-size: 11px; }
+.stage { position: relative; height: 320px; border-radius: 14px; overflow: hidden; display: grid; grid-template-columns: 38% 1fr; isolation: isolate; }
+.stage.small { height: 180px; display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
+.stage-rail { position: relative; isolation: isolate; overflow: hidden; background: var(--rail); border-right: 1px solid var(--border); }
+.stage-chat { position: relative; isolation: isolate; overflow: hidden; }
+.swoosh { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; filter: blur(var(--swoosh-blur)); fill: none; stroke-linecap: round; transform-origin: 0 100%; animation: drift var(--swoosh-drift) ease-in-out infinite alternate; }
+.swoosh.rail { opacity: var(--swoosh-rail-strength); }
+.swoosh.backdrop { opacity: var(--swoosh-backdrop-strength); mask-image: linear-gradient(to right, #000, transparent 90%); }
+@keyframes drift { to { transform: translate3d(2%, -3%, 0) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .swoosh { animation: none; } }
+table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #1c1b22; vertical-align: middle; }
+th { color: #85838e; font-weight: 500; font-size: 12px; }
+.spring-demo { width: 220px; height: 34px; border-radius: 999px; background: #18171d; border: 0; position: relative; cursor: pointer; }
+.spring-demo span { position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #f2f1f5; }
+.fade-demo { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #18171d; transition-property: background-color, color; }
+.fade-demo:hover { background: #f2f1f5; color: #0b0b0d; }
+.principles li { margin: 6px 0; }
+.glass { background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--shadow-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font-size: var(--text-ui); }
+.dot { width: 22px; height: 22px; border-radius: 50%; background: var(--foreground); }
+.radii { display: flex; gap: 10px; }
+.radii span { width: 52px; height: 52px; display: grid; place-items: center; background: var(--secondary); color: var(--muted-foreground); font-size: 11px; }
+.demo { display: flex; flex-direction: column; gap: 10px; padding: 8px 4px 16px; font-size: var(--text-chat); }
+.demo + .demo { border-top: 1px solid var(--border); padding-top: 16px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.row.end { justify-content: flex-end; }
+.bubble { padding: 8px 12px; border-radius: 18px; max-width: 75%; }
+.bubble.owner { background: var(--bubble-owner); color: var(--bubble-owner-foreground); }
+.bubble.pebble { background: var(--bubble-pebble); }
+.hover-actions { display: flex; gap: 10px; color: var(--muted-foreground); font-size: 13px; }
+.time { text-align: center; color: var(--muted-foreground); font-size: var(--text-caption); }
+.new { display: flex; align-items: center; gap: 10px; color: var(--unread); font-size: 11px; font-weight: 600; }
+.new::before, .new::after { content: ''; flex: 1; height: 1px; background: var(--unread); opacity: .5; }
+.approval { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; display: grid; gap: 6px; }
+.approval .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.round { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary); }
+.round.yes { background: var(--primary); color: var(--primary-foreground); }
+.composer { background: var(--composer); border: 1px solid var(--composer-border); border-radius: 22px; padding: 8px 10px; }
+.quote { font-size: var(--text-meta); color: var(--muted-foreground); padding: 2px 4px 6px; display: flex; gap: 8px; }
+.field { display: flex; align-items: center; gap: 10px; }
+.plus, .send { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary); }
+.send { background: var(--primary); color: var(--primary-foreground); margin-left: auto; }
+.placeholder { color: var(--muted-foreground); }
+.chips { display: flex; gap: 6px; }
+.chip { padding: 5px 12px; border-radius: 999px; background: var(--secondary); font-size: var(--text-meta); }
+.chip.on { background: var(--primary); color: var(--primary-foreground); }
+.group { background: var(--card); border-radius: 14px; overflow: hidden; }
+.item { display: flex; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: var(--text-ui); }
+.item:last-child { border-bottom: 0; }
+.item span { color: var(--muted-foreground); }
+.search { border-radius: 999px; padding: 10px 16px; color: var(--muted-foreground); }
+.shots { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.shots figure { margin: 0; flex: 0 0 auto; }
+.shots.phone img { width: 190px; }
+.shots.desktop img { width: 460px; }
+.shots img { display: block; border-radius: 14px; border: 1px solid var(--border); }
+figcaption { font-size: 12px; color: var(--muted-foreground); margin-top: 6px; text-transform: capitalize; }
+.icon { width: 180px; height: 180px; border-radius: 40px; overflow: hidden; }
+.icon svg { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<header><h1>Pebble Crew design system</h1><p>Generated from <code>design/tokens.json</code>. Rules: <a href="https://github.com/enterkey-io/pebble-crew/blob/main/DESIGN.md">DESIGN.md</a>.</p></header>
+<nav><a href="#principles">Principles</a><a href="#color">Color</a><a href="#swoosh">Swoosh</a><a href="#type">Type</a><a href="#shape">Shape</a><a href="#motion">Motion</a><a href="#components">Components</a><a href="#screens">Screens</a><a href="#icon">Icon</a></nav>
+<main>
+<section id="principles"><h2>Principles</h2><p class="intro">Rules live in <a href="https://github.com/enterkey-io/pebble-crew/blob/main/DESIGN.md">DESIGN.md</a>. This page shows them.</p><ol class="principles"><li><b>Black and quiet.</b> Near-black or cool white surfaces; content leads.</li><li><b>One hue.</b> The purple swoosh is the only color in the chrome. Selection, focus and status never use it.</li><li><b>Float, don't frame.</b> Controls are glass pills over content, not toolbars with borders.</li><li><b>Motion is the feedback.</b> Everything follows the finger, can be interrupted, and settles on a spring.</li><li><b>Pebble Crew features only.</b> The reference screens set the look, never the feature list.</li></ol></section>
+<section id="color"><h2>Color</h2><p class="intro">Every color token in both themes. Change values only in <code>design/tokens.json</code>.</p><h3>Surfaces</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="swatches"><div class="swatch"><span style="background:var(--background)"></span><code>background</code><small>#000000</small></div><div class="swatch"><span style="background:var(--rail)"></span><code>rail</code><small>#050407</small></div><div class="swatch"><span style="background:var(--card)"></span><code>card</code><small>#0e0d12</small></div><div class="swatch"><span style="background:var(--popover)"></span><code>popover</code><small>#17161b</small></div><div class="swatch"><span style="background:var(--secondary)"></span><code>secondary</code><small>#1d1c23</small></div><div class="swatch"><span style="background:var(--muted)"></span><code>muted</code><small>#141318</small></div><div class="swatch"><span style="background:var(--accent)"></span><code>accent</code><small>#222127</small></div><div class="swatch"><span style="background:var(--composer)"></span><code>composer</code><small>#121116</small></div><div class="swatch"><span style="background:var(--surface-hover)"></span><code>surface-hover</code><small>#15141a</small></div><div class="swatch"><span style="background:var(--surface-selected)"></span><code>surface-selected</code><small>#1f1e24</small></div><div class="swatch"><span style="background:var(--surface-raised)"></span><code>surface-raised</code><small>#1d1c22</small></div></div></div><div class="theme light"><p class="label">Light</p><div class="swatches"><div class="swatch"><span style="background:var(--background)"></span><code>background</code><small>#fbfbfc</small></div><div class="swatch"><span style="background:var(--rail)"></span><code>rail</code><small>#f4f4f6</small></div><div class="swatch"><span style="background:var(--card)"></span><code>card</code><small>#ffffff</small></div><div class="swatch"><span style="background:var(--popover)"></span><code>popover</code><small>#ffffff</small></div><div class="swatch"><span style="background:var(--secondary)"></span><code>secondary</code><small>#efeef2</small></div><div class="swatch"><span style="background:var(--muted)"></span><code>muted</code><small>#f0eff2</small></div><div class="swatch"><span style="background:var(--accent)"></span><code>accent</code><small>#ebeaef</small></div><div class="swatch"><span style="background:var(--composer)"></span><code>composer</code><small>#ffffff</small></div><div class="swatch"><span style="background:var(--surface-hover)"></span><code>surface-hover</code><small>#ecebef</small></div><div class="swatch"><span style="background:var(--surface-selected)"></span><code>surface-selected</code><small>#e6e5ea</small></div><div class="swatch"><span style="background:var(--surface-raised)"></span><code>surface-raised</code><small>#ffffff</small></div></div></div></div><h3>Text and lines</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="swatches"><div class="swatch"><span style="background:var(--foreground)"></span><code>foreground</code><small>#f2f1f5</small></div><div class="swatch"><span style="background:var(--muted-foreground)"></span><code>muted-foreground</code><small>#85838e</small></div><div class="swatch"><span style="background:var(--secondary-foreground)"></span><code>secondary-foreground</code><small>#a9a7b2</small></div><div class="swatch"><span style="background:var(--card-foreground)"></span><code>card-foreground</code><small>#f2f1f5</small></div><div class="swatch"><span style="background:var(--popover-foreground)"></span><code>popover-foreground</code><small>#f2f1f5</small></div><div class="swatch"><span style="background:var(--accent-foreground)"></span><code>accent-foreground</code><small>#f3f3f4</small></div><div class="swatch"><span style="background:var(--primary)"></span><code>primary</code><small>#f2f1f5</small></div><div class="swatch"><span style="background:var(--primary-foreground)"></span><code>primary-foreground</code><small>#0b0b0d</small></div><div class="swatch"><span style="background:var(--border)"></span><code>border</code><small>#24222b</small></div><div class="swatch"><span style="background:var(--input)"></span><code>input</code><small>#3d3c45</small></div><div class="swatch"><span style="background:var(--ring)"></span><code>ring</code><small>#b7b7bc</small></div><div class="swatch"><span style="background:var(--composer-border)"></span><code>composer-border</code><small>#26252c</small></div></div></div><div class="theme light"><p class="label">Light</p><div class="swatches"><div class="swatch"><span style="background:var(--foreground)"></span><code>foreground</code><small>#111113</small></div><div class="swatch"><span style="background:var(--muted-foreground)"></span><code>muted-foreground</code><small>#6b6a72</small></div><div class="swatch"><span style="background:var(--secondary-foreground)"></span><code>secondary-foreground</code><small>#4a4950</small></div><div class="swatch"><span style="background:var(--card-foreground)"></span><code>card-foreground</code><small>#111113</small></div><div class="swatch"><span style="background:var(--popover-foreground)"></span><code>popover-foreground</code><small>#111113</small></div><div class="swatch"><span style="background:var(--accent-foreground)"></span><code>accent-foreground</code><small>#111113</small></div><div class="swatch"><span style="background:var(--primary)"></span><code>primary</code><small>#0b0b0d</small></div><div class="swatch"><span style="background:var(--primary-foreground)"></span><code>primary-foreground</code><small>#ffffff</small></div><div class="swatch"><span style="background:var(--border)"></span><code>border</code><small>#e2e1e6</small></div><div class="swatch"><span style="background:var(--input)"></span><code>input</code><small>#c3c2c9</small></div><div class="swatch"><span style="background:var(--ring)"></span><code>ring</code><small>#75747c</small></div><div class="swatch"><span style="background:var(--composer-border)"></span><code>composer-border</code><small>#e6e5ea</small></div></div></div></div><h3>Chat</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="swatches"><div class="swatch"><span style="background:var(--bubble-owner)"></span><code>bubble-owner</code><small>#2a2833</small></div><div class="swatch"><span style="background:var(--bubble-owner-foreground)"></span><code>bubble-owner-foreground</code><small>#f6f5f9</small></div><div class="swatch"><span style="background:var(--bubble-pebble)"></span><code>bubble-pebble</code><small>#141318</small></div></div></div><div class="theme light"><p class="label">Light</p><div class="swatches"><div class="swatch"><span style="background:var(--bubble-owner)"></span><code>bubble-owner</code><small>#0b0b0d</small></div><div class="swatch"><span style="background:var(--bubble-owner-foreground)"></span><code>bubble-owner-foreground</code><small>#ffffff</small></div><div class="swatch"><span style="background:var(--bubble-pebble)"></span><code>bubble-pebble</code><small>#f0eff2</small></div></div></div></div><h3>Glass</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="swatches"><div class="swatch"><span style="background:var(--glass)"></span><code>glass</code><small>rgba(24, 23, 30, 0.62)</small></div><div class="swatch"><span style="background:var(--glass-border)"></span><code>glass-border</code><small>rgba(255, 255, 255, 0.08)</small></div></div></div><div class="theme light"><p class="label">Light</p><div class="swatches"><div class="swatch"><span style="background:var(--glass)"></span><code>glass</code><small>rgba(255, 255, 255, 0.72)</small></div><div class="swatch"><span style="background:var(--glass-border)"></span><code>glass-border</code><small>rgba(0, 0, 0, 0.07)</small></div></div></div></div><h3>Status</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="swatches"><div class="swatch"><span style="background:var(--unread)"></span><code>unread</code><small>#3b82f6</small></div><div class="swatch"><span style="background:var(--attention)"></span><code>attention</code><small>#d7ab4c</small></div><div class="swatch"><span style="background:var(--success)"></span><code>success</code><small>#95baa5</small></div><div class="swatch"><span style="background:var(--destructive)"></span><code>destructive</code><small>#f39d9d</small></div><div class="swatch"><span style="background:var(--destructive-solid)"></span><code>destructive-solid</code><small>#b73333</small></div></div></div><div class="theme light"><p class="label">Light</p><div class="swatches"><div class="swatch"><span style="background:var(--unread)"></span><code>unread</code><small>#3b82f6</small></div><div class="swatch"><span style="background:var(--attention)"></span><code>attention</code><small>#9b6b11</small></div><div class="swatch"><span style="background:var(--success)"></span><code>success</code><small>#326c4a</small></div><div class="swatch"><span style="background:var(--destructive)"></span><code>destructive</code><small>#b73b34</small></div><div class="swatch"><span style="background:var(--destructive-solid)"></span><code>destructive-solid</code><small>#b73333</small></div></div></div></div><h3>Charts and scrollbars</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="swatches"><div class="swatch"><span style="background:var(--chart-1)"></span><code>chart-1</code><small>#a89cbe</small></div><div class="swatch"><span style="background:var(--chart-2)"></span><code>chart-2</code><small>#94a68c</small></div><div class="swatch"><span style="background:var(--chart-3)"></span><code>chart-3</code><small>#c2a184</small></div><div class="swatch"><span style="background:var(--chart-4)"></span><code>chart-4</code><small>#7c9eaf</small></div><div class="swatch"><span style="background:var(--chart-5)"></span><code>chart-5</code><small>#b89199</small></div><div class="swatch"><span style="background:var(--scrollbar-thumb)"></span><code>scrollbar-thumb</code><small>#3b3a43</small></div><div class="swatch"><span style="background:var(--scrollbar-thumb-hover)"></span><code>scrollbar-thumb-hover</code><small>#575561</small></div></div></div><div class="theme light"><p class="label">Light</p><div class="swatches"><div class="swatch"><span style="background:var(--chart-1)"></span><code>chart-1</code><small>#a89cbe</small></div><div class="swatch"><span style="background:var(--chart-2)"></span><code>chart-2</code><small>#94a68c</small></div><div class="swatch"><span style="background:var(--chart-3)"></span><code>chart-3</code><small>#c2a184</small></div><div class="swatch"><span style="background:var(--chart-4)"></span><code>chart-4</code><small>#7c9eaf</small></div><div class="swatch"><span style="background:var(--chart-5)"></span><code>chart-5</code><small>#b89199</small></div><div class="swatch"><span style="background:var(--scrollbar-thumb)"></span><code>scrollbar-thumb</code><small>#c4c3ca</small></div><div class="swatch"><span style="background:var(--scrollbar-thumb-hover)"></span><code>scrollbar-thumb-hover</code><small>#a7a6ae</small></div></div></div></div></section>
+<section id="swoosh"><h2>Swoosh</h2><p class="intro">One ribbon through the sidebar, continued faintly behind chats. It drifts over <code>swoosh-drift</code> and stands still with Reduce Motion.</p><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="stage"><div class="stage-rail"><svg class="swoosh rail" viewBox="0 0 400 900" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><defs><linearGradient id="r-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs><path d="M -40 780 C 80 660, 170 540, 250 430 S 370 250, 470 220" stroke="url(#r-dark)" stroke-width="104"/><path d="M -40 880 C 120 780, 260 650, 470 560" stroke="url(#r-dark)" stroke-width="40" opacity="0.5"/></svg></div><div class="stage-chat"><svg class="swoosh backdrop" viewBox="0 0 1200 900" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><defs><linearGradient id="b-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs><path d="M -80 220 C 180 240, 380 420, 640 520 S 1000 580, 1280 470" stroke="url(#b-dark)" stroke-width="170"/></svg></div></div></div><div class="theme light"><p class="label">Light</p><div class="stage"><div class="stage-rail"><svg class="swoosh rail" viewBox="0 0 400 900" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><defs><linearGradient id="r-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs><path d="M -40 780 C 80 660, 170 540, 250 430 S 370 250, 470 220" stroke="url(#r-light)" stroke-width="104"/><path d="M -40 880 C 120 780, 260 650, 470 560" stroke="url(#r-light)" stroke-width="40" opacity="0.5"/></svg></div><div class="stage-chat"><svg class="swoosh backdrop" viewBox="0 0 1200 900" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><defs><linearGradient id="b-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs><path d="M -80 220 C 180 240, 380 420, 640 520 S 1000 580, 1280 470" stroke="url(#b-light)" stroke-width="170"/></svg></div></div></div></div></section>
+<section id="type"><h2>Type</h2><p class="intro">System UI font (SF Pro on Apple). Phone sizes apply under 768 px; inputs never go below 16 px on touch.</p><table><thead><tr><th>Token</th><th>Desktop</th><th>Phone</th><th>Sample</th></tr></thead><tbody><tr><td><code>text-caption</code></td><td>12px</td><td>13px</td><td><span style="font-size:var(--text-caption)">Pebble Crew keeps it calm.</span></td></tr><tr><td><code>text-meta</code></td><td>13px</td><td>14px</td><td><span style="font-size:var(--text-meta)">Pebble Crew keeps it calm.</span></td></tr><tr><td><code>text-ui</code></td><td>14px</td><td>15px</td><td><span style="font-size:var(--text-ui)">Pebble Crew keeps it calm.</span></td></tr><tr><td><code>text-chat</code></td><td>14px</td><td>16px</td><td><span style="font-size:var(--text-chat)">Pebble Crew keeps it calm.</span></td></tr><tr><td><code>text-field</code></td><td>13px</td><td>max(16px, 1rem)</td><td><span style="font-size:var(--text-field)">Pebble Crew keeps it calm.</span></td></tr><tr><td><code>text-composer</code></td><td>14px</td><td>max(17px, 1rem)</td><td><span style="font-size:var(--text-composer)">Pebble Crew keeps it calm.</span></td></tr></tbody></table></section>
+<section id="shape"><h2>Shape and elevation</h2><p class="intro">Base radius <code>0.625rem</code>. Floating controls use glass: a translucent fill, a hairline and a soft shadow, over a 20 px backdrop blur.</p><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="stage small"><svg class="swoosh backdrop" viewBox="0 0 1200 900" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs><path d="M -80 220 C 180 240, 380 420, 640 520 S 1000 580, 1280 470" stroke="url(#g)" stroke-width="170"/></svg><div class="pill glass">Glass pill</div><div class="radii"><span style="border-radius:calc(var(--radius) - 4px)">sm</span><span style="border-radius:calc(var(--radius) - 2px)">md</span><span style="border-radius:var(--radius)">lg</span><span style="border-radius:calc(var(--radius) + 4px)">xl</span><span style="border-radius:999px">pill</span></div></div></div><div class="theme light"><p class="label">Light</p><div class="stage small"><svg class="swoosh backdrop" viewBox="0 0 1200 900" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs><path d="M -80 220 C 180 240, 380 420, 640 520 S 1000 580, 1280 470" stroke="url(#g)" stroke-width="170"/></svg><div class="pill glass">Glass pill</div><div class="radii"><span style="border-radius:calc(var(--radius) - 4px)">sm</span><span style="border-radius:calc(var(--radius) - 2px)">md</span><span style="border-radius:var(--radius)">lg</span><span style="border-radius:calc(var(--radius) + 4px)">xl</span><span style="border-radius:999px">pill</span></div></div></div></div></section>
+<section id="motion"><h2>Motion</h2><p class="intro">Springs move things; durations only fade and recolor. Animate transform and opacity only. Reduce Motion turns movement into short fades. Click a spring to play it.</p><h3>Springs</h3><table><thead><tr><th>Token</th><th>Value</th><th>Try it</th></tr></thead><tbody><tr><td><code>spring.snappy</code></td><td>stiffness 520, damping 40</td><td><button class="spring-demo" data-stiffness="520" data-damping="40" type="button"><span></span></button></td></tr><tr><td><code>spring.smooth</code></td><td>stiffness 380, damping 36</td><td><button class="spring-demo" data-stiffness="380" data-damping="36" type="button"><span></span></button></td></tr><tr><td><code>spring.gentle</code></td><td>stiffness 220, damping 30</td><td><button class="spring-demo" data-stiffness="220" data-damping="30" type="button"><span></span></button></td></tr></tbody></table><h3>Durations</h3><table><thead><tr><th>Token</th><th>Value</th><th>Use</th></tr></thead><tbody><tr><td><code>motion-hover</code></td><td>120ms</td><td><span class="fade-demo" style="transition-duration:120ms">Hover me</span></td></tr><tr><td><code>motion-overlay</code></td><td>160ms</td><td><span class="fade-demo" style="transition-duration:160ms">Hover me</span></td></tr><tr><td><code>motion-panel</code></td><td>240ms</td><td><span class="fade-demo" style="transition-duration:240ms">Hover me</span></td></tr><tr><td><code>motion-slow</code></td><td>360ms</td><td><span class="fade-demo" style="transition-duration:360ms">Hover me</span></td></tr><tr><td><code>motion-stagger</code></td><td>25ms</td><td>Delay between list rows on load (first 10 rows)</td></tr></tbody></table><p>Easing <code>ease-out</code>: <code>cubic-bezier(0.22, 1, 0.36, 1)</code></p><h3>Gestures</h3><table><thead><tr><th>Token</th><th>Value</th></tr></thead><tbody><tr><td><code>press-delay-ms</code></td><td>60</td></tr><tr><td><code>press-scale</code></td><td>0.97</td></tr><tr><td><code>long-press-ms</code></td><td>350</td></tr><tr><td><code>lift-scale</code></td><td>1.03</td></tr><tr><td><code>swipe-commit-fraction</code></td><td>0.5</td></tr></tbody></table></section>
+<section id="components"><h2>Components and patterns</h2><p class="intro">Bubbles, the quiet-gap time (only after 60 minutes or a new day), the NEW divider, desktop hover actions, approval cards, the composer with a reply quote, pills, chips and grouped lists.</p><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="demo">
+  <div class="time">Today 9:41</div>
+  <div class="row start"><div class="bubble pebble">I drafted the plan. Want the short version?</div>
+    <div class="hover-actions" aria-hidden="true"><span>☺</span><span>↩</span><span>•••</span></div></div>
+  <div class="row end"><div class="bubble owner">Yes, short please.</div></div>
+  <div class="new"><span>NEW</span></div>
+  <div class="row start"><div class="bubble pebble">Three steps: review, pick, share.</div></div>
+  <div class="approval"><strong>Run a command?</strong><code>npm run check</code><div class="actions"><span class="round no">✕</span><span class="round yes">✓</span></div></div>
+  <div class="composer"><div class="quote">“Three steps: review, pi…” <span>✕</span></div><div class="field"><span class="plus">+</span><span class="placeholder">Reply…</span><span class="send">↑</span></div></div>
+</div>
+<div class="demo">
+  <div class="pill glass"><span class="dot"></span>Arlo · Team lead</div>
+  <div class="chips"><span class="chip on">All</span><span class="chip">Media</span><span class="chip">Files</span></div>
+  <div class="group"><div class="item">Library<span>12</span></div><div class="item">Routines<span>3</span></div><div class="item">Computer<span>Asleep</span></div></div>
+  <div class="search glass">Search</div>
+</div></div><div class="theme light"><p class="label">Light</p><div class="demo">
+  <div class="time">Today 9:41</div>
+  <div class="row start"><div class="bubble pebble">I drafted the plan. Want the short version?</div>
+    <div class="hover-actions" aria-hidden="true"><span>☺</span><span>↩</span><span>•••</span></div></div>
+  <div class="row end"><div class="bubble owner">Yes, short please.</div></div>
+  <div class="new"><span>NEW</span></div>
+  <div class="row start"><div class="bubble pebble">Three steps: review, pick, share.</div></div>
+  <div class="approval"><strong>Run a command?</strong><code>npm run check</code><div class="actions"><span class="round no">✕</span><span class="round yes">✓</span></div></div>
+  <div class="composer"><div class="quote">“Three steps: review, pi…” <span>✕</span></div><div class="field"><span class="plus">+</span><span class="placeholder">Reply…</span><span class="send">↑</span></div></div>
+</div>
+<div class="demo">
+  <div class="pill glass"><span class="dot"></span>Arlo · Team lead</div>
+  <div class="chips"><span class="chip on">All</span><span class="chip">Media</span><span class="chip">Files</span></div>
+  <div class="group"><div class="item">Library<span>12</span></div><div class="item">Routines<span>3</span></div><div class="item">Computer<span>Asleep</span></div></div>
+  <div class="search glass">Search</div>
+</div></div></div></section>
+<section id="screens"><h2>Approved screens</h2><p class="intro">The approved mockups that set the look. Build Pebble Crew features into these patterns.</p><h3>Phone</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="shots phone"><figure><img loading="lazy" src="screens/dark-home.jpg" alt="Phone home, dark"><figcaption>home</figcaption></figure><figure><img loading="lazy" src="screens/dark-chat.jpg" alt="Phone chat, dark"><figcaption>chat</figcaption></figure><figure><img loading="lazy" src="screens/dark-long-press.jpg" alt="Phone long press, dark"><figcaption>long press</figcaption></figure><figure><img loading="lazy" src="screens/dark-approvals.jpg" alt="Phone approvals, dark"><figcaption>approvals</figcaption></figure><figure><img loading="lazy" src="screens/dark-search.jpg" alt="Phone search, dark"><figcaption>search</figcaption></figure><figure><img loading="lazy" src="screens/dark-settings.jpg" alt="Phone settings, dark"><figcaption>settings</figcaption></figure><figure><img loading="lazy" src="screens/dark-pebble-details.jpg" alt="Phone pebble details, dark"><figcaption>pebble details</figcaption></figure></div></div><div class="theme light"><p class="label">Light</p><div class="shots phone"><figure><img loading="lazy" src="screens/light-home.jpg" alt="Phone home, light"><figcaption>home</figcaption></figure><figure><img loading="lazy" src="screens/light-chat.jpg" alt="Phone chat, light"><figcaption>chat</figcaption></figure><figure><img loading="lazy" src="screens/light-long-press.jpg" alt="Phone long press, light"><figcaption>long press</figcaption></figure><figure><img loading="lazy" src="screens/light-approvals.jpg" alt="Phone approvals, light"><figcaption>approvals</figcaption></figure><figure><img loading="lazy" src="screens/light-search.jpg" alt="Phone search, light"><figcaption>search</figcaption></figure><figure><img loading="lazy" src="screens/light-settings.jpg" alt="Phone settings, light"><figcaption>settings</figcaption></figure><figure><img loading="lazy" src="screens/light-pebble-details.jpg" alt="Phone pebble details, light"><figcaption>pebble details</figcaption></figure></div></div></div><h3>Desktop</h3><div class="pair"><div class="theme dark"><p class="label">Dark</p><div class="shots desktop"><figure><img loading="lazy" src="screens/desktop-dark-sidebar-chat.jpg" alt="Desktop sidebar chat, dark"><figcaption>sidebar chat</figcaption></figure><figure><img loading="lazy" src="screens/desktop-dark-details-panel.jpg" alt="Desktop details panel, dark"><figcaption>details panel</figcaption></figure><figure><img loading="lazy" src="screens/desktop-dark-narrow.jpg" alt="Desktop narrow, dark"><figcaption>narrow</figcaption></figure></div></div><div class="theme light"><p class="label">Light</p><div class="shots desktop"><figure><img loading="lazy" src="screens/desktop-light-sidebar-chat.jpg" alt="Desktop sidebar chat, light"><figcaption>sidebar chat</figcaption></figure><figure><img loading="lazy" src="screens/desktop-light-details-panel.jpg" alt="Desktop details panel, light"><figcaption>details panel</figcaption></figure><figure><img loading="lazy" src="screens/desktop-light-narrow.jpg" alt="Desktop narrow, light"><figcaption>narrow</figcaption></figure></div></div></div></section>
+<section id="icon"><h2>App icon</h2><p class="intro">A white pebble on black with the app swoosh behind it, bleeding off the left and bottom edges.</p><div class="icon" role="img" aria-label="Pebble Crew app icon"><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  
+  <defs>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0620" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#22115a"/>
+      <stop offset=".6" stop-color="#3a2788"/>
+      <stop offset="1" stop-color="#0d0620" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-400" y="-200" width="1400" height="1500">
+      <feGaussianBlur stdDeviation="55"/>
+    </filter>
+    <radialGradient id="pebble" cx="35%" cy="25%" r="85%">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6e4ec"/>
+    </radialGradient>
+  </defs>
+  <path fill="#000" d="M0 0h1024v1024H0z"/>
+  <svg width="1024" height="1024" viewBox="0 330 400 400" preserveAspectRatio="xMidYMid slice">
+    <g opacity=".7" filter="url(#soft)" fill="none" stroke="url(#ribbon)" stroke-linecap="round">
+      <path stroke-width="104" d="M -40 780 C 80 660, 170 540, 250 430 S 370 250, 470 220"/>
+      <path stroke-width="40" opacity=".5" d="M -40 880 C 120 780, 260 650, 470 560"/>
+    </g>
+  </svg>
+  <g transform="translate(-400 -30) scale(15)">
+    <path fill="url(#pebble)" d="M22 22Q25 16 34 16L64 12Q71 12 77 21L91 46Q95 54 87 63L66 87Q61 92 51 88L18 76Q10 73 12 61L15 35Q16 26 22 22Z"/>
+    <g fill="#0b0b0d" transform="rotate(-28 70 34)">
+      <rect x="59" y="25" width="6.5" height="17" rx="3.25"/>
+      <rect x="74" y="24" width="5.2" height="12.5" rx="2.6"/>
+    </g>
+  </g>
+</svg>
+</div></section>
+</main>
+<script>
+// Plays each spring token with the same physics the app uses (mass 1).
+for (const button of document.querySelectorAll('.spring-demo')) {
+  button.addEventListener('click', () => {
+    const k = Number(button.dataset.stiffness), c = Number(button.dataset.damping);
+    const knob = button.firstElementChild, target = button.dataset.at === '1' ? 0 : button.clientWidth - 34;
+    button.dataset.at = button.dataset.at === '1' ? '0' : '1';
+    let x = Number(knob.dataset.x || 0), v = 0, last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.032, (now - last) / 1000); last = now;
+      v += (-k * (x - target) - c * v) * dt; x += v * dt;
+      knob.style.transform = 'translateX(' + x + 'px)'; knob.dataset.x = String(x);
+      if (Math.abs(v) > 1 || Math.abs(x - target) > 0.5) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+</script>
+</body>
+</html>

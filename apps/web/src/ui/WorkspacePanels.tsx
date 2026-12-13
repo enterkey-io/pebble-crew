@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { isInstalledWorkspace, useEdgeNavigation } from './edge-navigation';
 import { usePanelRef } from 'react-resizable-panels';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '../components/ui/resizable';
+import { Swoosh } from './Swoosh';
 
 const storageKey = 'pebble-crew.sidebar-width';
 function savedWidth() {
@@ -132,6 +133,7 @@ export function WorkspacePanels({
           aria-hidden={documentExpanded || (phone ? !navigationOpen : undefined)}
           inert={documentExpanded || (phone && !navigationOpen)}
         >
+          <Swoosh placement="rail" />
           {navigation}
         </aside>
       </ResizablePanel>
@@ -147,11 +149,12 @@ export function WorkspacePanels({
       <ResizablePanel
         id="conversation-panel"
         minSize={phone ? 0 : 360}
-        className={phone ? 'pc-mobile-conversation' : 'flex min-h-0 min-w-0'}
+        className={phone ? 'pc-mobile-conversation' : 'relative isolate flex min-h-0 min-w-0'}
         style={{ overflow: 'clip' }}
         aria-hidden={phone ? navigationOpen : undefined}
         inert={phone && navigationOpen}
       >
+        <Swoosh placement="backdrop" />
         {children}
       </ResizablePanel>
     </ResizablePanelGroup>

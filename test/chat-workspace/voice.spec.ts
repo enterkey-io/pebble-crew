@@ -154,7 +154,7 @@ test('private voice setup, Snow and selected-Pebble message colors', async ({
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(
     page.locator('[data-message-role="user"] [data-slot="bubble-content"]').last(),
-  ).toHaveCSS('background-color', 'rgb(32, 32, 35)');
+  ).toHaveCSS('background-color', 'rgb(42, 40, 51)');
   await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
   await expect(page.getByRole('form', { name: 'OpenAI API key' })).toBeVisible();
   const card = page.getByRole('form', { name: 'OpenAI API key' });

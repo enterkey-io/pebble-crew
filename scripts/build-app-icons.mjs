@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 const svg = await readFile('apps/web/public/icons/pebble.svg', 'utf8');
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.BOT_WEB_TEST_CHROMIUM ? { executablePath: process.env.BOT_WEB_TEST_CHROMIUM } : {},
+);
 try {
   for (const size of [180, 192, 512]) {
     const page = await browser.newPage({

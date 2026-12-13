@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs'
 import { generalCatalog, aiCatalog, catalogSnapshot, type GeneralComponentId } from './catalog';
 import { generalSpecimens } from './specimens/general';
 import { AISpecimenPreview, PrivateRequestSpecimen } from './specimens/ai';
+import { FoundationsSpecimen } from './specimens/foundations';
 import type { SpecimenMode } from './specimen-types';
 
 function Catalog<T extends { readonly id: string; readonly name: string }>({
@@ -143,10 +144,16 @@ export default function SystemWorkbench() {
       </header>
       <Tabs defaultValue="general" className="min-h-0 flex-1 gap-0">
         <TabsList variant="line" className="mx-5 mb-3 w-auto! sm:mx-8">
+          <TabsTrigger value="foundations">Foundations</TabsTrigger>
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="ai">AI elements</TabsTrigger>
           <TabsTrigger value="private">Private requests</TabsTrigger>
         </TabsList>
+        <TabsContent value="foundations" className="min-h-0 flex-1 overflow-auto p-5 sm:p-8">
+          <div className="mx-auto max-w-3xl">
+            <FoundationsSpecimen />
+          </div>
+        </TabsContent>
         <TabsContent value="general" className="flex min-h-0 min-w-0 flex-1">
           <Catalog entries={generalCatalog}>
             {(entry) => <GeneralPreview key={entry.id} id={entry.id} />}

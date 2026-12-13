@@ -67,7 +67,7 @@ test('shared design system: account settings, connections, requests, editor and 
   await page.getByLabel('Instructions', { exact: true }).fill('Coordinate the team.');
   const saveRole = page.getByRole('button', { name: 'Save role', exact: true });
   const primary = await saveRole.evaluate((node) => getComputedStyle(node).backgroundColor);
-  expect(primary).toBe('rgb(236, 236, 235)');
+  expect(primary).toBe('rgb(242, 241, 245)');
   await saveRole.click();
   await expect(page.getByText('Role saved.', { exact: true })).toBeVisible();
   await accessible(page);
