@@ -47,21 +47,39 @@ export async function probeOwnerEntry(): Promise<OwnerEntry> {
   }
 }
 
+/** A prefetched ticket older than this is dropped for a fresh request. */
+const FIRST_TICKET_MAX_AGE_MS = 30_000;
+
 /**
  * The first bridge ticket for a signed-in owner, requested while the app chunk loads.
- * It is handed out once; every later ticket (renewal, reconnect) is a fresh request.
+ * It is handed out once, with its lifetime reduced by the time it waited; every later
+ * ticket (renewal, reconnect) is a fresh request.
  */
 export class FirstTicket {
   #pending: Promise<SessionTicket> | undefined;
+  #receivedAt: number | undefined;
 
-  constructor(request: () => Promise<SessionTicket>) {
-    this.#pending = request().finally(() => startupTimeline.mark('ticket'));
-    this.#pending.catch(() => undefined); // The consumer sees the failure, not the console.
+  constructor(
+    request: () => Promise<SessionTicket>,
+    private readonly now: () => number = () => performance.now(),
+  ) {
+    this.#pending = request().then((ticket) => {
+      this.#receivedAt = this.now();
+      return ticket;
+    });
+    this.#pending.finally(() => startupTimeline.mark('ticket')).catch(() => undefined);
   }
 
   take(): Promise<SessionTicket> | undefined {
     const pending = this.#pending;
     this.#pending = undefined;
-    return pending;
+    const waited = this.#receivedAt === undefined ? 0 : this.now() - this.#receivedAt;
+    if (!pending || waited > FIRST_TICKET_MAX_AGE_MS) return undefined;
+    return pending.then((ticket) => {
+      const elapsed = Math.ceil((this.now() - (this.#receivedAt ?? this.now())) / 1000);
+      return ticket.expiresIn === undefined
+        ? ticket
+        : { ...ticket, expiresIn: Math.max(1, ticket.expiresIn - elapsed) };
+    });
   }
 }
