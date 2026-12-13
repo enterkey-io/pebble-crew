@@ -14,7 +14,7 @@ function BubbleGroup({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 const bubbleVariants = cva(
-  'group/bubble relative flex w-fit max-w-[80%] max-md:data-[align=end]:max-w-[85%] min-w-0 flex-col gap-1 group-data-[align=end]/message:self-end data-[align=end]:self-end data-[variant=ghost]:max-w-full has-data-[slot=bubble-reactions]:*:data-[slot=bubble-content]:w-full has-[[data-slot=bubble-reactions][data-side=bottom]]:*:data-[slot=bubble-content]:pb-6 has-[[data-slot=bubble-reactions][data-side=top]]:*:data-[slot=bubble-content]:pt-6',
+  'group/bubble relative flex w-fit max-w-[80%] max-md:max-w-[85%] min-w-0 flex-col gap-1 group-data-[align=end]/message:self-end data-[align=end]:self-end data-[variant=ghost]:max-w-full has-data-[slot=bubble-reactions]:*:data-[slot=bubble-content]:w-full has-[[data-slot=bubble-reactions][data-side=bottom]]:*:data-[slot=bubble-content]:pb-6 has-[[data-slot=bubble-reactions][data-side=top]]:*:data-[slot=bubble-content]:pt-6',
   {
     variants: {
       variant: {
@@ -24,6 +24,8 @@ const bubbleVariants = cva(
           '*:data-[slot=bubble-content]:bg-secondary *:data-[slot=bubble-content]:text-secondary-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]',
         owner:
           '*:data-[slot=bubble-content]:bg-bubble-owner *:data-[slot=bubble-content]:text-bubble-owner-foreground',
+        pebble:
+          '*:data-[slot=bubble-content]:bg-bubble-pebble *:data-[slot=bubble-content]:text-foreground',
         muted:
           '*:data-[slot=bubble-content]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)]',
         tinted:
