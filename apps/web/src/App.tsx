@@ -60,6 +60,7 @@ import type { SharedFile } from './chat/FilesPanel';
 import { fileSize } from './chat/FilesPanel';
 import { Rail, PebbleAvatar, CrewAvatar } from './chat/Rail';
 import { searchRoster, type RosterEntry } from './chat/search-roster';
+import { withReplyQuote, type ReplyQuote } from './chat/reply-quote';
 import type { ChatBot as Bot } from './chat/Rail';
 import { useAgentExchanges } from './chat/AgentExchanges';
 import { messageMentions } from './chat/mentions';
@@ -667,6 +668,9 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     target.kind === 'bot'
       ? `bot:${target.bot.id ?? target.bot.profile}`
       : `room:${text(target.room.room_id)}`;
+  // Reply quotes belong to one conversation; switching chats leaves them behind.
+  const [reply, setReply] = useState<{ key: string; quote: ReplyQuote } | undefined>();
+  const replyQuote = selection && reply?.key === draftKey(selection) ? reply.quote : undefined;
   function rememberConversationView() {
     const target = selected.current;
     if (target?.kind !== 'bot' || !current.current) return;
@@ -2082,7 +2086,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     sendFlight.current = flight;
     setBusy(true);
     setError('');
-    const message = draft;
+    const quote = replyQuote;
+    const message = withReplyQuote(draft, quote);
     const fileIds = uploads.files.flatMap((f) => (f.id ? [f.id] : []));
     followLatest.current = true;
     setShowLatest(false);
@@ -2110,6 +2115,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       ),
     );
     setDraft('');
+    if (quote) setReply(undefined);
     if (target.kind === 'bot') {
       setRunning(true);
       setActivity(workProgress.current.begin());
@@ -2160,8 +2166,9 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           setActivity('');
         }
         if (edit === draftEdits.current) {
-          setDraft(message);
-          drafts.current.set(draftKey(target), message);
+          setDraft(draft);
+          drafts.current.set(draftKey(target), draft);
+          if (quote) setReply({ key: draftKey(target), quote });
         }
       }
       if (owns() && fileIds.length && !unsent) {
@@ -3105,6 +3112,11 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                         onTextLayout={followLiveText}
                         suppressedTools={agentExchanges.suppressedTools}
                         readCursor={readCursor(selection)}
+                        onReply={(quote) => {
+                          if (!selection) return;
+                          setReply({ key: draftKey(selection), quote });
+                          requestAnimationFrame(() => composer.current?.focus());
+                        }}
                         cards={[
                           ...agentExchanges.cards,
                           ...(selection?.kind === 'bot' && voiceCalls?.key === draftKey(selection)
@@ -3387,6 +3399,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                             onStop={() => void stop()}
                             onVoice={() => voicePanel.current?.open()}
                             keepBeforeAction={dictating}
+                            quote={replyQuote}
+                            onClearQuote={() => setReply(undefined)}
                             beforeAction={
                               selection?.kind === 'bot' &&
                               dictationAvailable && (

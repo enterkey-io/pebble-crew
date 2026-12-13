@@ -24,7 +24,7 @@
 
 ## Message actions {#message-actions}
 
-- **Source:** `apps/web/src/chat/Transcript.tsx`, `apps/web/src/chat/MessageReactions.tsx`, `apps/web/src/ui/primitives.tsx`
+- **Source:** `apps/web/src/chat/MessageActions.tsx`, `apps/web/src/chat/Transcript.tsx`, `apps/web/src/chat/MessageReactions.tsx`, `apps/web/src/ui/primitives.tsx`
 - **Anatomy:** on desktop hover, a small icon row beside the bubble: react (emoji), reply, ••• (Copy, sent time). Right-click opens the same menu. On touch, a long-press lifts the bubble, dims and blurs the rest, and shows a reaction strip above and the menu below.
 - **States:** hidden, hover row, menu open, reaction strip open, reacted (your reaction shown on the bubble), and unavailable (pending messages have no actions).
 - **Light and dark:** icons in `muted-foreground`. The strip and menu are glass and `popover`.
@@ -46,12 +46,12 @@
 
 ## Reply quote {#reply-quote}
 
-- **Source:** `apps/web/src/chat/ConversationInput.tsx`
-- **Anatomy:** a chip above the composer field with a quote glyph, the first words of the quoted message in quotes, and ✕. The placeholder becomes "Reply…".
+- **Source:** `apps/web/src/chat/ConversationInput.tsx`, `apps/web/src/chat/reply-quote.ts`
+- **Anatomy:** a glass chip just above the composer with a reply glyph, a one-line excerpt of the quoted message, and ✕. The placeholder becomes "Reply…". Escape removes the quote. It is sent as a Markdown quote above your text.
 - **States:** none, quoting, sent (the quote travels with your message), and removed.
-- **Light and dark:** `muted-foreground` text inside the composer.
+- **Light and dark:** glass, with `muted-foreground` text.
 - **Phone and desktop:** the same.
-- **Motion:** the chip grows the composer with `smooth`.
+- **Motion:** none yet. The chip appears in place.
 - **Do:** keep one quote at a time.
 - **Don't:** thread messages. Replies stay in the timeline.
 

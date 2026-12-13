@@ -78,7 +78,9 @@ test('native activity describes the work and a reply keeps its bubble and footer
   await emit(page, 'message.delta', { text: reply });
   await expect(activity).toHaveCount(0);
   const streaming = page.locator('[data-message-phase="live"]');
-  await expect(streaming.locator('time')).toBeVisible();
+  await expect(
+    streaming.getByRole('button', { name: 'More message actions', exact: true }),
+  ).toBeVisible();
   await expect(streaming.locator('.caret')).toHaveCount(0);
   const bubble = (await streaming.locator('[data-slot="message-response"]').elementHandle())!;
   const before = (await bubble.boundingBox())!;
@@ -100,7 +102,9 @@ test('native activity describes the work and a reply keeps its bubble and footer
     persisted_turn: { final_assistant_row_id: 901 },
   });
   const committed = page.locator('[data-message-id="901"]');
-  await expect(committed.locator('time')).toBeVisible();
+  await expect(
+    committed.getByRole('button', { name: 'More message actions', exact: true }),
+  ).toBeVisible();
   expect(await bubble.evaluate((node) => node.isConnected)).toBe(true);
   expect(
     (await committed.locator('[data-slot="message-response"]').boundingBox())!.height,

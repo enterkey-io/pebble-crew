@@ -99,7 +99,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(mention.first()).toBeFocused();
     await expect(field).toHaveValue('Unsent synthetic draft');
     const agent = log.locator('[data-message-role="assistant"]').first();
-    await agent.getByRole('button', { name: 'Copy message', exact: true }).click();
+    await agent.hover();
+    await agent.getByRole('button', { name: 'More message actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Copy', exact: true }).click();
     expect(await page.evaluate(() => sessionStorage.getItem('mention-copy'))).toBe(source);
     expect(await log.locator('[data-message-role="user"] p').textContent()).toBe(ownerText);
     await expect(mention.first()).toHaveCSS('text-decoration-line', 'underline');

@@ -14,7 +14,7 @@ import {
   CodeBlockActions,
   CodeBlockCopyButton,
 } from './components/ui/code-block';
-import { createContext, memo, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, memo, useContext, useMemo } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import type { PluggableList } from 'unified';
 import { remarkMentions } from './chat/mention-markdown';
@@ -25,10 +25,7 @@ import type { ReactNode } from 'react';
 import type { Components, ExtraProps } from 'react-markdown';
 import type { SessionClient } from '@hermes-client/protocol';
 import remarkGfm from 'remark-gfm';
-import { Copy, Check } from 'lucide-react';
-import { Button } from './components/ui/button';
 import { Typography } from './components/ui/typography';
-import { Tooltip, TooltipContent, TooltipTrigger } from './components/ui/tooltip';
 import {
   GeneratedFile,
   GeneratedImage,
@@ -256,32 +253,3 @@ export const MessageBody = memo(function MessageBody({
     </OwnerMessageContext.Provider>
   );
 });
-
-export function CopyMessage({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timeout = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timeout);
-  }, [copied]);
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={copied ? 'Copied' : 'Copy message'}
-          onClick={() => {
-            void navigator.clipboard
-              .writeText(text)
-              .then(() => setCopied(true))
-              .catch(() => setCopied(false));
-          }}
-        >
-          {copied ? <Check /> : <Copy />}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{copied ? 'Copied' : 'Copy message'}</TooltipContent>
-    </Tooltip>
-  );
-}

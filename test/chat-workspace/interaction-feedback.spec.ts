@@ -23,14 +23,14 @@ test('tooltips wait on first hover, stay warm between controls, and open on focu
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   await page.clock.runFor(200);
   await expect(page.getByRole('tooltip')).toHaveText('Search Pebble Crew');
-  const copy = page.getByLabel('Copy message', { exact: true }).last();
-  const next = (await copy.boundingBox())!;
+  const reply = page.getByLabel('Reply', { exact: true }).last();
+  const next = (await reply.boundingBox())!;
   const message = (await page.locator('[data-slot="message-response"]').last().boundingBox())!;
   await page.mouse.move(message.x + 20, message.y + message.height / 2, { steps: 3 });
   await page.clock.runFor(170);
   await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2, { steps: 3 });
   await page.clock.runFor(50);
-  await expect(page.getByRole('tooltip', { name: 'Copy message', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tooltip', { name: 'Reply', exact: true })).toHaveAttribute(
     'data-state',
     'instant-open',
   );

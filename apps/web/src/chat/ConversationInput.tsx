@@ -9,6 +9,9 @@ import { ComposerAction } from './ComposerAction';
 import { useComposerSize } from './use-composer-size';
 import { useMedia } from '../ui/motion';
 import type { useUploads } from './uploads';
+import type { ReplyQuote } from './reply-quote';
+import { IconButton } from '../components/ui/icon-button';
+import { Reply, X } from 'lucide-react';
 
 /** The input owns keystroke renders; navigation and send receipts can still restore its draft. */
 export class ComposerDraft {
@@ -48,6 +51,8 @@ export function ConversationInput({
   onVoice,
   beforeAction,
   keepBeforeAction,
+  quote,
+  onClearQuote,
   children,
 }: {
   draft: ComposerDraft;
@@ -70,6 +75,9 @@ export function ConversationInput({
   beforeAction?: ReactNode;
   /** Keeps `beforeAction` shown while the box has text (dictation in progress). */
   keepBeforeAction?: boolean;
+  /** A reply quote shown above the field and sent with the message. */
+  quote?: ReplyQuote | undefined;
+  onClearQuote?: () => void;
   children: ReactNode;
 }) {
   const value = useSyncExternalStore(draft.subscribe, draft.get);
@@ -112,6 +120,13 @@ export function ConversationInput({
         />
       )}
       <MentionSuggestions suggestions={mentions} className="pc-composer-width mb-2" />
+      {quote && (
+        <div className="pc-reply-quote pc-composer-width" role="group" aria-label="Replying to">
+          <Reply aria-hidden="true" />
+          <span>{quote.excerpt}</span>
+          <IconButton label="Cancel reply" icon={X} onClick={onClearQuote} />
+        </div>
+      )}
       <PromptInputFrame
         className="pc-composer pc-composer-row pc-composer-width gap-1.5 p-[6px]"
         autoComplete="off"
@@ -132,7 +147,7 @@ export function ConversationInput({
           aria-label="Message"
           enterKeyHint={touchKeyboard ? 'enter' : 'send'}
           autoComplete="off"
-          placeholder={target ? `Message ${title}` : 'Choose a conversation'}
+          placeholder={target ? (quote ? 'Reply…' : `Message ${title}`) : 'Choose a conversation'}
           value={value}
           {...mentions.inputProps}
           disabled={!target}
@@ -174,6 +189,11 @@ export function ConversationInput({
               (mentions.key(e.key) || commands.current?.key(e.key))
             ) {
               e.preventDefault();
+              return;
+            }
+            if (e.key === 'Escape' && quote && onClearQuote) {
+              e.preventDefault();
+              onClearQuote();
               return;
             }
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
