@@ -697,3 +697,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The header pill and the transcript share a `pc-chat-stage` that starts below the voice call bar, so the floating pill never covers a call's controls. The phone header check now asks that the pill itself is centered and holds its avatar and chevron, instead of centering the glyphs, because the pill's padding is uneven on purpose.
 - Why: With UI-chat-header-pill the absolute header sat on top of the phone call bar and blocked Stop voice call.
 - Evidence: The [phone voice check](../test/chat-workspace/voice.spec.ts) stops a call through the pill area again, and the [installed shell check](../test/mobile/installed-shell.spec.ts) passes at 440, 390 and 320 px.
+
+### UI-message-focus Long-press and right-click open the message focus view
+
+- Date: 2026-12-13
+- Decision: A touch long-press (`gesture.long-press-ms`) or a desktop right-click on a bubble opens the focus view: a snapshot of the bubble lifts to `gesture.lift-scale`, the rest dims and blurs, the reaction strip ("React to message", 44 px targets, scrolls sideways on narrow phones) sits above, and Reply, Copy and the sent time sit below. It moves the bubble only as far as it must to keep both on screen. A right-click on selected text keeps the browser's menu. On touch the footer icon row is out of sight but stays in the accessibility tree and shows while focused, so screen readers keep every action. Bubbles turn off text selection and the system callout on touch so the press reaches the app.
+- Why: The owner asked for reactions via long-press (right-click on desktop), and DESIGN.md forbids always-visible action rows. The lifted bubble is a DOM snapshot so images and documents in it do not load twice.
+- Evidence: The [focus check](../test/chat-workspace/message-focus.spec.ts) runs on desktop and phone: placement above and below, Escape and backdrop close, reacting and Reply. Phone checks that used the footer row now use the [long-press driver](../test/chat-workspace/message-focus-driver.ts). Placement math has [unit tests](../apps/web/src/chat/message-focus.test.ts).

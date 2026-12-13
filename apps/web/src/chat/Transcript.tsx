@@ -24,7 +24,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import { spring } from '../ui/motion';
 import type { MentionIndex } from './mentions';
 import { MessageBody } from '../MessageBody';
-import { MessageActions } from './MessageActions';
+import { MessageActions, messageMenuItems } from './MessageActions';
+import { MessageFocus, useMessageFocus } from './MessageFocus';
 import { quoteExcerpt, type ReplyQuote } from './reply-quote';
 import { messageDate } from '../conversation';
 import { CardPositions, projectTimeline } from './presentation';
@@ -314,6 +315,12 @@ const TranscriptMessage = memo(function TranscriptMessage({
   const date = messageDate(m.timestamp);
   const react =
     m.id && !m.id.startsWith('pending-') && (crew || /^[1-9]\d*$/.test(m.id)) ? onReact : undefined;
+  const hasActions = !!(m.text.trim() || m.files?.length);
+  const reply =
+    onReply && m.id && !m.id.startsWith('pending-') && m.text.trim()
+      ? () => onReply({ id: m.id!, excerpt: quoteExcerpt(m.text) })
+      : undefined;
+  const focus = useMessageFocus(hasActions && !live);
   return (
     <motion.div
       className="message-group"
@@ -347,8 +354,9 @@ const TranscriptMessage = memo(function TranscriptMessage({
             />
           ) : undefined
         }
+        bubbleProps={focus.bubbleProps}
         actions={
-          (m.text.trim() || m.files?.length) && (
+          hasActions && (
             <MessageActions
               id={m.id}
               text={m.text}
@@ -356,11 +364,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
               reactions={m.reactions ?? []}
               onReact={onReact}
               canReact={!!react}
-              onReply={
-                onReply && m.id && !m.id.startsWith('pending-') && m.text.trim()
-                  ? () => onReply({ id: m.id!, excerpt: quoteExcerpt(m.text) })
-                  : undefined
-              }
+              onReply={reply}
             />
           )
         }
@@ -426,6 +430,20 @@ const TranscriptMessage = memo(function TranscriptMessage({
           ),
         )}
       </Message>
+      {focus.source && (
+        <MessageFocus
+          source={focus.source}
+          onClose={focus.close}
+          actions={{
+            id: m.id,
+            align: m.role === 'user' ? 'end' : 'start',
+            reactions: m.reactions ?? [],
+            onReact: react,
+            onReply: reply,
+            items: messageMenuItems(m.text, date),
+          }}
+        />
+      )}
     </motion.div>
   );
 });
