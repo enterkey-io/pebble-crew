@@ -212,12 +212,26 @@ try {
     240000,
   );
   const state = fixture.state;
-  async function control(action) {
-    const response = await fetch(`http://127.0.0.1:${fixture.control_port}/${action}`, {
-      method: 'POST',
+  // Upgrade steps can outlast fetch's fixed 300 s header timeout on a loaded host;
+  // the fixture bounds each native command itself.
+  function control(action) {
+    return new Promise((resolve, reject) => {
+      const call = request(
+        { host: '127.0.0.1', port: fixture.control_port, path: `/${action}`, method: 'POST' },
+        (response) => {
+          let body = '';
+          response.setEncoding('utf8');
+          response.on('data', (chunk) => (body += chunk));
+          response.on('end', () => {
+            if (response.statusCode !== 200) reject(new Error(body));
+            else resolve(JSON.parse(body));
+          });
+          response.on('error', reject);
+        },
+      );
+      call.on('error', reject);
+      call.end();
     });
-    if (!response.ok) throw new Error(await response.text());
-    return response.json();
   }
   const publicVerified = await control('verify');
   checks.public_https_stream_ready_and_heartbeat = publicVerified.ready;
@@ -293,16 +307,21 @@ try {
   await expect(message).toBeEnabled();
   await expect.poll(() => browserHandshake?.sequence ?? 0).toBeGreaterThan(0);
   recoverableOwner = browserHandshake.recovery;
-  await message.fill('/');
-  await expect(page.getByRole('option').filter({ hasText: '/model' }).first()).toBeVisible();
-  await message.fill('/model');
-  await page.getByRole('button', { name: 'Send message', exact: true }).click();
-  const modelPicker = page.getByRole('dialog', { name: 'Choose a model', exact: true });
-  await expect(modelPicker).toContainText('Current: fixture-model');
-  await expect(modelPicker.getByRole('option', { name: 'fixture', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(modelPicker).toHaveCount(0);
-  checks.native_slash_catalog_and_model_picker_are_packaged = true;
+  // The picker belongs to the candidate's web app; the pinned previous release
+  // predates it, so an upgrade journey checks it once the candidate is served.
+  async function assertCandidateModelPicker() {
+    await message.fill('/');
+    await expect(page.getByRole('option').filter({ hasText: '/model' }).first()).toBeVisible();
+    await message.fill('/model');
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    const modelPicker = page.getByRole('dialog', { name: 'Choose a model', exact: true });
+    await expect(modelPicker).toContainText('Current: fixture-model');
+    await expect(modelPicker.getByRole('option', { name: 'fixture', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modelPicker).toHaveCount(0);
+    checks.native_slash_catalog_and_model_picker_are_packaged = true;
+  }
+  if (!process.env.WORKSPACE_PREVIOUS_ARCHIVE) await assertCandidateModelPicker();
   await message.fill('Synthetic installed plugin round trip');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page.getByText('Native fixture reply', { exact: true }).last()).toBeVisible();
@@ -408,6 +427,7 @@ try {
       accountImage,
     );
     checks.actual_previous_release_upgrade_preserves_account_photo = true;
+    await assertCandidateModelPicker();
     console.log('Actual previous-release to candidate host-first upgrade passed.');
     await exerciseRestarts(true);
   }
