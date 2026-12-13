@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
 import { sidebarItem } from '../sidebar-menu';
 import { expectPinnedLayout } from '../chat-workspace/pinned-layout';
+import { organization, showRail } from '../chat-workspace/section-fixture';
 test.use({ serviceWorkers: 'block' });
 test('pebbles, pins, groups and sections open their menu on press-and-hold', async ({
   page,
@@ -180,4 +182,108 @@ test('trusted touch hold opens the menu without opening the chat on release', as
   await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(navigation).toBeVisible();
+});
+
+test('a lifted touch hold drags sections and rows, saving only on release', async ({
+  page,
+  context,
+  browserName,
+}, info) => {
+  test.skip(browserName !== 'chromium', 'Playwright exposes touch sequences through CDP.');
+  const fixture = await installFixture(context, { organization: organization() });
+  fixture.state.bots.splice(6);
+  fixture.state.bots.forEach((bot) => {
+    bot.pinned = false;
+  });
+  let writes = 0;
+  page.on('request', (request) => {
+    if (
+      request.url().endsWith('/v1/rpc') &&
+      request.postDataJSON().operation === 'organization.save'
+    )
+      writes++;
+  });
+  await page.goto('/');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  await showRail(page);
+  // The open menu hides the rest of the page from the accessibility tree.
+  const region = (name: string) => page.locator(`section.pc-list[aria-label="${name}"]`);
+  const [north, south] = ['North', 'South'].map(region) as [Locator, Locator];
+  const stack = north.locator('..');
+  const names = () =>
+    stack
+      .locator('.pc-list')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')));
+  const client = await context.newCDPSession(page);
+  const center = async (target: Locator, fraction = 0.5) => {
+    const box = (await target.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height * fraction };
+  };
+  const touch = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+    point?: { x: number; y: number },
+  ) =>
+    client.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: point ? [{ ...point, id: 1 }] : [],
+    });
+  async function lift(source: Locator, menuName: string) {
+    await source.scrollIntoViewIfNeeded();
+    const start = await center(source);
+    await touch('touchStart', start);
+    const menu = page.getByRole('menu', { name: menuName, exact: true });
+    await expect(menu).toBeVisible();
+    return { start, menu };
+  }
+  async function slide(from: { x: number; y: number }, to: { x: number; y: number }) {
+    for (let step = 1; step <= 8; step++)
+      await touch('touchMove', {
+        x: from.x + ((to.x - from.x) * step) / 8,
+        y: from.y + ((to.y - from.y) * step) / 8,
+      });
+  }
+
+  // Section: hold, then move the same finger. The menu yields to the drag.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const above = await center(north, 0.2);
+  const section = await lift(south.locator('.pc-section-header'), 'Actions for South section');
+  await slide(section.start, above);
+  await expect(section.menu).toBeHidden();
+  const gap = stack.locator('[data-section-insertion]');
+  await expect(gap).toHaveAttribute('data-before-section', 'north');
+  await expect(page.locator('.pc-drag-ghost')).toHaveCount(1);
+  await expect(south).toHaveAttribute('data-section-dragging', 'true');
+  await page.screenshot({ scale: 'css', path: info.outputPath('touch-section-drag.png') });
+  expect(writes).toBe(0);
+  await touch('touchEnd');
+  await expect.poll(names).toEqual(['South', 'North', 'West']);
+  await expect.poll(() => writes).toBe(1);
+  await expect(page.locator('.pc-drag-ghost')).toHaveCount(0);
+  await expect(gap).toHaveCount(0);
+
+  // Row: moves into another section without changing anything else.
+  const row = north.locator('[data-placement-id="row-identity-0"]');
+  await row.scrollIntoViewIfNeeded();
+  const into = await center(south.locator('[data-placement-id]').last(), 0.8);
+  const pressed = await lift(row, (await row.getAttribute('data-context-label'))!);
+  await slide(pressed.start, into);
+  await expect(pressed.menu).toBeHidden();
+  await expect(south.locator('[data-drop-edge="after"]')).toHaveCount(1);
+  await page.screenshot({ scale: 'css', path: info.outputPath('touch-row-drag.png') });
+  await touch('touchEnd');
+  await expect(south.locator('[data-placement-id="row-identity-0"]')).toBeVisible();
+  await expect(north.locator('[data-placement-id="row-identity-0"]')).toHaveCount(0);
+  await expect.poll(() => writes).toBe(2);
+
+  // A cancelled touch restores everything and saves nothing.
+  await north.locator('.pc-section-header').scrollIntoViewIfNeeded();
+  const first = await center(south, 0.2);
+  const cancelled = await lift(north.locator('.pc-section-header'), 'Actions for North section');
+  await slide(cancelled.start, first);
+  await expect(gap).toHaveAttribute('data-before-section', 'south');
+  await touch('touchCancel');
+  await expect(gap).toHaveCount(0);
+  await expect(page.locator('.pc-drag-ghost')).toHaveCount(0);
+  await expect.poll(names).toEqual(['South', 'North', 'West']);
+  expect(writes).toBe(2);
 });
