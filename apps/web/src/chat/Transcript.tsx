@@ -26,6 +26,7 @@ import type { MentionIndex } from './mentions';
 import { MessageBody, CopyMessage } from '../MessageBody';
 import { messageDate } from '../conversation';
 import { CardPositions, projectTimeline } from './presentation';
+import { timeMarkers } from './time-markers';
 import type { TranscriptCard } from './presentation';
 import type { ChatMessage } from '../conversation';
 import { MessageReactions, ReactionPicker } from './MessageReactions';
@@ -92,11 +93,8 @@ export function Transcript({
     }),
     [],
   );
-  const formats = useMemo(
-    () => ({
-      day: new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
-      time: new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }),
-    }),
+  const timeFormatter = useMemo(
+    () => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }),
     [],
   );
 
@@ -158,7 +156,18 @@ export function Transcript({
   useLayoutEffect(() => {
     setSeen({ conversationKey, keys: new Set<string>(JSON.parse(signature)) });
   }, [conversationKey, signature]);
-  let previous = '';
+  const markers = timeMarkers(
+    timeline.map((item) =>
+      item.kind === 'activity'
+        ? undefined
+        : item.kind === 'card'
+          ? item.card.createdAt === undefined
+            ? undefined
+            : new Date(item.card.createdAt)
+          : messageDate(item.message.timestamp),
+    ),
+    new Date(),
+  );
   return (
     <div ref={content} className="pc-messages">
       {children}
@@ -196,22 +205,11 @@ export function Transcript({
               </ChainOfThought>
             </div>
           );
-        const date =
-          item.kind === 'card'
-            ? item.card.createdAt === undefined
-              ? undefined
-              : new Date(item.card.createdAt)
-            : messageDate(item.message.timestamp);
-        const group = date ? formats.day.format(date) : '';
-        const dayLabel = group && group !== previous ? group : undefined;
-        const label = dayLabel && (
-          <p className="mb-4 text-center text-xs text-muted-foreground">{group}</p>
-        );
-        if (group) previous = group;
+        const timeLabel = markers[i];
         if (item.kind === 'card')
           return (
             <div key={item.card.id} data-timeline-card={item.card.id}>
-              {label}
+              {timeLabel && <ChatTime label={timeLabel} />}
               {item.card.content}
             </div>
           );
@@ -232,8 +230,8 @@ export function Transcript({
             rowKey={key}
             m={m}
             mentions={mentions}
-            dayLabel={dayLabel}
-            timeFormatter={formats.time}
+            timeLabel={timeLabel}
+            timeFormatter={timeFormatter}
             live={live}
             entering={seen.conversationKey === conversationKey && !seen.keys.has(key)}
             reduced={!!reduced}
@@ -260,11 +258,15 @@ export function Transcript({
   );
 }
 
+function ChatTime({ label }: { label: string }) {
+  return <p className="pc-chat-time mb-4 text-center text-xs text-muted-foreground">{label}</p>;
+}
+
 const TranscriptMessage = memo(function TranscriptMessage({
   m,
   mentions,
   rowKey,
-  dayLabel,
+  timeLabel,
   timeFormatter,
   live,
   entering,
@@ -283,7 +285,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
   m: ChatMessage;
   mentions: MentionIndex | undefined;
   rowKey: string;
-  dayLabel: string | undefined;
+  timeLabel: string | undefined;
   timeFormatter: Intl.DateTimeFormat;
   live: boolean;
   entering: boolean;
@@ -313,7 +315,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
       data-message-phase={live ? 'live' : 'committed'}
       key={rowKey}
     >
-      {dayLabel && <p className="mb-4 text-center text-xs text-muted-foreground">{dayLabel}</p>}
+      {timeLabel && <ChatTime label={timeLabel} />}
       <Message
         id={m.id ?? rowKey}
         role={m.role === 'user' ? 'user' : crew ? 'member' : 'agent'}
