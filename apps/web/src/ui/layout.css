@@ -301,6 +301,30 @@
   min-height: 0;
   overflow-anchor: none;
 }
+.pc-reply-quote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  color: var(--muted-foreground);
+  font-size: var(--text-meta);
+}
+.pc-reply-quote > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.pc-reply-quote > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pc-new-divider {
   display: flex;
   align-items: center;
@@ -845,4 +869,22 @@
   width: 10px;
   height: 10px;
   fill: currentColor;
+}
+
+/* Message actions show on hover beside the bubble (DESIGN.md, Message actions). */
+@media (hover: hover) and (pointer: fine) {
+  .message-group [data-slot='message-footer'] {
+    opacity: 0;
+    transition: opacity var(--motion-hover) var(--ease-out);
+  }
+  .message-group:hover [data-slot='message-footer'],
+  .message-group:focus-within [data-slot='message-footer'],
+  .message-group [data-slot='message-footer']:has([aria-expanded='true']) {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-group [data-slot='message-footer'] {
+    transition: none;
+  }
 }

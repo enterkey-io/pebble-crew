@@ -23,14 +23,16 @@ import type { SessionClient } from '@hermes-client/protocol';
 import { motion, useReducedMotion } from 'motion/react';
 import { spring } from '../ui/motion';
 import type { MentionIndex } from './mentions';
-import { MessageBody, CopyMessage } from '../MessageBody';
+import { MessageBody } from '../MessageBody';
+import { MessageActions } from './MessageActions';
+import { quoteExcerpt, type ReplyQuote } from './reply-quote';
 import { messageDate } from '../conversation';
 import { CardPositions, projectTimeline } from './presentation';
 import { timeMarkers } from './time-markers';
 import { useUnreadDivider } from './unread-divider';
 import type { TranscriptCard } from './presentation';
 import type { ChatMessage } from '../conversation';
-import { MessageReactions, ReactionPicker } from './MessageReactions';
+import { MessageReactions } from './MessageReactions';
 import type { ReactionAction } from './MessageReactions';
 import { ActivityLine } from './ActivityLine';
 import { ownerBubbleStyle } from './bubble-color';
@@ -56,6 +58,7 @@ export function Transcript({
   suppressedTools,
   mentions,
   readCursor,
+  onReply,
 }: {
   conversationKey: string;
   messages: ChatMessage[];
@@ -78,13 +81,15 @@ export function Transcript({
   mentions?: MentionIndex | undefined;
   /** The owner's saved read position; NEW marks the first pebble message after it. */
   readCursor?: number | undefined;
+  /** Puts a quote of the message above the composer. */
+  onReply?: ((quote: ReplyQuote) => void) | undefined;
 }) {
   const content = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const openDocument = useDocumentActions();
-  const callbacks = useRef({ onReact, onDownloadFile, openDocument });
+  const callbacks = useRef({ onReact, onDownloadFile, openDocument, onReply });
   useLayoutEffect(() => {
-    callbacks.current = { onReact, onDownloadFile, openDocument };
+    callbacks.current = { onReact, onDownloadFile, openDocument, onReply };
   });
   const actions = useMemo(
     () => ({
@@ -92,13 +97,10 @@ export function Transcript({
         await callbacks.current.onReact?.(id, emoji);
       },
       download: (file: { id: string; name: string }) => callbacks.current.onDownloadFile(file),
+      reply: (quote: ReplyQuote) => callbacks.current.onReply?.(quote),
       open: (request: Parameters<NonNullable<typeof openDocument>>[0]) =>
         callbacks.current.openDocument?.(request),
     }),
-    [],
-  );
-  const timeFormatter = useMemo(
-    () => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }),
     [],
   );
 
@@ -237,7 +239,6 @@ export function Transcript({
             mentions={mentions}
             timeLabel={timeLabel}
             unread={!!m.id && m.id === firstUnreadId}
-            timeFormatter={timeFormatter}
             live={live}
             entering={seen.conversationKey === conversationKey && !seen.keys.has(key)}
             reduced={!!reduced}
@@ -250,6 +251,7 @@ export function Transcript({
             conversationKey={conversationKey}
             onReact={onReact ? actions.react : undefined}
             onDownloadFile={actions.download}
+            onReply={onReply ? actions.reply : undefined}
             openDocument={openDocument ? actions.open : undefined}
           />
         );
@@ -274,7 +276,6 @@ const TranscriptMessage = memo(function TranscriptMessage({
   rowKey,
   timeLabel,
   unread,
-  timeFormatter,
   live,
   entering,
   reduced,
@@ -287,6 +288,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
   conversationKey,
   onReact,
   onDownloadFile,
+  onReply,
   openDocument,
 }: {
   m: ChatMessage;
@@ -294,7 +296,6 @@ const TranscriptMessage = memo(function TranscriptMessage({
   rowKey: string;
   timeLabel: string | undefined;
   unread: boolean;
-  timeFormatter: Intl.DateTimeFormat;
   live: boolean;
   entering: boolean;
   reduced: boolean;
@@ -307,6 +308,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
   conversationKey: string;
   onReact: ReactionAction | undefined;
   onDownloadFile: (file: { id: string; name: string }) => void;
+  onReply: ((quote: ReplyQuote) => void) | undefined;
   openDocument: ReturnType<typeof useDocumentActions>;
 }) {
   const date = messageDate(m.timestamp);
@@ -335,7 +337,6 @@ const TranscriptMessage = memo(function TranscriptMessage({
         state={live ? 'live' : 'committed'}
         author={author}
         style={m.role === 'user' ? ownerBubbleStyle(ownerColor) : undefined}
-        metadata={date && <time dateTime={date.toISOString()}>{timeFormatter.format(date)}</time>}
         reactions={
           m.reactions?.length ? (
             <MessageReactions
@@ -348,17 +349,19 @@ const TranscriptMessage = memo(function TranscriptMessage({
         }
         actions={
           (m.text.trim() || m.files?.length) && (
-            <>
-              {onReact && m.id && (
-                <ReactionPicker
-                  id={m.id}
-                  reactions={m.reactions ?? []}
-                  onReact={onReact}
-                  disabled={!react}
-                />
-              )}
-              {m.text.trim() && <CopyMessage text={m.text} />}
-            </>
+            <MessageActions
+              id={m.id}
+              text={m.text}
+              sent={date}
+              reactions={m.reactions ?? []}
+              onReact={onReact}
+              canReact={!!react}
+              onReply={
+                onReply && m.id && !m.id.startsWith('pending-') && m.text.trim()
+                  ? () => onReply({ id: m.id!, excerpt: quoteExcerpt(m.text) })
+                  : undefined
+              }
+            />
           )
         }
       >

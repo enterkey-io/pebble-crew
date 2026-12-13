@@ -50,8 +50,11 @@ test('installed chat uses standard user bubbles, unboxed replies and separate ac
     const footer = row.locator('[data-slot="message-footer"]');
     const bounds = (await footer.boundingBox())!;
     expect(bounds.y).toBeGreaterThanOrEqual(content.y + content.height);
-    await expect(footer.locator('time')).toBeVisible();
-    await expect(footer.getByRole('button', { name: 'Copy message', exact: true })).toBeVisible();
+    // Times live in the ••• menu and in the centered chat times, not on every message.
+    await expect(footer.locator('time')).toHaveCount(0);
+    await expect(
+      footer.getByRole('button', { name: 'More message actions', exact: true }),
+    ).toBeVisible();
     await expect(footer).toHaveCSS('position', 'static');
   }
   await expect(

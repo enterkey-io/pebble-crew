@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+
+/** Phones reach search from the navigation page; desktop has it in the sidebar. */
+async function openSearch(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+  if (await toggle.isVisible()) await toggle.press('Enter');
+  await page.getByRole('button', { name: 'Search Pebble Crew', exact: true }).click();
+}
 
 test('search shows matching pebbles instantly above content, and Enter opens the top pebble', async ({
   page,
@@ -8,7 +16,7 @@ test('search shows matching pebbles instantly above content, and Enter opens the
   await installFixture(context);
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Search Pebble Crew', exact: true }).click();
+  await openSearch(page);
   const input = page.locator('[data-slot="command-input"]');
   await input.fill('ro');
   // Pebbles are matched on the device, before the server search returns.
@@ -36,7 +44,7 @@ test('without a pebble match, search shows content results only', async ({ page,
   await installFixture(context);
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Search Pebble Crew', exact: true }).click();
+  await openSearch(page);
   await page.locator('[data-slot="command-input"]').fill('launch plan');
   await expect(page.getByRole('option', { name: /Arlo · message/ })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Pebbles' })).toHaveCount(0);
