@@ -78,8 +78,10 @@ export function useRailDrag({
         return {
           move: (point) => {
             const value = hoverAt(source.ownerDocument, item, point);
+            // Gaps and spacing inside the rail keep the preview; leaving the rail clears it.
+            if (value === 'keep') return;
             if (value) hover(value);
-            else if (item.kind !== 'section') preview(undefined);
+            else preview(undefined);
           },
           drop: () => drop(item),
           cancel: end,
@@ -91,13 +93,14 @@ export function useRailDrag({
   return { ...handlers, dragging, target };
 }
 
-function hoverAt(document: Document, item: RailDrag, point: Point): RailHover | undefined {
+function hoverAt(document: Document, item: RailDrag, point: Point): RailHover | 'keep' | undefined {
   const hit = document.elementFromPoint(point.x, point.y);
-  if (!hit || hit.closest('.pc-section-insertion')) return;
+  if (!hit) return;
+  if (hit.closest('.pc-section-insertion')) return 'keep';
   const row = item.kind === 'section' ? null : hit.closest(`[${rowAttribute}]`);
   const section = hit.closest(`[${sectionAttribute}]`);
   const box = (row ?? section)?.getBoundingClientRect();
-  if (!section || !box) return;
+  if (!section || !box) return hit.closest('.pc-section-stack') ? 'keep' : undefined;
   return {
     sectionId: section.getAttribute(sectionAttribute)!,
     placementId: row?.getAttribute(rowAttribute) ?? undefined,
