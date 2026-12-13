@@ -13,7 +13,7 @@
 
 ## Search results {#search-results}
 
-- **Source:** `apps/web/src/chat/SearchOverlay.tsx`
+- **Source:** `apps/web/src/chat/SearchOverlay.tsx`, `apps/web/src/chat/search-roster.ts`
 - **Anatomy:** kind chips (All, Pebbles, Messages, Crews, Files, Routines), then results grouped by kind. Matching pebbles and crews always come first: they are filtered on the device as you type, with no wait, and the top one is selected so Enter opens its chat. Content results (messages, files, routines) come from the owner's server after a short pause and appear below. When no pebble matches, content results fill the list. Each result is a row with an avatar or icon, a title, and a snippet with the match highlighted in `foreground` bold. A coverage note says what was searched.
 - **States:** empty query (recent items), searching, results, no results, partial coverage, and a preview of a selected result.
 - **Light and dark:** `popover` palette or sheet. The highlighted row is `accent`.

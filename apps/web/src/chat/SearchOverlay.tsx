@@ -1,5 +1,5 @@
 import { LoadingBar } from '../components/ui/loading-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SessionClient } from '@hermes-client/protocol';
 import { Search, MessageSquare, Users, FileText, CalendarClock } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../components/ui/dialog';
@@ -14,6 +14,7 @@ import {
 import type { Row } from '../conversation';
 import { Button } from '../components/ui/button';
 import { useOverlayHistory } from '../ui/overlay-history';
+import { matchRoster, type RosterEntry } from './search-roster';
 
 type Hit = {
   id: string;
@@ -81,10 +82,17 @@ export function SearchOverlay({
   client,
   onBot,
   onRoom,
+  roster,
+  rosterAvatar,
+  onRoster,
 }: {
   open: boolean;
   onClose: () => void;
   client: SessionClient;
+  /** Pebbles and crews, matched on the device before content search. */
+  roster: readonly RosterEntry[];
+  rosterAvatar: (entry: RosterEntry) => ReactNode;
+  onRoster: (entry: RosterEntry) => void;
   onBot: (profile: string, detail?: { tab: 'files' | 'routines'; id: string }) => void;
   onRoom: (room: Row) => void;
 }) {
@@ -94,6 +102,16 @@ export function SearchOverlay({
     [coverage, setCoverage] = useState(''),
     [error, setError] = useState('');
   const generation = useRef(0);
+  const matches = useMemo(() => matchRoster(roster, query), [roster, query]);
+  // Content search may also return the pebbles and crews already shown above.
+  const content = useMemo(() => {
+    const shown = new Set(matches.map((entry) => `${entry.kind}:${entry.key}`));
+    return hits.filter(
+      (hit) =>
+        !(hit.kind === 'pebble' && hit.profile && shown.has(`pebble:${hit.profile}`)) &&
+        !(hit.kind === 'crew' && hit.room && shown.has(`crew:${String(hit.room.room_id)}`)),
+    );
+  }, [hits, matches]);
   const [preview, setPreview] = useState<{
     hit: Hit;
     title: string;
@@ -247,38 +265,62 @@ export function SearchOverlay({
               onValueChange={setQuery}
             />
             <CommandList className="max-h-[min(480px,60dvh)] px-3 pb-3">
-              {busy ? (
-                <p className="search-status" role="status">
-                  Searching…
-                </p>
-              ) : error ? (
-                <p className="search-status error" role="alert">
-                  {error}
-                </p>
-              ) : !query.trim() ? (
-                <p className="search-status">Messages, pebbles, crews, files and routines</p>
+              {!query.trim() ? (
+                <p className="search-status">Pebbles, crews, messages, files and routines</p>
               ) : (
                 <>
-                  <CommandEmpty>No results</CommandEmpty>
-                  <CommandGroup>
-                    {hits.map((hit) => {
-                      const Icon = icons[hit.kind];
-                      return (
+                  {matches.length > 0 && (
+                    <CommandGroup heading="Pebbles">
+                      {matches.map((entry) => (
                         <CommandItem
                           className="min-h-12 gap-3 rounded-lg px-3 py-2"
-                          key={hit.id}
-                          value={hit.id}
-                          onSelect={() => void select(hit)}
+                          key={`${entry.kind}:${entry.key}`}
+                          value={`${entry.kind}:${entry.key}`}
+                          onSelect={() => {
+                            onClose();
+                            onRoster(entry);
+                          }}
                         >
-                          <Icon />
+                          {rosterAvatar(entry)}
                           <span>
-                            <strong>{hit.title}</strong>
-                            <small>{hit.snippet}</small>
+                            <strong>{entry.name}</strong>
+                            {entry.role && <small>{entry.role}</small>}
                           </span>
                         </CommandItem>
-                      );
-                    })}
-                  </CommandGroup>
+                      ))}
+                    </CommandGroup>
+                  )}
+                  {busy ? (
+                    <p className="search-status" role="status">
+                      Searching…
+                    </p>
+                  ) : error ? (
+                    <p className="search-status error" role="alert">
+                      {error}
+                    </p>
+                  ) : content.length > 0 ? (
+                    <CommandGroup heading={matches.length > 0 ? 'More results' : undefined}>
+                      {content.map((hit) => {
+                        const Icon = icons[hit.kind];
+                        return (
+                          <CommandItem
+                            className="min-h-12 gap-3 rounded-lg px-3 py-2"
+                            key={hit.id}
+                            value={hit.id}
+                            onSelect={() => void select(hit)}
+                          >
+                            <Icon />
+                            <span>
+                              <strong>{hit.title}</strong>
+                              <small>{hit.snippet}</small>
+                            </span>
+                          </CommandItem>
+                        );
+                      })}
+                    </CommandGroup>
+                  ) : (
+                    matches.length === 0 && <CommandEmpty>No results</CommandEmpty>
+                  )}
                 </>
               )}
             </CommandList>
