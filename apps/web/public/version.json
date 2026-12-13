@@ -1,6 +1,6 @@
 {
-  "version": "0.7.25-preview.66",
-  "tag": "v0.7.25-preview.66",
+  "version": "0.7.25-preview.67",
+  "tag": "v0.7.25-preview.67",
   "channel": "preview",
   "repository": "enterkey-io/pebble-crew",
   "bridge_protocol": "hermes-bot-web.v1",
