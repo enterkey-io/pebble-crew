@@ -41,8 +41,8 @@ for (const theme of ['dark', 'light']) {
     await expect(frame).toHaveCSS(
       'box-shadow',
       theme === 'dark'
-        ? 'rgb(46, 46, 49) 0px 0px 0px 1px inset'
-        : 'rgb(232, 229, 223) 0px 0px 0px 1px inset',
+        ? 'rgb(38, 37, 44) 0px 0px 0px 1px inset'
+        : 'rgb(230, 229, 234) 0px 0px 0px 1px inset',
     );
     const voice = page.getByRole('button', { name: 'Voice chat', exact: true });
     await expect(voice).toBeEnabled();

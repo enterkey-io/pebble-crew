@@ -119,7 +119,7 @@ test('reconnecting keeps composer controls, typography, focus and the editable d
     await expect.poll(() => reconnecting).toBe(true);
     const status = page.locator('.connection-status');
     await expect(status).toHaveAttribute('aria-label', 'Reconnecting…');
-    await expect(status).toHaveCSS('background-color', 'rgb(164, 163, 173)');
+    await expect(status).toHaveCSS('background-color', 'rgb(133, 131, 142)');
     await expect(attachment).toHaveCount(1);
     expect(await attachmentNode.evaluate((node) => node.isConnected)).toBe(true);
     expect(await actionNode.evaluate((node) => node.isConnected)).toBe(true);

@@ -35,7 +35,7 @@ export function Message({
       <MessageContent>
         {author && <MessageHeader>{author}</MessageHeader>}
         <Bubble
-          variant={role === 'user' ? 'muted' : 'ghost'}
+          variant={role === 'user' ? 'owner' : 'ghost'}
           align={role === 'user' ? 'end' : 'start'}
         >
           <BubbleContent style={style}>

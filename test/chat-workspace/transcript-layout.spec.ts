@@ -32,7 +32,7 @@ test('installed chat uses standard user bubbles, unboxed replies and separate ac
   const agent = page.locator('[data-message-id="2"]');
   await expect(user.locator('[data-slot="message"]')).toHaveAttribute('data-align', 'end');
   await expect(agent.locator('[data-slot="message"]')).toHaveAttribute('data-align', 'start');
-  await expect(user.locator('[data-slot="bubble"]')).toHaveAttribute('data-variant', 'muted');
+  await expect(user.locator('[data-slot="bubble"]')).toHaveAttribute('data-variant', 'owner');
   await expect(agent.locator('[data-slot="bubble"]')).toHaveAttribute('data-variant', 'ghost');
   await expect(agent.getByRole('heading', { name: 'Next steps' })).toBeVisible();
   await expect(agent.locator('[data-slot="message-response"]')).toHaveCSS(

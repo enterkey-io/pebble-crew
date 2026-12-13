@@ -16,6 +16,7 @@ const colorGroups: readonly { readonly title: string; readonly tokens: readonly 
       'surface-hover',
       'surface-selected',
       'surface-raised',
+      'bubble-owner',
     ],
   },
   {
@@ -39,6 +40,7 @@ const metrics = [
   'swoosh-blur',
   'swoosh-rail-strength',
   'swoosh-backdrop-strength',
+  'swoosh-drift',
   'motion-hover',
   'motion-overlay',
   'motion-panel',

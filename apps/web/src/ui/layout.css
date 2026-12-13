@@ -28,6 +28,22 @@
   pointer-events: none;
   overflow: visible;
   filter: blur(var(--swoosh-blur));
+  transform-origin: 0 100%;
+  animation: pc-swoosh-drift var(--swoosh-drift) ease-in-out infinite alternate;
+}
+/* A very slow drift keeps the ribbon alive without drawing the eye. */
+@keyframes pc-swoosh-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(2%, -3%, 0) rotate(-2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-swoosh {
+    animation: none;
+  }
 }
 .pc-swoosh path {
   fill: none;
@@ -45,6 +61,7 @@
 }
 .pc-swoosh[data-placement='backdrop'] {
   opacity: var(--swoosh-backdrop-strength);
+  animation-delay: calc(var(--swoosh-drift) / -2);
   mask-image: linear-gradient(to right, #000, transparent 90%);
 }
 .pc-swoosh[data-placement='backdrop'] path {

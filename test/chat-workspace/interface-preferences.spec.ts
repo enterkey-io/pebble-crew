@@ -43,7 +43,7 @@ test('appearance is applied before the application module starts', async ({ page
     });
 });
 
-test('chat bubble colors persist, follow the neutral theme and update a separate browser profile', async ({
+test('chat bubbles start neutral, persist, follow the theme and update a separate browser profile', async ({
   page,
   context,
   browser,
@@ -67,10 +67,16 @@ test('chat bubble colors persist, follow the neutral theme and update a separate
   await page.goto('/');
   const bubble = page.locator('[data-message-role="user"] [data-slot="bubble-content"]');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-  await expect(bubble).toHaveCSS('background-color', 'rgb(238, 170, 141)');
+  await expect(bubble).toHaveCSS('background-color', 'rgb(42, 40, 51)');
   await openGeneral(page);
   const choice = page.getByRole('combobox', { name: 'Chat bubbles', exact: true });
-  await expect(choice).toContainText('Pebble color');
+  await expect(choice).toContainText('Neutral');
+  await choice.click();
+  await page.getByRole('option', { name: 'Pebble color', exact: true }).click();
+  await expect(page.locator('[data-slot="select-content"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+  await expect(bubble).toHaveCSS('background-color', 'rgb(238, 170, 141)');
+  await openGeneral(page);
   await choice.click();
   await page.getByRole('option', { name: 'Neutral', exact: true }).click();
   await expect(choice).toContainText('Neutral');
@@ -80,13 +86,13 @@ test('chat bubble colors persist, follow the neutral theme and update a separate
     path: info.outputPath('bubble-settings-dark.png'),
   });
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
-  await expect(bubble).toHaveCSS('background-color', 'rgb(32, 32, 35)');
-  await expect(bubble).toHaveCSS('color', 'rgb(238, 238, 239)');
+  await expect(bubble).toHaveCSS('background-color', 'rgb(42, 40, 51)');
+  await expect(bubble).toHaveCSS('color', 'rgb(246, 245, 249)');
   await page.screenshot({ animations: 'disabled', path: info.outputPath('neutral-chat-dark.png') });
   await page.reload();
-  await expect(bubble).toHaveCSS('background-color', 'rgb(32, 32, 35)');
+  await expect(bubble).toHaveCSS('background-color', 'rgb(42, 40, 51)');
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(bubble).toHaveCSS('background-color', 'rgb(240, 238, 234)');
+  await expect(bubble).toHaveCSS('background-color', 'rgb(11, 11, 13)');
   await openGeneral(page);
   await expect(choice).toContainText('Neutral');
   await page.getByRole('combobox', { name: 'Appearance', exact: true }).click();
@@ -97,8 +103,8 @@ test('chat bubble colors persist, follow the neutral theme and update a separate
     path: info.outputPath('bubble-settings-light.png'),
   });
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
-  await expect(bubble).toHaveCSS('background-color', 'rgb(240, 238, 234)');
-  await expect(bubble).toHaveCSS('color', 'rgb(36, 35, 33)');
+  await expect(bubble).toHaveCSS('background-color', 'rgb(11, 11, 13)');
+  await expect(bubble).toHaveCSS('color', 'rgb(255, 255, 255)');
   await page.screenshot({
     animations: 'disabled',
     path: info.outputPath('neutral-chat-light.png'),
@@ -122,7 +128,7 @@ test('chat bubble colors persist, follow the neutral theme and update a separate
     });
     await other.goto('/');
     const otherBubble = other.locator('[data-message-role="user"] [data-slot="bubble-content"]');
-    await expect(otherBubble).toHaveCSS('background-color', 'rgb(240, 238, 234)');
+    await expect(otherBubble).toHaveCSS('background-color', 'rgb(11, 11, 13)');
     await expect(other.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(other.getByLabel('Message', { exact: true })).toBeEnabled();
     await openGeneral(page);
@@ -173,7 +179,7 @@ test('General appearance follows the system or an explicit choice, persists and 
   await appearance.click();
   await page.getByRole('option', { name: 'Light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 249, 246)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(251, 251, 252)');
   await expect(page.locator('[data-slot="select-content"]')).toHaveCount(0);
   await page.evaluate(() =>
     Promise.all(

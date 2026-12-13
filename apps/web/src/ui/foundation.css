@@ -10,60 +10,14 @@
   font-display: swap;
 }
 
+/* Token values live in design/tokens.json; tokens.css is generated from it. */
+@import './tokens.css';
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
   --font-brand: Caprasimo, Georgia, serif;
-  color-scheme: dark;
-  --background: #000000;
-  --foreground: #eeeeef;
-  --card: #0d0c10;
-  --card-foreground: #eeeeef;
-  --popover: #17161b;
-  --popover-foreground: #eeeeef;
-  --primary: #ececeb;
-  --primary-foreground: #1b1b1d;
-  --unread: #3b82f6;
-  --attention: #d7ab4c;
-  --secondary: #1e1d23;
-  --secondary-foreground: #c7c6cd;
-  --muted: #16151a;
-  --muted-foreground: #a4a3ad;
-  --accent: #222127;
-  --accent-foreground: #f3f3f4;
-  --destructive: #f39d9d;
-  --destructive-solid: #b73333;
-  --border: #2a2931;
-  --input: #3d3c45;
-  --ring: #b7b7bc;
-  --radius: 0.625rem;
-  --rail: #050407;
-  --surface-selected: #1f1e24;
-  --surface-hover: #15141a;
-  --surface-raised: #1d1c22;
   --details: var(--background);
-  --composer: #121116;
-  --composer-border: #26252c;
-  --success: #95baa5;
-  /* Brand: the only hue in the interface chrome. Interaction states stay neutral. */
-  --swoosh-ink: #12082b;
-  --swoosh-core: #2e1670;
-  --swoosh-glow: #4e35ae;
-  --swoosh-blur: 26px;
-  --swoosh-rail-strength: 0.7;
-  --swoosh-backdrop-strength: 0.4;
-  --motion-hover: 120ms;
-  --motion-overlay: 160ms;
-  --motion-panel: 240ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --scrollbar-thumb: #3b3a43;
-  --scrollbar-thumb-hover: #575561;
-  --text-caption: 12px;
-  --text-meta: 13px;
-  --text-ui: 14px;
-  --text-chat: 14px;
-  --text-field: 13px;
-  --text-composer: 14px;
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-bottom-inset: var(--app-safe-bottom);
@@ -72,11 +26,6 @@
     var(--app-viewport-height, 100dvh) - var(--app-safe-top) - var(--app-bottom-inset)
   );
   --app-usable-center: calc(var(--app-usable-top) + var(--app-usable-height) / 2);
-  --chart-1: #a89cbe;
-  --chart-2: #94a68c;
-  --chart-3: #c2a184;
-  --chart-4: #7c9eaf;
-  --chart-5: #b89199;
   --sidebar: var(--rail);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -91,64 +40,10 @@
   --app-bottom-inset: 0px;
 }
 
+/* Neutral owner bubbles use the theme's bubble tokens instead of the avatar color. */
 :root[data-chat-bubbles='neutral'] {
-  --owner-bubble-background: var(--muted);
-  --owner-bubble-foreground: var(--foreground);
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-  --background: #faf9f6;
-  --foreground: #242321;
-  --card: #fffefd;
-  --card-foreground: #242321;
-  --popover: #fffefd;
-  --popover-foreground: #242321;
-  --primary: #2e2c29;
-  --primary-foreground: #faf9f6;
-  --secondary: #efede8;
-  --secondary-foreground: #4a4742;
-  --muted: #f0eeea;
-  --muted-foreground: #6d6963;
-  --accent: #eae7e1;
-  --accent-foreground: #242321;
-  --destructive: #b73b34;
-  --border: #d6d1c8;
-  --input: #bcb7ad;
-  --ring: #77736c;
-  --rail: #f2f0ec;
-  --surface-selected: #e5e1da;
-  --surface-hover: #eae7e1;
-  --surface-raised: #fffdf9;
-  --details: var(--background);
-  --composer: #fffefd;
-  --composer-border: #e8e5df;
-  --success: #326c4a;
-  --attention: #9b6b11;
-  --swoosh-ink: #efe9ff;
-  --swoosh-core: #c9b8f5;
-  --swoosh-glow: #a58ae8;
-  --swoosh-rail-strength: 0.55;
-  --swoosh-backdrop-strength: 0.22;
-  --scrollbar-thumb: #c5bfb4;
-  --scrollbar-thumb-hover: #a9a294;
-}
-
-@media (max-width: 767px), (any-pointer: coarse) {
-  :root {
-    --text-field: max(16px, 1rem);
-    --text-composer: max(16px, 1rem);
-  }
-}
-
-@media (max-width: 767px) {
-  :root {
-    --text-caption: 13px;
-    --text-meta: 14px;
-    --text-ui: 15px;
-    --text-chat: 16px;
-    --text-composer: max(17px, 1rem);
-  }
+  --owner-bubble-background: var(--bubble-owner);
+  --owner-bubble-foreground: var(--bubble-owner-foreground);
 }
 
 @theme inline {
@@ -184,6 +79,8 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-bubble-owner: var(--bubble-owner);
+  --color-bubble-owner-foreground: var(--bubble-owner-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);

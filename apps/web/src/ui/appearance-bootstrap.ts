@@ -9,7 +9,7 @@ export function initializeChatBubbles(choice?: ChatBubbleMode): ChatBubbleMode {
   } catch {
     // Apply the choice even when the browser cannot save preferences.
   }
-  const mode = choice ?? (saved === 'neutral' ? 'neutral' : 'pebble');
+  const mode = choice ?? (saved === 'pebble' ? 'pebble' : 'neutral');
   document.documentElement.dataset.chatBubbles = mode;
   return mode;
 }
@@ -34,7 +34,7 @@ export function initializeAppearance(choice?: AppearanceMode): AppearanceMode {
   root.style.colorScheme = dark ? 'dark' : 'light';
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', dark ? '#111113' : '#faf9f6');
+    ?.setAttribute('content', dark ? '#000000' : '#fbfbfc');
   return mode;
 }
 
