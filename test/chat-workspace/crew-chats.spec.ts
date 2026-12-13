@@ -2,6 +2,7 @@ import { submitMessage } from '../composer';
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openReactions } from './message-focus-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -240,8 +241,8 @@ test('group reactions persist through polling and distinguish each reacting pebb
   await page.getByRole('button', { name: /^Research crew / }).click();
   const message = page.locator('[data-message-id="group-user"]');
   await expect(message).toContainText('Thanks, everyone.');
-  await message.getByRole('button', { name: 'React to message', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'React with heart', exact: true }).click();
+  const picker = await openReactions(page, message);
+  await picker.getByRole('menuitem', { name: 'React with heart', exact: true }).click();
   await expect(message.getByRole('button', { name: '❤️ · You', exact: true })).toBeVisible();
   revision++;
   reactions.push(

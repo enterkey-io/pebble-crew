@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openReactions } from './message-focus-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -28,8 +29,8 @@ test('reactions clear readable content and message actions for both authors and 
   for (const message of messages) {
     const row = page.locator(`[data-message-id="${message.row_id}"]`);
     if (message.row_id < 3) {
-      await row.getByRole('button', { name: 'React to message', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'React with thumbs up', exact: true }).click();
+      const reactions = await openReactions(page, row);
+      await reactions.getByRole('menuitem', { name: 'React with thumbs up', exact: true }).click();
     } else {
       await emit(page, 'message.reaction', {
         row_id: message.row_id,
@@ -74,7 +75,8 @@ test('reactions clear readable content and message actions for both authors and 
             hits.push(text.textContent);
       }
       const footer = node.querySelector('[data-slot="message-footer"]')!.getBoundingClientRect();
-      if (glyph.bottom > footer.top - 2) hits.push('message footer');
+      // On touch the footer is out of sight (a long-press opens the actions).
+      if (footer.height > 1 && glyph.bottom > footer.top - 2) hits.push('message footer');
       return hits;
     });
     expect(

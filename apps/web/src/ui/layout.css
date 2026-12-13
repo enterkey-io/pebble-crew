@@ -920,6 +920,110 @@
     transition: none;
   }
 }
+/* On touch a long-press opens the focus view, so the bubble keeps the press
+   instead of starting a text selection or the system callout. */
+@media (hover: none) {
+  .message-group [data-slot='bubble'] {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+.pc-lift {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  outline: none;
+}
+.pc-lift-backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--background) 55%, transparent);
+  backdrop-filter: blur(12px);
+}
+.pc-lift-copy[data-clipped] {
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 85%, transparent);
+}
+.pc-lift-copy {
+  position: fixed;
+}
+.pc-lift-copy [data-slot='bubble-content'] {
+  box-shadow: var(--shadow-glass);
+}
+.pc-lift-copy [data-slot='bubble-reactions'] {
+  display: none;
+}
+.pc-lift-strip,
+.pc-lift-menu {
+  position: fixed;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+}
+.pc-lift-strip {
+  display: flex;
+  gap: 0;
+  height: 56px;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 999px;
+  transform-origin: bottom;
+}
+.pc-lift-strip button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  border-radius: 999px;
+  transition: background-color var(--motion-hover);
+}
+.pc-lift-strip button[data-selected='true'] {
+  background: var(--accent);
+}
+.pc-lift-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+  transform-origin: top;
+}
+.pc-lift-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: var(--text-ui);
+  text-align: left;
+}
+.pc-lift-menu button[data-separator] {
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+}
+.pc-lift-menu button:disabled {
+  color: var(--muted-foreground);
+  font-size: var(--text-meta);
+}
+.pc-lift-menu button svg {
+  width: 18px;
+  height: 18px;
+}
+.pc-lift button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .pc-lift-strip button:hover,
+  .pc-lift-menu button:not(:disabled):hover {
+    background: var(--surface-hover);
+  }
+}
 @media (min-width: 768px) {
   .pc-chat-header .header-actions {
     position: absolute;

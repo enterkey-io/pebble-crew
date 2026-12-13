@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openReactions } from './message-focus-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -20,9 +21,7 @@ test('reactions follow the lower outside corner on each message side without cov
     [28, 'end'],
   ] as const) {
     const row = page.locator(`[data-message-id="${id}"]`);
-    if (!info.project.use.isMobile) await row.hover();
-    await row.getByRole('button', { name: 'React to message', exact: true }).click();
-    const menu = page.getByRole('menu', { name: 'React to message', exact: true });
+    const menu = await openReactions(page, row);
     await menu.getByRole('menuitem', { name: 'React with heart', exact: true }).click();
     await expect(menu).toHaveCount(0);
     const reactions = row.locator('[data-slot="bubble-reactions"]');

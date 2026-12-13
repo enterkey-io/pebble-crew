@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
+import { longPress } from '../chat-workspace/message-focus-driver';
 test.use({ serviceWorkers: 'block' });
 
-test('touch reaction picker stays inside the screen and works without hover', async ({
+test('long-press reaction strip stays inside the screen and works without hover', async ({
   page,
   context,
 }, info) => {
@@ -10,8 +11,8 @@ test('touch reaction picker stays inside the screen and works without hover', as
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const row = page.locator('[data-message-id="28"]');
-  await row.getByRole('button', { name: 'React to message', exact: true }).tap();
-  const menu = page.getByRole('menu');
+  await longPress(page, row);
+  const menu = page.getByRole('menu', { name: 'React to message', exact: true });
   await menu.evaluate(async (node) => {
     await Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished));
   });

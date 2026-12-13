@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { touchOnly } from './message-focus-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -58,9 +59,16 @@ test('installed chat uses standard user bubbles, unboxed replies and separate ac
   const maximum = page.viewportSize()!.width < 768 ? 0.85 : 0.8;
   expect(surface.width / frame.width).toBeGreaterThan(maximum - 0.01);
   expect(surface.width / frame.width).toBeLessThan(maximum + 0.01);
+  const touch = await touchOnly(page);
   for (const row of [user, agent]) {
     const content = (await row.locator('[data-slot="bubble-content"]').boundingBox())!;
     const footer = row.locator('[data-slot="message-footer"]');
+    if (touch) {
+      // Touch has no action row; a long-press opens the actions (message-focus.spec).
+      expect((await footer.boundingBox())!.height).toBeLessThanOrEqual(1);
+      await expect(footer.locator('time')).toHaveCount(0);
+      continue;
+    }
     const bounds = (await footer.boundingBox())!;
     expect(bounds.y).toBeGreaterThanOrEqual(content.y + content.height);
     // Times live in the ••• menu and in the centered chat times, not on every message.
