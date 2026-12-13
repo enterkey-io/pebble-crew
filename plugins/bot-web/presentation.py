@@ -134,7 +134,9 @@ def _mark_bot_reads(service, bots, reads):
     for bot in bots:
         key = f"bot:{bot['id']}:{bot.get('cursor_type', 'count')}:{bot.get('conversation_id', '')}"
         bot['read_key'] = key
-        bot['unread'] = bot.get('cursor', 0) > reads.get(key, bot.get('cursor', 0))
+        # read_cursor is the owner's saved position; the web app draws NEW after it.
+        bot['read_cursor'] = reads.get(key, bot.get('cursor', 0))
+        bot['unread'] = bot.get('cursor', 0) > bot['read_cursor']
         if key not in reads:
             with service.store.db:
                 service.store.db.execute('INSERT OR IGNORE INTO read_cursors VALUES(?,?)', (key, bot.get('cursor', 0)))
@@ -147,7 +149,8 @@ def _mark_room_reads(service, rooms, reads):
         room['read_key'] = key
         message_seq = latest_message_seq(str(room.get('room_id', ''))) if room.get('room_id') else None
         room['cursor'] = room.get('latest_seq', 0) if message_seq is None else min(message_seq, room.get('latest_seq', message_seq))
-        room['unread'] = room['cursor'] > reads.get(key, room['cursor'])
+        room['read_cursor'] = reads.get(key, room['cursor'])
+        room['unread'] = room['cursor'] > room['read_cursor']
         if key not in reads:
             with service.store.db:
                 service.store.db.execute('INSERT OR IGNORE INTO read_cursors VALUES(?,?)', (key, room['cursor']))

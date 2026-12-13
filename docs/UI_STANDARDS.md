@@ -655,3 +655,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The transcript no longer prints a day heading for each date. A centered time ("Today 9:41 AM", "Yesterday 6:02 PM", "Tue, Dec 8 10:15 AM", with the year only when it differs) shows before the day's first message and before any message that follows `chat.time-gap-minutes` (60) of quiet. Cards follow the same rule. Undated items never get a label. Each message keeps its exact time in its action row until the message menu carries it.
 - Why: The owner approved a one-hour gap and asked for times only at the day's first message or after a long quiet gap.
 - Evidence: The [chat times spec](../test/chat-workspace/chat-times.spec.ts) renders a day-old message, a same-day run with a 59-minute gap and one with a 61-minute gap, and expects exactly three labels in the right places. With the gap rule removed it finds two. The [unit test](../apps/web/src/chat/time-markers.test.ts) covers the day rollover, undated items and the label formats.
+
+### UI-chat-new-divider NEW marks where unread pebble messages start
+
+- Date: 2026-12-13
+- Decision: The bridge snapshot now includes each chat's and crew's saved `read_cursor`. Messages carry a `position` that can be compared with it (the native row id, or the room seq). When a chat opens, `chat/unread-divider.ts` fixes the first pebble message past that position, and the transcript draws a thin `unread` line with NEW above it. The divider doesn't move while you read, and it goes away when you leave. Chats with a legacy count cursor show no divider.
+- Why: The owner asked for a NEW divider before unread messages.
+- Evidence: The [divider spec](../test/chat-workspace/unread-divider.spec.ts) opens a chat read up to row 20 and finds NEW above row 21. A read chat shows none. With the read position dropped, the first check fails. The [unit test](../apps/web/src/chat/unread-divider.test.ts) covers owner and tool rows and pending messages. The [bridge test](../test/plugin/test_presentation.py) checks that `read_cursor` follows the saved read position for chats and crews.

@@ -15,6 +15,8 @@ export type ConversationMessage = {
   role: 'user' | 'assistant' | 'tool';
   text: string;
   id?: string | undefined;
+  /** Position comparable with the conversation's read cursor (native row id, room seq). */
+  position?: number | undefined;
   messageUid?: string;
   renderKey?: string | undefined;
   author?: string | undefined;
@@ -261,6 +263,10 @@ export function decodeNativeMessages(value: unknown): ConversationMessage[] {
             : '',
       ...stable,
       id: identity(data.row_id),
+      position:
+        typeof data.row_id === 'number' && Number.isSafeInteger(data.row_id)
+          ? data.row_id
+          : undefined,
       timestamp: timestamp(data.timestamp),
       reactions: decodeMessageReactions(metadata?.reactions),
       ...(data.shared_files !== undefined
@@ -383,6 +389,8 @@ export function decodeRoomMessages(value: unknown): ConversationMessage[] {
       role: event.kind === 'message.user' ? 'user' : 'assistant',
       text: boundedText(payload.text),
       id: identity(event.event_id ?? event.seq),
+      position:
+        typeof event.seq === 'number' && Number.isSafeInteger(event.seq) ? event.seq : undefined,
       author: author ? boundedText(author, 512) : undefined,
       timestamp: timestamp(event.created_at),
       reactions: decodeMessageReactions(payload.reactions),

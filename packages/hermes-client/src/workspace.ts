@@ -92,6 +92,7 @@ function decodeBot(value: unknown) {
     ...optional(data, 'deleted', boolean),
     ...optional(data, 'preview', (v) => text(v, 500)),
     ...optional(data, 'cursor', counter),
+    ...optional(data, 'read_cursor', counter),
     ...optional(data, 'last_activity', (v) => {
       if (typeof v !== 'number' || !Number.isFinite(v) || v < 0)
         throw new ClientError('INVALID_RESPONSE');
