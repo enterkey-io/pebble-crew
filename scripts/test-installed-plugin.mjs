@@ -293,16 +293,21 @@ try {
   await expect(message).toBeEnabled();
   await expect.poll(() => browserHandshake?.sequence ?? 0).toBeGreaterThan(0);
   recoverableOwner = browserHandshake.recovery;
-  await message.fill('/');
-  await expect(page.getByRole('option').filter({ hasText: '/model' }).first()).toBeVisible();
-  await message.fill('/model');
-  await page.getByRole('button', { name: 'Send message', exact: true }).click();
-  const modelPicker = page.getByRole('dialog', { name: 'Choose a model', exact: true });
-  await expect(modelPicker).toContainText('Current: fixture-model');
-  await expect(modelPicker.getByRole('option', { name: 'fixture', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(modelPicker).toHaveCount(0);
-  checks.native_slash_catalog_and_model_picker_are_packaged = true;
+  // The picker belongs to the candidate's web app; the pinned previous release
+  // predates it, so an upgrade journey checks it once the candidate is served.
+  async function assertCandidateModelPicker() {
+    await message.fill('/');
+    await expect(page.getByRole('option').filter({ hasText: '/model' }).first()).toBeVisible();
+    await message.fill('/model');
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    const modelPicker = page.getByRole('dialog', { name: 'Choose a model', exact: true });
+    await expect(modelPicker).toContainText('Current: fixture-model');
+    await expect(modelPicker.getByRole('option', { name: 'fixture', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modelPicker).toHaveCount(0);
+    checks.native_slash_catalog_and_model_picker_are_packaged = true;
+  }
+  if (!process.env.WORKSPACE_PREVIOUS_ARCHIVE) await assertCandidateModelPicker();
   await message.fill('Synthetic installed plugin round trip');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page.getByText('Native fixture reply', { exact: true }).last()).toBeVisible();
@@ -408,6 +413,7 @@ try {
       accountImage,
     );
     checks.actual_previous_release_upgrade_preserves_account_photo = true;
+    await assertCandidateModelPicker();
     console.log('Actual previous-release to candidate host-first upgrade passed.');
     await exerciseRestarts(true);
   }
