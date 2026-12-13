@@ -100,6 +100,8 @@ test('private voice setup, Snow and selected-Pebble message colors', async ({
   context,
 }, info) => {
   await installFixture(context, { voice: true });
+  // Pebble-colored bubbles are an opt-in setting; neutral is the default.
+  await context.addInitScript(() => localStorage.setItem('pebble-crew.chat-bubbles', 'pebble'));
   let configured = false,
     keyConfirmed = false,
     setupComplete = false,

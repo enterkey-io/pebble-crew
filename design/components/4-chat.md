@@ -1,0 +1,100 @@
+# Chat
+
+## Message bubbles {#bubbles}
+
+- **Source:** `apps/web/src/components/ui/bubble.tsx`, `apps/web/src/components/ai-elements/message.tsx`, `apps/web/src/MessageBody.tsx`, `apps/web/src/chat/bubble-color.ts`
+- **Anatomy:** your messages are on the right in the `owner` bubble (charcoal in dark, black in light, or the Pebble color when that setting is on). Pebble messages are on the left in the grey `bubble-pebble`. Group chats add the author's name above a run of messages. Bubbles hold Markdown, code blocks with Copy, mentions, images and files. Reactions sit on the lower outside corner.
+- **States:** sending (slightly faded), sent, failed (a retry line), streaming (text grows, no per-word animation), edited by a reaction, and selected (lifted, during a long-press).
+- **Light and dark:** see the Chat tokens. Code blocks use `card` with a hairline.
+- **Phone and desktop:** up to 85% wide on phone and 75% on desktop. Text is `text-chat`.
+- **Motion:** your bubble rises out of the composer and scales from 0.96. Replies fade and rise once with `smooth`.
+- **Do:** group consecutive messages from one author.
+- **Don't:** print a time or an action row under every message.
+
+## Times, day labels and the NEW divider {#timeline}
+
+- **Source:** `apps/web/src/chat/Transcript.tsx`
+- **Anatomy:** a centered `text-caption` time in `muted-foreground` ("Today 9:41", "Yesterday 18:02", "Mon, Dec 8 10:15"). The NEW divider is a thin `unread` line with NEW in the middle.
+- **States:** a time shows before the day's first message or after `chat.time-gap-minutes` of quiet. NEW shows above the first unread message when the chat opens and stays until you leave.
+- **Light and dark:** muted text. NEW uses `unread` at full strength for the label and half for the line.
+- **Phone and desktop:** the same.
+- **Motion:** NEW fades out over `motion-slow` when you leave the chat.
+- **Do:** put the exact time of any message in its menu.
+- **Don't:** show seconds or time zones.
+
+## Message actions {#message-actions}
+
+- **Source:** `apps/web/src/chat/Transcript.tsx`, `apps/web/src/chat/MessageReactions.tsx`, `apps/web/src/ui/primitives.tsx`
+- **Anatomy:** on desktop hover, a small icon row beside the bubble: react (emoji), reply, ••• (Copy, sent time). Right-click opens the same menu. On touch, a long-press lifts the bubble, dims and blurs the rest, and shows a reaction strip above and the menu below.
+- **States:** hidden, hover row, menu open, reaction strip open, reacted (your reaction shown on the bubble), and unavailable (pending messages have no actions).
+- **Light and dark:** icons in `muted-foreground`. The strip and menu are glass and `popover`.
+- **Phone and desktop:** hover and right-click on desktop. Long-press (`gesture.long-press-ms`) on touch.
+- **Motion:** the lift scales to `gesture.lift-scale` with `smooth`. The menu springs out from the bubble, and the dimmed backdrop fades over `motion-overlay`.
+- **Do:** keep the same actions on every platform.
+- **Don't:** keep action rows visible when not hovering.
+
+## Reactions {#reactions}
+
+- **Source:** `apps/web/src/chat/MessageReactions.tsx`, `apps/web/src/chat/reactions.ts`
+- **Anatomy:** emoji with counts in a transparent row on the bubble's lower outside corner. The picker is a horizontal glass strip.
+- **States:** none, yours, someone else's, both, and arriving while a reply streams.
+- **Light and dark:** transparent, borderless and shadowless on the bubble.
+- **Phone and desktop:** the picker stays inside the screen on phone.
+- **Motion:** a new reaction pops from 0.8 with `snappy`.
+- **Do:** let pebbles react too.
+- **Don't:** add borders or fills to reactions.
+
+## Reply quote {#reply-quote}
+
+- **Source:** `apps/web/src/chat/ConversationInput.tsx`
+- **Anatomy:** a chip above the composer field with a quote glyph, the first words of the quoted message in quotes, and ✕. The placeholder becomes "Reply…".
+- **States:** none, quoting, sent (the quote travels with your message), and removed.
+- **Light and dark:** `muted-foreground` text inside the composer.
+- **Phone and desktop:** the same.
+- **Motion:** the chip grows the composer with `smooth`.
+- **Do:** keep one quote at a time.
+- **Don't:** thread messages. Replies stay in the timeline.
+
+## Composer {#composer}
+
+- **Source:** `apps/web/src/chat/ConversationInput.tsx`, `apps/web/src/components/ai-elements/prompt-input.tsx`, `apps/web/src/chat/ComposerAction.tsx`, `apps/web/src/voice/Dictation.tsx`
+- **Anatomy:** a glass pill. + on the left (photos, files, commands), the field in the middle, and one action spot on the right: voice when empty, Send while typing, Stop while a pebble works. Attachments show as chips above the field, and the model picker sits beside +.
+- **States:** empty, typing, multi-line (grows to a limit), with attachments, uploading, dictating (live words), sending, working (Stop), offline (disabled, draft kept), and quoting.
+- **Light and dark:** `composer` fill with a `composer-border` hairline and glass blur.
+- **Phone and desktop:** above the keyboard and safe area on phone (16 px or more text). Centered under the transcript on desktop.
+- **Motion:** the action icon cross-fades over `motion-hover`. Height changes spring with `smooth`.
+- **Do:** keep the field and the action centers aligned.
+- **Don't:** add buttons to the right of the action spot.
+
+## Progress line and activity {#activity}
+
+- **Source:** `apps/web/src/chat/ActivityLine.tsx`, `apps/web/src/components/ai-elements/tool.tsx`, `apps/web/src/components/ai-elements/chain-of-thought.tsx`, `apps/web/src/components/ai-elements/activity-icons.ts`
+- **Anatomy:** a "••• caption" line under the last message while a pebble works ("Reading files"). Tool and activity rows collapse into a group with operation icons, and expand to show each step.
+- **States:** working (a shimmering caption), settled (the caption fades), expanded, collapsed, failed step, and reduced motion (no shimmer).
+- **Light and dark:** `muted-foreground` text, with no fill.
+- **Phone and desktop:** the same.
+- **Motion:** captions cross-fade over `motion-hover`. The lane never jumps when work ends.
+- **Do:** keep captions short and factual.
+- **Don't:** revive an old caption for a new run.
+
+## Approval and request cards {#approval-cards}
+
+- **Source:** `apps/web/src/components/ai-elements/confirmation.tsx`, `apps/web/src/chat/ConversationRequests.tsx`, `apps/web/src/chat/RequestReview.tsx`, `apps/web/src/chat/QuestionCards.tsx`, `apps/web/src/chat/SecretCards.tsx`
+- **Anatomy:** a `card` with an 18 px radius. A title says what the pebble wants ("Run a command?"), then the details (the command in mono, a role change, a question with options, or a secret field), then round ✕ and ✓ buttons on the right, or the choices.
+- **States:** pending, approving, approved (collapses to a one-line receipt), denied, dismissed and withdrawn (removed), blocked (the reason plus Dismiss), failed (the receipt plus the reason), and session or always scopes where native offers them.
+- **Light and dark:** `card` with a hairline. ✓ is `primary`, and ✕ is `secondary`.
+- **Phone and desktop:** full width in the transcript on phone, the transcript column on desktop.
+- **Motion:** cards rise in with `smooth`. Receipts collapse height with `gentle`.
+- **Do:** let each card stand alone. Approving one never strands the others.
+- **Don't:** offer broader permission scopes than the request.
+
+## Voice call bar {#voice-bar}
+
+- **Source:** `apps/web/src/voice/VoiceCallBar.tsx`, `apps/web/src/voice/VoicePanel.tsx`, `apps/web/src/components/ai-elements/audio-activity.tsx`
+- **Anatomy:** a glass bar with the pebble's avatar, an audio-activity meter, the elapsed time, mute and end.
+- **States:** connecting, live, muted, speaking (the meter moves), ended, and failed (the reason).
+- **Light and dark:** glass. End is `destructive-solid`.
+- **Phone and desktop:** above the composer on both.
+- **Motion:** the bar slides down with `smooth`. The meter follows the audio directly and stays still under Reduce Motion.
+- **Do:** start calls from the composer.
+- **Don't:** add a call button to the chat header.

@@ -73,15 +73,20 @@ Both themes are designed together. A change to one theme ships with its pair.
 
 Build with the owned shadcn/Radix kit in `apps/web/src/components`. Add a variant to a shared component rather than restyling it in place.
 
-- **Bubbles:** `owner` for your messages (neutral by default; the Pebble color stays available in Settings) and grey `bubble-pebble` for pebbles. Markdown, code and media render inside.
-- **Chat header:** a floating glass pill with the avatar and "Name · Role", plus a round details button. There's no bar and no call button; calls live in the composer.
-- **Composer:** a glass pill with + on the left and one action spot on the right (voice when empty, Send while typing, Stop while running). A reply quote sits above the field.
-- **Approval cards:** a rounded card with the request, then round ✕ and ✓ buttons. Answered cards collapse to a one-line receipt.
-- **Progress line:** a "••• caption" line under the last message while a pebble works.
-- **Pins:** large avatars on the phone home screen and compact ones on desktop, with the Main star and status badges.
-- **Sheets:** they rise from the bottom on phones and push sub-pages (Library, Routines, Tools & skills). On desktop the same content opens in the right panel or a dialog.
-- **Chips:** a kind filter (All, Media, Files; or Pebbles, Messages, Files…). The selected chip is `primary`.
-- **Menus:** glass menus that open from where you pressed.
+The component library lives in `design/components/`, one file per group, with one entry per part of the app. Each entry names its source files and covers anatomy, states, light and dark, phone and desktop, motion, and do and don't. `design/examples/<id>.html` holds its live example, which the [reference page](docs/design/index.html) renders in both themes. `npm run tokens` validates every entry (required fields, unique ids, source paths that exist) and `check:ui` fails when one is missing a field or the page is stale.
+
+| Group      | Parts                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Navigation | phone, desktop and narrow sidebars, sidebar header, account button, pins, sections, rows, drag and reorder, mode switch, startup  |
+| Controls   | buttons, switches, segmented control, chips, inputs, search field, selects, sliders, pickers, avatar picker, tooltips             |
+| Lists      | grouped lists, search results, media library grid, files, routines, tools and skills, settings, connections, devices, suggestions |
+| Chat       | bubbles, timeline (times and NEW divider), message actions, reactions, reply quote, composer, activity, approval cards, voice bar |
+| Surfaces   | chat header, sheets, details panel, dialogs, menus, command palette, image viewer, document reader, computer view, toasts         |
+| States     | empty, loading, errors, disabled                                                                                                  |
+| Identity   | avatars, owner photo, labels and badges                                                                                           |
+| Screens    | settings, pebble details, edit pebble, new pebble, tasks board, task editor, org chart                                            |
+
+When you add or change a UI part, update its entry and example in the same change. A new part gets a new entry.
 
 ## 8. Interaction patterns
 
