@@ -212,12 +212,26 @@ try {
     240000,
   );
   const state = fixture.state;
-  async function control(action) {
-    const response = await fetch(`http://127.0.0.1:${fixture.control_port}/${action}`, {
-      method: 'POST',
+  // Upgrade steps can outlast fetch's fixed 300 s header timeout on a loaded host;
+  // the fixture bounds each native command itself.
+  function control(action) {
+    return new Promise((resolve, reject) => {
+      const call = request(
+        { host: '127.0.0.1', port: fixture.control_port, path: `/${action}`, method: 'POST' },
+        (response) => {
+          let body = '';
+          response.setEncoding('utf8');
+          response.on('data', (chunk) => (body += chunk));
+          response.on('end', () => {
+            if (response.statusCode !== 200) reject(new Error(body));
+            else resolve(JSON.parse(body));
+          });
+          response.on('error', reject);
+        },
+      );
+      call.on('error', reject);
+      call.end();
     });
-    if (!response.ok) throw new Error(await response.text());
-    return response.json();
   }
   const publicVerified = await control('verify');
   checks.public_https_stream_ready_and_heartbeat = publicVerified.ready;
