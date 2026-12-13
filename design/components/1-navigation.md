@@ -1,0 +1,122 @@
+# Navigation and shell
+
+## Sidebar on phone {#sidebar-phone}
+
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/ui/OrganizationRail.tsx`, `apps/web/src/ui/mobile.css`
+- **Anatomy:** The home screen, top to bottom: your photo (account button) on the left, the centered wordmark, + on the right. Then the Chat/Tasks switch when Tasks is on, the pins row, the sections with their rows, and the floating full-width search bar at the bottom. The swoosh sits behind it all.
+- **States:** default, scrolled (the header turns to glass), a reordering drag, empty (no pebbles yet: one row to create the first), and offline (the badge on your photo turns grey).
+- **Light and dark:** a black or cool-white page with the `rail` tone behind the list. The swoosh is dim in dark and a pale lavender in light.
+- **Phone and desktop:** phone only. Desktop uses the persistent sidebar.
+- **Motion:** opening a chat pushes it in from the right while home moves back 30% and dims. Swipe back follows the finger. Rows rise in with `motion-stagger` on first load.
+- **Do:** keep search at the bottom, full width.
+- **Don't:** add a bottom tab bar, a connectors grid, or a second search entry.
+
+## Sidebar on desktop {#sidebar-desktop}
+
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/ui/WorkspacePanels.tsx`, `apps/web/src/ui/layout.css`
+- **Anatomy:** A persistent resizable column with the wordmark, search and + at the top, compact pins, quiet section labels, two-line rows (no times), and a footer with your photo, name and status line plus one icon button.
+- **States:** default, resized (280–960 px), collapsed into the narrow rail, and reordering.
+- **Light and dark:** the `rail` surface with the rail swoosh. Selection uses `surface-selected`, never purple.
+- **Phone and desktop:** desktop only (768 px and wider).
+- **Motion:** resizing is direct. Collapsing springs with `smooth`. Reflow after a reorder uses `gentle`.
+- **Do:** keep it visible while chatting. Its own layout, not a stretched phone.
+- **Don't:** show per-row times here, or role chips with fills.
+
+## Narrow avatar rail {#sidebar-narrow}
+
+- **Source:** `apps/web/src/chat/Rail.tsx`
+- **Anatomy:** a single column of avatars with status badges, thin section dividers, and + and search at the top.
+- **States:** default, hover (a tooltip with "Name · Role"), selected (`surface-selected` behind the avatar), unread and attention badges.
+- **Light and dark:** as the desktop sidebar.
+- **Phone and desktop:** desktop windows too narrow for the full sidebar.
+- **Motion:** it morphs from the full sidebar with a `smooth` spring. Labels fade out first.
+- **Do:** keep every pebble reachable.
+- **Don't:** hide unread or attention states.
+
+## Sidebar header and + menu {#sidebar-header}
+
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/SidebarTitleSetting.tsx`
+- **Anatomy:** the wordmark (the Sidebar title setting, in Caprasimo), a round glass + button that opens a menu (New pebble, New group chat, New section), and the account button.
+- **States:** default, pressed, menu open, and a custom title.
+- **Light and dark:** glass circle buttons. The wordmark is `foreground`.
+- **Phone and desktop:** centered on phone, left-aligned on desktop.
+- **Motion:** the menu springs from the button with `smooth`, and items fade in with `motion-overlay`.
+- **Do:** keep the menu to creation actions.
+- **Don't:** put settings or navigation in the + menu.
+
+## Account button and connection badge {#account-button}
+
+- **Source:** `apps/web/src/OwnerPhoto.tsx`, `apps/web/src/ui/StatusDot.tsx`, `apps/web/src/OwnerAccount.tsx`
+- **Anatomy:** your photo in a glass circle with a small status dot, which is the Hermes connection. The menu holds Org chart, Settings and Sign out, and Settings shows the connection label.
+- **States:** connected (`success`), reconnecting (muted, pulsing), offline (grey), and menu open.
+- **Light and dark:** the dot keeps a 2 px ring in the page color so it reads on any photo.
+- **Phone and desktop:** top left of home on phone. The sidebar footer on desktop, with your name and the status in words.
+- **Motion:** the dot changes color over `motion-overlay`. Reconnecting pulses slowly, and stops under Reduce Motion.
+- **Do:** say the connection state in words somewhere it can be read.
+- **Don't:** use red for a normal reconnect.
+
+## Pins {#pins}
+
+- **Source:** `apps/web/src/ui/PebbleTile.tsx`, `apps/web/src/ui/OrganizationRail.tsx`
+- **Anatomy:** an avatar with "Name · Role" under it (two lines, truncated), the Main star badge, and a presence badge (unread, attention, active).
+- **States:** default, selected (a `surface-selected` tile), pressed, dragging (lifted 1.03), unread, attention (gold), active (a breathing avatar), and the Main pebble.
+- **Light and dark:** a transparent tile, with `surface-selected` when chosen.
+- **Phone and desktop:** big (about 72 px avatars, three across) on the phone home screen. Compact on desktop.
+- **Motion:** press scales to `gesture.press-scale`. Reorder lifts and neighbors spring aside with `gentle`.
+- **Do:** limit pins to the people you talk to most.
+- **Don't:** add text badges or counts on pins. The dot is enough.
+
+## Sections {#sections}
+
+- **Source:** `apps/web/src/ui/OrganizationRail.tsx`, `apps/web/src/ui/organization.ts`
+- **Anatomy:** a quiet uppercase-free label in `muted-foreground` with a chevron, then its rows. A context menu (hold or right-click) has Rename, Collapse and Remove section.
+- **States:** expanded, collapsed (with an unread summary dot), dragging (header lifted), insertion gap (a 40 px space), renaming (an inline field), and empty.
+- **Light and dark:** text only, with no fill or border.
+- **Phone and desktop:** the same on both. Touch reorders by holding, then moving the same finger.
+- **Motion:** height springs with `gentle`, and the chevron rotates. The insertion gap opens with `gentle`.
+- **Do:** keep sections as organization only. They never change chat membership.
+- **Don't:** add grip handles or Move up/down items.
+
+## Chat rows {#rows}
+
+- **Source:** `apps/web/src/ui/NavigationItem.tsx`, `apps/web/src/chat/Rail.tsx`, `apps/web/src/ui/CrewFaces.tsx`, `apps/web/src/chat/preview-text.ts`
+- **Anatomy:** an avatar (or stacked faces with +N for a group), "Name · Role" on the first line, and a preview in `muted-foreground` on the second. On phone a time sits at the right, and an unread dot or attention mark follows it.
+- **States:** default, hover (`surface-hover`), pressed, selected (`surface-selected`), unread (a blue dot, bolder name), attention (gold), active (a working caption replaces the preview), shortcut (an arrow glyph), and dragging.
+- **Light and dark:** no borders. States are fills only.
+- **Phone and desktop:** phone rows show times. Desktop rows don't.
+- **Motion:** press highlights after `gesture.press-delay-ms`. Rows reflow with `gentle`.
+- **Do:** keep previews to one line, with Markdown stripped.
+- **Don't:** use filled role chips or colored row backgrounds.
+
+## Drag states {#drag}
+
+- **Source:** `apps/web/src/ui/rail-drag.ts`, `apps/web/src/ui/rail-drop.ts`, `apps/web/src/ui/hold-drag.ts`
+- **Anatomy:** a lifted copy that follows the pointer, a dimmed source, an insertion gap or row edge marking the target, and the list auto-scrolling near its edges.
+- **States:** idle, armed (touch held), lifted, over a target, dropped (saves once), and cancelled (saves nothing).
+- **Light and dark:** the lifted copy uses `popover` with `shadow-glass`.
+- **Phone and desktop:** native drag for mouse and trackpad. A hold then drag on touch.
+- **Motion:** lift scales to `gesture.lift-scale`, and neighbors move with `gentle`. Drop settles with `smooth`.
+- **Do:** let movement before the hold scroll the list.
+- **Don't:** show drag handles.
+
+## Chat and Tasks switch {#mode-switch}
+
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/components/ui/toggle-group.tsx`
+- **Anatomy:** a two-segment glass control with Chat and Tasks.
+- **States:** Chat selected, Tasks selected, and hidden (Tasks is off in Settings).
+- **Light and dark:** the selected segment is `primary` on glass.
+- **Phone and desktop:** under the header on both.
+- **Motion:** the selected pill glides between segments with `snappy`.
+- **Do:** show it only when Tasks is on.
+- **Don't:** add more modes here.
+
+## Startup and connection banners {#startup}
+
+- **Source:** `apps/web/src/StartupScreen.tsx`, `apps/web/public/offline.html`, `apps/web/src/chat/ConversationAttention.tsx`
+- **Anatomy:** the startup screen (the Main pebble's greeting and the wordmark on the background), the offline page, and an inline reconnecting line.
+- **States:** starting, signing in, ready (fades into the app), reconnecting, and offline.
+- **Light and dark:** the page background. Text in `foreground` and `muted-foreground`.
+- **Phone and desktop:** the same.
+- **Motion:** the shell fades in after startup, and the swoosh drifts into place over `motion-slow`.
+- **Do:** keep the last good screen visible while reconnecting.
+- **Don't:** flash a red banner for a short reconnect.
