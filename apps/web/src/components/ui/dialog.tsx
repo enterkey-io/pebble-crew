@@ -4,6 +4,7 @@ import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
+import { useSheetDrag } from '@/ui/sheet-drag';
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -43,6 +44,7 @@ function DialogContent({
   showCloseButton = true,
   variant = 'default',
   size = 'default',
+  ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -50,10 +52,23 @@ function DialogContent({
   /** palette: the ⌘K palette on desktop, a full-screen sheet on a phone. */
   size?: 'default' | 'editor' | 'content' | 'palette';
 }) {
+  // The content mounts only while open, so the drag follows the element itself.
+  const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
+  useSheetDrag(sheet, '[data-slot="dialog-grabber"]');
+  // Keep the caller's ref working alongside the sheet's own.
+  const attach = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      setSheet(node);
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay className={variant === 'image' ? 'bg-black' : undefined} />
       <DialogPrimitive.Content
+        ref={attach}
         data-slot="dialog-content"
         data-variant={variant}
         className={cn(
@@ -71,6 +86,14 @@ function DialogContent({
         )}
         {...props}
       >
+        {variant !== 'image' && size !== 'palette' && (
+          // Touch only: the grabber drags the sheet down to dismiss it.
+          <div
+            data-slot="dialog-grabber"
+            aria-hidden="true"
+            className="absolute inset-x-12 top-0 z-10 hidden h-7 touch-none any-pointer-coarse:block before:absolute before:top-2 before:left-1/2 before:h-1 before:w-9 before:-translate-x-1/2 before:rounded-full before:bg-muted-foreground/40"
+          />
+        )}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
