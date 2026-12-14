@@ -951,11 +951,22 @@
 }
 @media (max-width: 767px) {
   /* Back, the name pill and Call, like the reference (DESIGN.md, Chat header). */
+  /* Equal edge tracks, sized for the wider side, keep the pill centered while
+     it truncates; Back grows with an unread count, the right side with actions. */
   .pc-chat-header {
+    --chat-header-edge: 44px;
     display: grid;
-    grid-template-columns: 1fr minmax(0, max-content) 1fr;
+    grid-template-columns:
+      minmax(var(--chat-header-edge), 1fr) minmax(0, max-content)
+      minmax(var(--chat-header-edge), 1fr);
     padding: 0 16px;
     gap: 10px;
+  }
+  .pc-chat-header:has(> .pc-header-back[data-unread]) {
+    --chat-header-edge: 84px;
+  }
+  .pc-chat-header[data-has-requests='true'] {
+    --chat-header-edge: 96px;
   }
   .pc-chat-header > .pc-header-back {
     justify-self: start;

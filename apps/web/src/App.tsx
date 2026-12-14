@@ -2802,7 +2802,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       <DocumentActions.Provider value={openDocument}>
         <main
           data-live-updates={streamState}
-          className={`pc-shell workspace ${settings && settingsTab !== 'agents' ? 'editing' : ''} ${(details || documentReader.state) && area === 'chat' && phone && !settings && !orgOpen ? 'phone-details' : ''}`}
+          className={`pc-shell workspace ${settings && settingsTab !== 'agents' ? 'editing' : ''}`}
         >
           {proactiveOpen && workspace && work.catalog?.capabilities.proactive && (
             <ProactiveSetup

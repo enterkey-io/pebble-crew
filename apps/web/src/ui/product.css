@@ -36,12 +36,6 @@
     animation: none;
   }
 }
-.workspace.phone-details .conversation {
-  width: 0;
-  flex: 0;
-  overflow: hidden;
-  visibility: hidden;
-}
 .pc-details .identity-summary .handle {
   color: var(--muted-foreground);
   font-size: var(--text-caption);
