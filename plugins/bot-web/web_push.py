@@ -74,7 +74,10 @@ def alert(origin, title, body, *, tag, profile='', badge=None):
                     'data': {'profile': profile}}
     if badge is not None:
         notification['app_badge'] = str(badge)
-    return {'web_push': 8030, 'mutable': True, 'notification': notification}
+    # The top-level copies serve service workers installed before this format; a phone
+    # keeps its old worker until the app is next opened. Declarative parsing ignores them.
+    return {'web_push': 8030, 'mutable': True, 'notification': notification,
+            'title': notification['title'], 'body': notification['body'], 'tag': tag, 'profile': profile}
 
 
 class WebPush:

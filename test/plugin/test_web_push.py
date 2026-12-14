@@ -118,7 +118,8 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.push.invoke('push.subscribe', self.device.params()))['devices'], 1)
         self.assertEqual(self.received(), [{'web_push': 8030, 'mutable': True, 'notification': {
             'title': 'Pebble Crew', 'body': 'Alerts are on for new messages.', 'tag': 'pebble-alerts',
-            'lang': 'en', 'dir': 'ltr', 'navigate': 'https://crew.example.test/', 'data': {'profile': ''}}}])
+            'lang': 'en', 'dir': 'ltr', 'navigate': 'https://crew.example.test/', 'data': {'profile': ''}},
+            'title': 'Pebble Crew', 'body': 'Alerts are on for new messages.', 'tag': 'pebble-alerts', 'profile': ''}])
         headers = dict(self.posts[0].header_items())
         self.assertEqual(headers['Content-encoding'], 'aes128gcm')
         self.assertNotIn('Topic', headers)  # Apple refused it with BadWebPushTopic.
@@ -157,6 +158,9 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         await self.push.reply({**reply, 'payload': {'text': '[PEBBLE_NO_REPLY]'}})
         self.assertEqual(self.shown(), ARLO)
         self.assertNotIn('Three tasks', json.dumps(self.received()))
+        # A phone still running the previous service worker reads the top-level copy.
+        self.assertEqual({key: self.received()[0][key] for key in ('title', 'body', 'tag', 'profile')},
+                         {'title': 'Arlo', 'body': 'New message from Arlo', 'tag': 'arlo', 'profile': 'arlo'})
 
     async def test_messages_without_a_reply_event_alert_once_and_owner_messages_do_not(self):
         now = [1000.0]
