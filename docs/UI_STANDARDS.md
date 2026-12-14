@@ -851,3 +851,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: General settings use the shared `GroupedList` and `GroupedRow`: Appearance (Appearance, Chat bubbles), Sidebar (App title), Notifications (Message alerts) and Features (Tasks, Proactive help), each labeled with an `h2` under the Settings title. Row titles stay on one line, descriptions wrap, controls keep their size, and a row holding a form gives the field the room. Account, Devices and Connections keep their current layouts for now.
 - Why: Draft 2's approved settings screens use grouped lists, and Pebble details (UI-pebble-details-stack) already does.
 - Evidence: The [appearance](../test/chat-workspace/interface-preferences.spec.ts), [app title](../test/chat-workspace/app-title.spec.ts), [message alerts](../test/chat-workspace/message-alerts.spec.ts) and [optional tasks](../test/chat-workspace/optional-tasks.spec.ts) journeys pass on desktop and phone, including axe; axe's heading-order check was red with `h3` group labels under the `h1` Settings title. Settled phone screenshots were checked: an earlier pass overflowed the row and clipped the title's descenders.
+
+### UI-details-more-menu Pebble details has a ••• menu
+
+- Date: 2026-12-14
+- Decision: Pebble details' top bar has a ••• button (the shared `Menu`, named "More for {name}") opposite Close. It holds Make Main Pebble (enrolled, non-Main pebbles; opens Edit pebble on Role, where the confirmation lives), Copy handle ("@handle") and Open Org chart (closes details first).
+- Why: Draft 2's approved Pebble details screen; these actions had no entry point from a chat.
+- Evidence: The [details checks](../test/chat-workspace/details-navigation.spec.ts) open the menu, read the copied handle from the clipboard, reach Make Main Pebble in the editor and open the Org chart; the copy check was red when the handle lost its "@".

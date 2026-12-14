@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import {
+  AtSign,
   CalendarClock,
   ChevronLeft,
   GitFork,
   Library,
   Monitor,
   Mic,
+  Network,
   Sparkles,
+  Star,
   X,
 } from 'lucide-react';
 import { IconButton } from '../components/ui/icon-button';
@@ -16,6 +19,7 @@ import { Button } from '../components/ui/button';
 import { LoadingBar } from '../components/ui/loading-bar';
 import { GroupedList, GroupedRow } from '../ui/GroupedList';
 import { RoleLabel } from '../ui/RoleLabel';
+import { Menu } from '../ui/primitives';
 import { useTransitions } from '../ui/motion';
 import { RoutineList } from './RoutineList';
 import { FilesPanel } from './FilesPanel';
@@ -56,6 +60,7 @@ export function Inspector({
   onToggle,
   onEdit,
   onClose,
+  onOrgChart,
   sessionId,
   filesVersion,
   target,
@@ -72,6 +77,7 @@ export function Inspector({
   onToggle: (r: Row) => void;
   onEdit: (tab: EditTab) => void;
   onClose: () => void;
+  onOrgChart: () => void;
   sessionId?: string | undefined;
   filesVersion: number;
   target?: { tab: 'files' | 'routines'; id: string } | undefined;
@@ -175,6 +181,24 @@ export function Inspector({
       ) : (
         <>
           <header className="pc-details-bar">
+            {identity && (
+              <Menu
+                label={`More for ${identity.name}`}
+                placement="toolbar"
+                className="pc-details-more"
+                items={[
+                  ...(identity.enrolled && !main
+                    ? [{ label: 'Make Main Pebble', icon: Star, action: () => onEdit('role') }]
+                    : []),
+                  {
+                    label: 'Copy handle',
+                    icon: AtSign,
+                    action: () => void navigator.clipboard.writeText(`@${identity.handle}`),
+                  },
+                  { label: 'Open Org chart', icon: Network, action: onOrgChart },
+                ]}
+              />
+            )}
             <IconButton
               className="details-close"
               label="Close details"
