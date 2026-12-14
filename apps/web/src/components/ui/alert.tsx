@@ -10,6 +10,9 @@ const alertVariants = cva(
         default: 'bg-card text-card-foreground',
         destructive:
           'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
+        // Floating glass notice: text stays foreground, the icon carries the tone.
+        notice:
+          'items-center rounded-2xl border-[var(--glass-border)] bg-popover/95 py-2 pr-2 pl-3 text-foreground shadow-[var(--shadow-glass)] backdrop-blur-[20px] grid-cols-[auto_1fr_auto]! *:[svg]:row-span-1 *:[svg]:translate-y-0 data-[tone=error]:*:[svg]:text-destructive data-[tone=quiet]:*:[svg]:text-muted-foreground',
       },
     },
     defaultVariants: {

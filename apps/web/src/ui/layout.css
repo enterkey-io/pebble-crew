@@ -289,6 +289,31 @@
   flex-direction: column;
   min-height: 0;
 }
+/* Chat notices float just below the header, above the fade (ChatNotice.tsx). */
+.pc-chat-notices {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, calc(100% - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.pc-chat-notices:empty {
+  display: none;
+}
+.pc-chat-notices > * {
+  pointer-events: auto;
+}
+.pc-chat-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
 /* Messages fade and blur as they scroll up under the floating header. */
 .pc-chat-stage::before {
   content: '';
