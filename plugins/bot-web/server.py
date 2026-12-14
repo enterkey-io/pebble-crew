@@ -96,7 +96,9 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
     alerts = None
     if workspace and owner_trust:
         from .web_push import WebPush
-        alerts = WebPush(workspace.store, ops, native, owner_trust.value['origin'])
+        from .presentation import unread_chats
+        alerts = WebPush(workspace.store, ops, native, owner_trust.value['origin'],
+                         unread=lambda: unread_chats(workspace))
 
     @asynccontextmanager
     async def lifespan(app):

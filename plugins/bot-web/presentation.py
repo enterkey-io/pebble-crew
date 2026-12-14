@@ -181,6 +181,14 @@ async def snapshot(service, fresh=False):
     return result
 
 
+async def unread_chats(service):
+    """How many chats the sidebar marks unread: shown Pebbles plus group chats."""
+    data = await snapshot(service)
+    shown = {bot['profile'] for bot in data['bots']}
+    return sum(1 for bot in data['workspace']['bots'] if bot.get('unread') and bot.get('profile') in shown) \
+        + sum(1 for room in data['rooms'] if room.get('unread'))
+
+
 async def invoke(service, operation, params, state, profiles):
     if operation == 'workspace.snapshot':
         fields(params, [])
