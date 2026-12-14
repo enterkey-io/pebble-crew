@@ -161,6 +161,9 @@ export function OrganizationRail({
   });
   const { dragging, target } = drag;
   const move = transitions.spring('gentle');
+  // A section folds like an iOS list: rows fade first while the space closes
+  // on the `smooth` spring, and the sections below move with it.
+  const fold = transitions.spring('smooth');
   /** Native drag from a mouse or trackpad. Touch drags start from a hold (see hold-drag). */
   function sourceEvents(item: RailDrag) {
     return {
@@ -405,7 +408,7 @@ export function OrganizationRail({
           return isSystemSection(section.id) ? (
             <motion.div
               layout="position"
-              transition={move}
+              transition={fold}
               key={section.id}
               className="pc-unsectioned"
               role="group"
@@ -419,7 +422,7 @@ export function OrganizationRail({
               {insertionGap(section.id)}
               <motion.section
                 layout="position"
-                transition={move}
+                transition={fold}
                 key={section.id}
                 className="pc-list"
                 aria-label={section.name}
@@ -484,10 +487,17 @@ export function OrganizationRail({
                 <AnimatePresence initial={false}>
                   {!section.collapsed && (
                     <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: 'auto' }}
-                      exit={{ height: 0 }}
-                      transition={move}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{
+                        height: 'auto',
+                        opacity: 1,
+                        transition: { height: fold, opacity: transitions.fade('overlay') },
+                      }}
+                      exit={{
+                        height: 0,
+                        opacity: 0,
+                        transition: { height: fold, opacity: transitions.fade('hover') },
+                      }}
                       style={{ overflow: 'hidden' }}
                       className="pc-section-items"
                     >

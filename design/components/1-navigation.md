@@ -73,7 +73,7 @@
 - **States:** expanded, collapsed (with an unread summary dot), dragging (header lifted), insertion gap (a 40 px space), renaming (an inline field), and empty.
 - **Light and dark:** text only, with no fill or border.
 - **Phone and desktop:** the same on both. Touch reorders by holding, then moving the same finger.
-- **Motion:** height springs with `gentle`, and the chevron rotates. The insertion gap opens with `gentle`.
+- **Motion:** folding fades the rows out over `motion-hover` (in over `motion-overlay`) while the space closes on the `smooth` spring, and the sections below move with the same spring. The chevron rotates. The insertion gap opens with `gentle`.
 - **Do:** keep sections as organization only. They never change chat membership.
 - **Don't:** add grip handles or Move up/down items.
 
