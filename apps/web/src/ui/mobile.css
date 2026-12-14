@@ -44,6 +44,22 @@
 .pc-phone-pages[data-navigation-open='false'] .pc-mobile-conversation {
   transition-delay: 0s;
 }
+/* Swipe between pages (DESIGN.md): both pages follow the finger, then settle
+   over only the distance left. --pc-swipe-open is 1 on the list, 0 on chat. */
+.pc-phone-pages[data-swiping] .pc-mobile-navigation {
+  transform: translateX(calc(-30% * (1 - var(--pc-swipe-open))));
+  visibility: visible;
+  transition: none;
+}
+.pc-phone-pages[data-swiping] .pc-mobile-conversation {
+  transform: translateX(calc(100% * var(--pc-swipe-open)));
+  visibility: visible;
+  transition: none;
+}
+.pc-phone-pages[data-swipe-release] .pc-mobile-navigation,
+.pc-phone-pages[data-swipe-release] .pc-mobile-conversation {
+  transition-duration: var(--pc-swipe-release), 0s;
+}
 /* Phone home (DESIGN.md, Sidebar on phone): account, centered wordmark, New;
    big pins; "Name · Role" rows with times; Search floats at the bottom. */
 .pc-mobile-navigation .pc-rail-header {
@@ -162,7 +178,7 @@ body:has(.pc-phone-pages[data-native-sidebar-scroll]) {
   overflow: visible;
   overscroll-behavior-y: auto;
 }
-.pc-phone-pages[data-edge-navigation] {
+.pc-phone-pages[data-swipe-navigation] {
   touch-action: pan-y pinch-zoom;
 }
 .pc-shell:has(.pc-phone-pages[data-native-sidebar-scroll]) {
