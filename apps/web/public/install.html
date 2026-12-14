@@ -192,7 +192,7 @@ hermes bot-web verify --public</code></pre>
 <p>activation; preserve private state and native stores.</p>
 <pre><code>hermes bot-web runtime-status
 hermes bot-web update
-# Only if update lists profiles under runtime_sync_required: stop those
+# Only if update lists profiles under restart_required: stop those
 # profiles&#x27; native processes, then
 hermes bot-web sync-runtime --native-idle
 # and restart them through the existing supervisor. Then:
@@ -200,8 +200,8 @@ hermes bot-web verify --public</code></pre>
 <p>The updater stages dependencies and compatibility checks before switching the</p>
 <p>release. The manager adopts it without replacing keys or data, and replaces only</p>
 <p>the owner web service when only the web runtime changed. Failed readiness restores</p>
-<p>the previous release. An empty <code>runtime_sync_required</code> means every enrolled copy</p>
-<p>already matches, so profile gateways keep running.</p>
+<p>the previous release. An empty <code>restart_required</code> means every running gateway</p>
+<p>already has this release&#x27;s plugin code, so profile gateways keep running.</p>
 <p>The new <code>v4</code> host accepts <code>v1</code>, <code>v2</code> and <code>v3</code> runtime copies during the</p>
 <p>maintenance transition. Host-first ordering is required for these upgrades.</p>
 <p>Do not run <code>sync-runtime --source-package</code> before activation for this transition,</p>

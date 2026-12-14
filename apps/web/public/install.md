@@ -251,7 +251,7 @@ activation; preserve private state and native stores.
 ```sh
 hermes bot-web runtime-status
 hermes bot-web update
-# Only if update lists profiles under runtime_sync_required: stop those
+# Only if update lists profiles under restart_required: stop those
 # profiles' native processes, then
 hermes bot-web sync-runtime --native-idle
 # and restart them through the existing supervisor. Then:
@@ -261,8 +261,8 @@ hermes bot-web verify --public
 The updater stages dependencies and compatibility checks before switching the
 release. The manager adopts it without replacing keys or data, and replaces only
 the owner web service when only the web runtime changed. Failed readiness restores
-the previous release. An empty `runtime_sync_required` means every enrolled copy
-already matches, so profile gateways keep running.
+the previous release. An empty `restart_required` means every running gateway
+already has this release's plugin code, so profile gateways keep running.
 
 The new `v4` host accepts `v1`, `v2` and `v3` runtime copies during the
 maintenance transition. Host-first ordering is required for these upgrades.

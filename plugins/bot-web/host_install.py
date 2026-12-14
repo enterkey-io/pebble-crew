@@ -536,14 +536,20 @@ def scopes_between(before, after):
     return {"web" if name.startswith("web-runtime/") else "plugin" for name in names}
 
 
-def runtime_sync_required(directory=None, *, runtime=None):
-    """Enrolled profiles whose runtime copy differs from ``runtime`` (a runtime digest;
-    by default the active release's). When this is empty, profile gateways already have
-    that plugin code on disk and need no stop, sync or restart."""
+def runtime_plan(directory=None, *, target=None, loaded=None):
+    """Which enrolled profiles need their runtime copy synchronized to ``target`` (a runtime
+    digest; by default the active release's) and which need their gateway restarted.
+    ``loaded`` is the digest the running gateways were started from. A copy on disk that
+    matches ``target`` does not prove the process loaded it: the default profile's copy is
+    replaced in place while its gateway runs. So when ``loaded`` differs from ``target``,
+    or is unknown, every enrolled gateway restarts; otherwise only the profiles to sync."""
     status = runtime_status(directory)
-    host = runtime or (status["active_host"] or {}).get("runtime", {}).get("sha256")
-    return sorted(row["profile"] for row in status["profiles"]
-                  if row.get("state") != "not-installed" and (host is None or row.get("sha256") != host))
+    target = target or (status["active_host"] or {}).get("runtime", {}).get("sha256")
+    installed = [row["profile"] for row in status["profiles"] if row.get("state") != "not-installed"]
+    copies = {row["profile"]: row.get("sha256") for row in status["profiles"]}
+    sync = sorted(profile for profile in installed if target is None or copies[profile] != target)
+    restart = sync if target is not None and loaded == target else sorted(installed)
+    return {"runtime_sync_required": sync, "restart_required": restart}
 
 
 def plan_update(source, directory=None):
@@ -554,31 +560,37 @@ def plan_update(source, directory=None):
     directory = Path(directory or state_dir())
     source = Path(source).resolve()
     value = load_install(directory)
-    active = read_private(release_dir(directory, value["active_release"]) / "release.json")["files"]
+    active = release_dir(directory, value["active_release"])
     candidate = checksums_of(release_files(source, version=None))
-    pending = runtime_sync_required(directory, runtime=runtime_evidence(source)["sha256"])
-    return {"changed_parts": sorted(scopes_between(active, candidate)), "runtime_sync_required": pending,
-            "gateway_restart_required": bool(pending)}
+    plan = runtime_plan(directory, target=runtime_evidence(source)["sha256"],
+                        loaded=runtime_evidence(active)["sha256"])
+    return {"changed_parts": sorted(scopes_between(read_private(active / "release.json")["files"], candidate)),
+            **plan, "gateway_restart_required": bool(plan["restart_required"])}
 
 
 def activation_report(directory=None):
-    """What the last activation changed and what the operator still has to do. Profile
-    gateways are restarted only when their runtime copy differs from the active release."""
+    """What the last activation changed and what the operator still has to do. Gateways
+    were started from the previous release's runtime code, so they restart whenever that
+    code changed, even where the copy on disk already matches the active release."""
     directory = Path(directory or state_dir())
     value = load_install(directory)
-    parts = sorted(changed_scopes(directory, value["previous_release"], value["active_release"])
-                   if value["previous_release"] else RESTART_SCOPES)
+    previous = value["previous_release"]
+    parts = sorted(changed_scopes(directory, previous, value["active_release"]) if previous else RESTART_SCOPES)
     try:
-        pending = runtime_sync_required(directory)
+        loaded = runtime_evidence(release_dir(directory, previous))["sha256"] if previous else None
+    except (OSError, ValueError):
+        loaded = None
+    try:
+        plan = runtime_plan(directory, loaded=loaded)
     except (OSError, ValueError) as error:
-        return {"changed_parts": parts, "runtime_sync_required": "unknown",
+        return {"changed_parts": parts, "runtime_sync_required": "unknown", "restart_required": "unknown",
                 "next": f"Runtime copies are unverified ({type(error).__name__}); inspect hermes bot-web runtime-status."}
-    if pending:
-        step = ("Stop these profiles' native processes, run hermes bot-web sync-runtime --native-idle, "
-                "then restart them.")
+    if plan["restart_required"]:
+        step = ("Stop the native processes of the profiles under restart_required, run "
+                "hermes bot-web sync-runtime --native-idle, then restart them.")
     else:
-        step = "Enrolled runtime copies already match this release; this update needs no profile restart."
-    return {"changed_parts": parts, "runtime_sync_required": pending, "next": step}
+        step = "Running gateways already have this release's plugin code; this update needs no profile restart."
+    return {"changed_parts": parts, **plan, "next": step}
 
 
 def rollback(directory=None):

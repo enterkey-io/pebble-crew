@@ -61,11 +61,14 @@ with every profile gateway left running. When it is true, or the command refuses
 (for example a candidate inventory the running code does not recognize), use the full
 stop, update, sync and restart sequence.
 
-`hermes bot-web update` and `rollback` report `changed_parts` and
-`runtime_sync_required`, the enrolled profiles whose runtime copy differs from the
-active release. When that list is empty, skip stopping profile processes,
-`sync-runtime --native-idle` and their restart: their copies already match. When it
-names profiles, stop only those, synchronize, restart them and verify. When it says
+`hermes bot-web update` and `rollback` report `changed_parts`,
+`runtime_sync_required` (enrolled profiles whose runtime copy differs from the
+active release) and `restart_required` (profiles whose running gateway may hold
+other plugin code). A copy on disk that matches does not prove the process loaded
+it: the default profile's copy is replaced in place. So whenever the release's
+runtime code changed, every enrolled gateway is listed. When `restart_required` is
+empty, leave profile processes running and skip `sync-runtime --native-idle`. When
+it names profiles, stop those, synchronize, restart them and verify. When it says
 `unknown`, inspect `runtime-status` before touching any profile.
 
 ## Runtime compatibility evidence
