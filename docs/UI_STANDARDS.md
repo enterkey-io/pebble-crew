@@ -760,3 +760,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: In dark mode the swoosh core is now #1c0e4a (was #22115a) and the glow #2c1d6b (was #3a2788). The sidebar strength drops from 0.7 to 0.5 and the backdrop strength from 0.38 to 0.3. Light mode is unchanged.
 - Why: Elliott's Release 1 review: the purple on the black sidebar was still too bright.
 - Evidence: Generated [tokens](../apps/web/src/ui/tokens.css) from [design/tokens.json](../design/tokens.json), checked by `check:ui`. The before and after sidebar screenshots were reviewed on desktop and phone.
+
+### UI-app-manifest Installed app colors match the black background
+
+- Date: 2026-12-14
+- Decision: The web app manifest's `theme_color` and `background_color` are the dark background token (#000000), not the pre-redesign #0c0c0e. The 512 px icon is listed once as `any` and once as `maskable` instead of one combined `any maskable` entry. The manifest gains `description`, `lang` and `dir`, and the page adds `mobile-web-app-capable` beside the Apple tag, which stays because iOS still needs it for startup images.
+- Why: iOS PWA audit: the installed app's launch and title-bar tint no longer matched the black redesign, browsers warn about combined icon purposes, and Chrome deprecates the Apple-only capable tag.
+- Evidence: The [manifest unit test](../apps/web/src/app-manifest.test.ts) compares the manifest colors with design/tokens.json and checks the icon purposes. The [PWA check](../test/mobile/pwa.spec.ts) still finds no Chromium installability errors.
