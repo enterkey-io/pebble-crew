@@ -27,7 +27,7 @@ test('details shows an Edit pill and keeps the Library page through reconnect', 
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
   if (page.viewportSize()!.width < 768)
-    await expect(details.getByRole('button', { name: 'Close details', exact: true })).toBeFocused();
+    await expect(details.getByRole('button', { name: 'More for Arlo', exact: true })).toBeFocused();
   const edit = details.getByRole('button', { name: 'Edit Arlo', exact: true });
   await expect(edit).toBeVisible();
   await expect(edit).toHaveText('Edit');
@@ -113,4 +113,35 @@ test('Library still provides agent media when owner uploads are unavailable', as
   await expect(details.getByText('Nothing shared here yet.', { exact: true })).toBeVisible();
   expect(fileCalls).toBe(0);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('files-unavailable.png') });
+});
+
+test('the details ••• menu copies the handle, opens the Org chart and offers Make Main Pebble', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await installFixture(context);
+  await page.goto('/#chat=mica');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  await expect(page.getByRole('heading', { name: 'Mica', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /Show details/ }).click();
+  const details = page.locator('.details-panel');
+  const more = details.getByRole('button', { name: 'More for Mica', exact: true });
+  await more.click();
+  const menu = page.getByRole('menu', { name: 'More for Mica', exact: true });
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Make Main Pebble',
+    'Copy handle',
+    'Open Org chart',
+  ]);
+  await menu.getByRole('menuitem', { name: 'Copy handle', exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('@mica');
+  await more.click();
+  await menu.getByRole('menuitem', { name: 'Make Main Pebble', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit pebble', exact: true });
+  await expect(editor.getByText('Make Main Pebble', { exact: true })).toBeVisible();
+  await editor.getByRole('button', { name: 'Close Edit Mica', exact: true }).click();
+  await more.click();
+  await menu.getByRole('menuitem', { name: 'Open Org chart', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Org chart', exact: true })).toBeVisible();
 });

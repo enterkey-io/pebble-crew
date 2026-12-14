@@ -2425,6 +2425,13 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     }
   }
   const capabilities = conversationCapabilities(client, selection?.kind ?? 'none');
+  const openOrgChart = () =>
+    navigate(() => {
+      setOrgOpen(true);
+      setSettings(false);
+      setNav(false);
+      setPickingAgents(false);
+    });
   const detailsContent = client && (details || inspectedConversation === inspectorKey) && (
     <Inspector
       active={details && !documentReader.state}
@@ -2440,6 +2447,10 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       pending={routinePending}
       onToggle={(r) => void toggleRoutine(r)}
       onClose={() => toggleDetails(false)}
+      onOrgChart={() => {
+        toggleDetails(false);
+        openOrgChart();
+      }}
       onEdit={(tab) => {
         setAgentSettingsTab(tab);
         setEditProfile(selection?.kind === 'bot' ? selection.bot.profile : undefined);
@@ -2623,14 +2634,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           setSettings(false);
         })
       }
-      onOrgChart={() =>
-        navigate(() => {
-          setOrgOpen(true);
-          setSettings(false);
-          setNav(false);
-          setPickingAgents(false);
-        })
-      }
+      onOrgChart={openOrgChart}
       onSettings={() =>
         navigate(() => {
           setOrgOpen(false);
