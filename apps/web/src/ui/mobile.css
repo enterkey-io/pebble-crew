@@ -17,11 +17,14 @@
   min-width: 0;
   transition:
     transform var(--motion-panel) var(--ease-out),
+    opacity var(--motion-panel) var(--ease-out),
     visibility 0s linear var(--motion-panel);
 }
+/* Home moves back 30% and dims under an open chat (DESIGN.md, Sidebar on phone). */
 .pc-mobile-navigation {
   background: var(--rail);
   transform: translateX(-30%);
+  opacity: 0.5;
   visibility: hidden;
   pointer-events: none;
 }
@@ -32,6 +35,7 @@
 }
 .pc-phone-pages[data-navigation-open='true'] .pc-mobile-navigation {
   transform: translateX(0);
+  opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition-delay: 0s;
@@ -48,6 +52,7 @@
    over only the distance left. --pc-swipe-open is 1 on the list, 0 on chat. */
 .pc-phone-pages[data-swiping] .pc-mobile-navigation {
   transform: translateX(calc(-30% * (1 - var(--pc-swipe-open))));
+  opacity: calc(0.5 + 0.5 * var(--pc-swipe-open));
   visibility: visible;
   transition: none;
 }
@@ -58,7 +63,7 @@
 }
 .pc-phone-pages[data-swipe-release] .pc-mobile-navigation,
 .pc-phone-pages[data-swipe-release] .pc-mobile-conversation {
-  transition-duration: var(--pc-swipe-release), 0s;
+  transition-duration: var(--pc-swipe-release), var(--pc-swipe-release), 0s;
 }
 /* Phone home (DESIGN.md, Sidebar on phone): account, centered wordmark, New;
    big pins; "Name · Role" rows with times; Search floats at the bottom. */

@@ -837,3 +837,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: In the installed phone app, a horizontal drag anywhere on the page (not only the 36 px edge) moves between home and the retained chat in both directions. Once the touch locks horizontal (10 px, and more sideways than down), both pages move with the finger through `--pc-swipe-open`. On release, `commitsSwipe` settles on the other page past `gesture.swipe-commit-fraction` or on a flick (about 0.9 page widths per second), and springs back otherwise; `releaseMs` settles over only the distance left, instantly under Reduce Motion. Text fields, open dialogs and menus, two fingers, vertical drags and content that can still scroll sideways keep the touch. The ordinary mobile browser keeps its own edge navigation. Supersedes the edge-only, threshold-only swipe.
 - Why: Elliott on the live phone: swiping between screens "isn't smooth at all. Feels hard and sticky." The old swipe only started in a 36 px edge strip and nothing moved until the finger lifted.
 - Evidence: [Release unit tests](../apps/web/src/ui/swipe-release.test.ts) (half-way, flick, flick back, jitter, settle time, velocity window) and the [phone gesture journeys](../test/mobile/composition-and-gesture.spec.ts), which check the page follows the finger mid-drag, a short slow drag springs back, a mid-screen drag navigates, and a sideways-scrolling code block keeps its swipe.
+
+### UI-home-dim Home dims behind an open chat on a phone
+
+- Date: 2026-12-14
+- Decision: On a phone, home fades to 50% as it moves back 30% under an opening chat, and fades up as it returns, over `motion-panel`; during a swipe the fade follows the finger with `--pc-swipe-open`. Applies DESIGN.md, Sidebar on phone ("home moves back 30% and dims").
+- Why: The push had no depth; the dim makes the chat read as the page on top, as in the approved Draft 2 motion.
+- Evidence: The pinned-layout check now waits for the settled, full-opacity home before measuring, and was red while it measured mid-fade; the [phone gesture journeys](../test/mobile/composition-and-gesture.spec.ts) still pass.
