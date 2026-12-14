@@ -227,9 +227,10 @@ for (const theme of ['light', 'dark'] as const) {
     }, theme);
     await navigation(page, info);
     const toggle = page.getByRole('radiogroup', { name: 'App area' });
+    // The desktop header leads with the Collapse sidebar button.
     await expect(page.locator('.pc-rail-header:visible')).toHaveCSS(
       'padding-left',
-      phone(info) ? '16px' : '24px',
+      phone(info) ? '16px' : '12px',
     );
     await expect(toggle.getByRole('radio', { name: 'Chat', exact: true })).toBeChecked();
     const colors = await toggle.evaluate((element) =>

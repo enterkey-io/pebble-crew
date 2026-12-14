@@ -1,4 +1,4 @@
-import { Plus, Search, X } from 'lucide-react';
+import { PanelLeftClose, Plus, Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Menu } from '../../ui/primitives';
 import type { MenuItem } from '../../ui/primitives';
@@ -17,6 +17,7 @@ export function RailHeader({
   account,
   onSearch,
   onClose,
+  onFold,
   area,
 }: {
   appTitle: string;
@@ -25,17 +26,35 @@ export function RailHeader({
   account?: ReactNode;
   onSearch?: (() => void) | undefined;
   onClose?: (() => void) | undefined;
+  /** Folds the desktop sidebar into the avatar rail. */
+  onFold?: (() => void) | undefined;
   area?: { value: 'chat' | 'tasks'; onChange: (area: 'chat' | 'tasks') => void } | undefined;
 }) {
   return (
     <>
       <div className="pc-rail-header rail-toolbar" data-layout={account ? 'phone' : 'desktop'}>
         {account}
+        {onFold && (
+          <IconButton
+            className="pc-rail-fold"
+            label="Collapse sidebar"
+            icon={PanelLeftClose}
+            onClick={onFold}
+          />
+        )}
         <span className="pc-wordmark" title={appTitle}>
           {appTitle}
         </span>
-        {onSearch && <IconButton label="Search Pebble Crew" icon={Search} onClick={onSearch} />}
-        <Menu label="New" placement="toolbar" disabled={!online} items={newItems} glass={!!account}>
+        {onSearch && (
+          <IconButton
+            variant="glass"
+            className="size-9"
+            label="Search Pebble Crew"
+            icon={Search}
+            onClick={onSearch}
+          />
+        )}
+        <Menu label="New" placement="toolbar" disabled={!online} items={newItems} glass>
           <Plus />
         </Menu>
         {onClose && (

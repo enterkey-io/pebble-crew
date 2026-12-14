@@ -8,7 +8,7 @@ import { useAppViewport } from './ui/viewport';
 import { StartupScreen } from './StartupScreen';
 import { EntryShell } from './ui/EntryShell';
 import { ownerRequest, OwnerRequestError } from './owner-request';
-import { OwnerPhotoProvider, sessionPhoto } from './OwnerPhoto';
+import { OwnerPhotoProvider, sessionName, sessionPhoto } from './OwnerPhoto';
 import { clearSavedDrafts } from './chat/drafts';
 import { Disclosure } from './components/ui/disclosure';
 import { Alert, AlertDescription } from './components/ui/alert';
@@ -53,6 +53,7 @@ export function OwnerShell({
   const [error, setError] = useState('');
   const errorId = useId();
   const [image, setImage] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const firstTicket = useRef<FirstTicket | undefined>(undefined);
   const [initialEntry] = useState(() => entry ?? probeOwnerEntry());
@@ -60,6 +61,7 @@ export function OwnerShell({
     // Fetch the bridge ticket while the app chunk is still loading.
     if (next.mode === 'ready') firstTicket.current = new FirstTicket(() => requestTicket());
     setImage(next.image);
+    setName(next.name);
     setMode(next.mode);
   }
   function check(probe = probeOwnerEntry()) {
@@ -85,6 +87,7 @@ export function OwnerShell({
         rememberMe: true,
       });
       setImage(sessionPhoto(signedIn));
+      setName(sessionName(signedIn));
       setPassword('');
       setConfirmation('');
       setMode('ready');
@@ -109,7 +112,7 @@ export function OwnerShell({
   if (mode === 'loading') return <StartupScreen />;
   if (mode === 'ready')
     return (
-      <OwnerPhotoProvider image={image} onUnauthorized={() => setMode('login')}>
+      <OwnerPhotoProvider image={image} name={name} onUnauthorized={() => setMode('login')}>
         <Suspense fallback={<StartupScreen />}>
           <App
             owner={{

@@ -36,7 +36,7 @@ export function NavigationItem({
       size="xs"
       className={cn(
         'min-w-0 flex-nowrap gap-2.5 rounded-lg text-left hover:bg-muted/50 disabled:pointer-events-none disabled:opacity-50',
-        density === 'compact' ? 'min-h-11 py-1' : 'min-h-16 max-md:min-h-18',
+        density === 'compact' ? 'min-h-11 py-1' : 'min-h-13 max-md:min-h-18',
         className,
       )}
     >

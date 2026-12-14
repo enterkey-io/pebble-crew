@@ -6,6 +6,8 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '../compone
 import { Swoosh } from './Swoosh';
 
 const storageKey = 'pebble-crew.sidebar-width';
+/** The folded sidebar's avatar column (DESIGN.md, Narrow avatar rail). */
+const railWidth = 72;
 function savedWidth() {
   try {
     const width = Number(localStorage.getItem(storageKey));
@@ -31,6 +33,7 @@ export function WorkspacePanels({
   onOpenNavigation,
   edgeNavigation = false,
   documentExpanded = false,
+  folded = false,
   children,
 }: {
   navigation: ReactNode;
@@ -40,6 +43,8 @@ export function WorkspacePanels({
   onOpenNavigation?: () => void;
   edgeNavigation?: boolean;
   documentExpanded?: boolean;
+  /** The desktop sidebar is folded into the avatar rail. */
+  folded?: boolean;
   children: ReactNode;
 }) {
   const [initialWidth] = useState(savedWidth);
@@ -82,8 +87,8 @@ export function WorkspacePanels({
     return () => document.removeEventListener('keydown', escape);
   }, [phone, navigationOpen]);
   useLayoutEffect(() => {
-    if (!phone) panel.current?.resize(savedWidth());
-  }, [phone, panel]);
+    if (!phone) panel.current?.resize(folded ? railWidth : savedWidth());
+  }, [phone, folded, panel]);
   useLayoutEffect(() => {
     if (!nativeSidebarScroll || !document.scrollingElement) return;
     const root = document.scrollingElement;
@@ -115,18 +120,19 @@ export function WorkspacePanels({
       <ResizablePanel
         id="navigation-panel"
         panelRef={panel}
-        disabled={phone}
+        disabled={phone || folded}
         style={phone ? { display: 'contents' } : { overflow: 'clip' }}
-        defaultSize={phone ? 0 : initialWidth}
-        minSize={phone ? 0 : 280}
-        maxSize={phone ? 0 : 960}
+        defaultSize={phone ? 0 : folded ? railWidth : initialWidth}
+        minSize={phone ? 0 : folded ? railWidth : 280}
+        maxSize={phone ? 0 : folded ? railWidth : 960}
         onResize={(size) => {
-          if (!phone) width.current = size.inPixels;
+          if (!phone && !folded) width.current = size.inPixels;
         }}
         groupResizeBehavior="preserve-pixel-size"
       >
         <aside
           className={phone ? 'pc-mobile-navigation outline-none' : 'pc-rail sidebar'}
+          data-folded={folded || undefined}
           role={phone ? 'region' : 'complementary'}
           tabIndex={phone ? -1 : undefined}
           aria-label={phone ? 'navigation' : 'Pebbles and crews'}
@@ -139,7 +145,7 @@ export function WorkspacePanels({
       </ResizablePanel>
       <ResizableHandle
         aria-label="Resize sidebar"
-        disabled={phone || documentExpanded}
+        disabled={phone || folded || documentExpanded}
         className="z-10 hidden cursor-col-resize bg-sidebar-border transition-colors after:w-3 hover:bg-muted-foreground focus-visible:bg-muted-foreground md:flex"
         onDoubleClick={() => {
           panel.current?.resize(352);

@@ -42,26 +42,11 @@ import {
   sectionChoiceLabel,
 } from './organization';
 import type { Organization, OrganizationEditor, RailDrag, RailItem } from './organization';
+import { sectionEntries } from './rail-entries';
+import type { RailEntry, RailGroup, RailPebble } from './rail-entries';
 
 type ChangeOrganization = Dispatch<SetStateAction<Organization>>;
-type RailPebble = {
-  id: string;
-  name: string;
-  title: string;
-  preview: string;
-  pinned: boolean;
-  activity: number;
-  unread?: boolean;
-  attention?: boolean;
-};
-export type RailGroup = {
-  id: string;
-  readKey: string;
-  name: string;
-  preview: string;
-  unread: boolean;
-  activity: number;
-};
+export type { RailGroup } from './rail-entries';
 const dragFormat = 'application/x-pebble-crew-rail';
 
 export function pebblePlacementItems(
@@ -277,8 +262,6 @@ export function OrganizationRail({
       />
     );
   }
-  const pebbleActivity = new Map(pebbles.map((pebble) => [pebble.id, pebble.activity]));
-  const groupActivity = new Map(groups.map((group) => [group.readKey, group.activity]));
   function unreadKey(item: RailItem) {
     if (item.kind === 'pebble') {
       const pebble = pebbles.find((p) => p.id === item.id);
@@ -288,23 +271,13 @@ export function OrganizationRail({
       ? `group:${item.readKey}`
       : undefined;
   }
-  function activity(item: RailItem) {
-    return (
-      (item.kind === 'pebble' ? pebbleActivity.get(item.id) : groupActivity.get(item.readKey)) ?? 0
-    );
-  }
   function orderedRows(section: Organization['sections'][number]) {
-    return section.items
-      .toSorted((left, right) => activity(right) - activity(left))
-      .map((item) => row(item, section.id));
+    return sectionEntries(section, pebbles, groups).map((entry) => row(entry, section.id));
   }
-  function row(item: RailItem, sectionId: string) {
-    const pebble = item.kind === 'pebble' ? pebbles.find((p) => p.id === item.id) : undefined;
-    if (item.kind === 'pebble' && (!pebble || (pebble.pinned && !item.shortcut))) return null;
-    const group =
-      item.kind === 'group'
-        ? groups.find((g) => g.id === item.id && g.readKey === item.readKey)
-        : undefined;
+  function row(entry: RailEntry, sectionId: string) {
+    const { item } = entry;
+    const pebble = entry.kind === 'pebble' ? entry.pebble : undefined;
+    const group = entry.kind === 'group' ? entry.group : undefined;
     const content = (
       <motion.div
         key={item.placementId}

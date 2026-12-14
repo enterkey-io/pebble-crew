@@ -35,12 +35,12 @@
 
 ## Chips {#chips}
 
-- **Source:** `apps/web/src/chat/SearchOverlay.tsx`, `apps/web/src/chat/FilesPanel.tsx`
+- **Source:** `apps/web/src/ui/Chips.tsx`, `apps/web/src/chat/SearchOverlay.tsx`
 - **Anatomy:** fully rounded pills in a horizontally scrolling row, such as All, Media and Files, or Pebbles, Messages, Crews, Files and Routines.
 - **States:** off (`secondary`), on (`primary`), pressed, focus-visible.
 - **Light and dark:** as segmented controls.
 - **Phone and desktop:** they scroll sideways on phone and wrap on desktop.
-- **Motion:** the on-pill glides between chips with `snappy`.
+- **Motion:** the on state changes over `motion-hover`.
 - **Do:** use them as single-select filters.
 - **Don't:** use chips as buttons that run actions.
 

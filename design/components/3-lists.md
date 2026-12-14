@@ -13,11 +13,11 @@
 
 ## Search results {#search-results}
 
-- **Source:** `apps/web/src/chat/SearchOverlay.tsx`, `apps/web/src/chat/search-roster.ts`
+- **Source:** `apps/web/src/chat/SearchOverlay.tsx`, `apps/web/src/chat/search-roster.ts`, `apps/web/src/chat/search/sections.ts`, `apps/web/src/chat/search/SearchResultDialog.tsx`, `apps/web/src/components/ui/dialog.tsx`
 - **Anatomy:** kind chips (All, Pebbles, Messages, Crews, Files, Routines), then results grouped by kind. Matching pebbles and crews always come first: they are filtered on the device as you type, with no wait, and the top one is selected so Enter opens its chat. Content results (messages, files, routines) come from the owner's server after a short pause and appear below. When no pebble matches, content results fill the list. Each result is a row with an avatar or icon, a title, and a snippet with the match highlighted in `foreground` bold. A coverage note says what was searched.
-- **States:** empty query (recent items), searching, results, no results, partial coverage, and a preview of a selected result.
+- **States:** empty query (your pebbles, then group chats), searching, results, no results, partial coverage, and a preview of a selected result.
 - **Light and dark:** `popover` palette or sheet. The highlighted row is `accent`.
-- **Phone and desktop:** a full sheet on phone, with the field at the bottom. A ⌘K palette on desktop, with arrow-key navigation and ⌘1–9 to jump to pebbles.
+- **Phone and desktop:** a full sheet on phone: chips at the top, the kind of each result on the right, and the field in a glass pill at the bottom beside a round close button. A ⌘K palette on desktop (`palette` dialog size), with arrow-key navigation, ⌘1–9 on the first nine pebbles listed, and a footer with the keys.
 - **Motion:** opens with `smooth`. Results fade in over `motion-overlay`, without reflowing the field.
 - **Do:** match pebbles by name and role from the first letter, so a long roster is one or two keystrokes from any chat. Keep content search on the owner's server, and say so.
 - **Don't:** show results from services the owner hasn't connected.

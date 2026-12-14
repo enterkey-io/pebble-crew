@@ -13,23 +13,23 @@
 
 ## Sidebar on desktop {#sidebar-desktop}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/ui/WorkspacePanels.tsx`, `apps/web/src/ui/layout.css`
-- **Anatomy:** A persistent resizable column with the wordmark, search and + at the top, compact pins, quiet section labels, two-line rows (no times), and a footer with your photo, name and status line plus one icon button.
-- **States:** default, resized (280–960 px), collapsed into the narrow rail, and reordering.
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/chat/rail/AccountFooter.tsx`, `apps/web/src/ui/WorkspacePanels.tsx`, `apps/web/src/ui/sidebar-fold.ts`, `apps/web/src/ui/layout.css`
+- **Anatomy:** A persistent resizable column with the collapse button, the wordmark, and round glass search and + buttons at the top; compact pins, quiet section labels, two-line rows (no times, 56 px), and a footer with your photo, your name over "Hermes connected", and a glass Org chart button.
+- **States:** default, resized (280–960 px), folded into the narrow rail (automatic below 1024 px until you choose; your choice is remembered on the device), and reordering. Tasks always use the full sidebar.
 - **Light and dark:** the `rail` surface with the rail swoosh. Selection uses `surface-selected`, never purple.
 - **Phone and desktop:** desktop only (768 px and wider).
-- **Motion:** resizing is direct. Collapsing springs with `smooth`. Reflow after a reorder uses `gentle`.
+- **Motion:** resizing is direct. Folding swaps to the rail, which fades in over `motion-overlay`. Reflow after a reorder uses `gentle`.
 - **Do:** keep it visible while chatting. Its own layout, not a stretched phone.
 - **Don't:** show per-row times here, or role chips with fills.
 
 ## Narrow avatar rail {#sidebar-narrow}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`
-- **Anatomy:** a single column of avatars with status badges, thin section dividers, and + and search at the top.
+- **Source:** `apps/web/src/chat/rail/AvatarRail.tsx`, `apps/web/src/ui/rail-entries.ts`, `apps/web/src/ui/sidebar-fold.ts`
+- **Anatomy:** a 72 px column: pins, then each section's chats (same order as the full list) between thin dividers, each avatar with its badge. At the bottom: expand, search, + and your account.
 - **States:** default, hover (a tooltip with "Name · Role"), selected (`surface-selected` behind the avatar), unread and attention badges.
 - **Light and dark:** as the desktop sidebar.
 - **Phone and desktop:** desktop windows too narrow for the full sidebar.
-- **Motion:** it morphs from the full sidebar with a `smooth` spring. Labels fade out first.
+- **Motion:** the column fades in over `motion-overlay` when the sidebar folds; nothing moves under Reduce Motion.
 - **Do:** keep every pebble reachable.
 - **Don't:** hide unread or attention states.
 

@@ -1,11 +1,11 @@
 import { ownerRequest } from '../owner-request';
-import { sessionPhoto } from '../OwnerPhoto';
+import { sessionName, sessionPhoto } from '../OwnerPhoto';
 import type { SessionTicket } from '../connection/session';
 import { startupTimeline } from './timing';
 
 export type OwnerEntry =
-  | { mode: 'preview' | 'setup' | 'unavailable' | 'login'; image: null }
-  | { mode: 'ready'; image: string | null };
+  | { mode: 'preview' | 'setup' | 'unavailable' | 'login'; image: null; name: null }
+  | { mode: 'ready'; image: string | null; name: string | null };
 
 /** The app chunk is the largest download. Start it at boot, beside the sign-in checks. */
 export function loadApp() {
@@ -39,11 +39,13 @@ export async function probeOwnerEntry(): Promise<OwnerEntry> {
   try {
     const instance = await status();
     startupTimeline.mark('status');
-    if (instance !== 'signed-in-or-out') return { mode: instance, image: null };
+    if (instance !== 'signed-in-or-out') return { mode: instance, image: null, name: null };
     const value: unknown = await session;
-    return value ? { mode: 'ready', image: sessionPhoto(value) } : { mode: 'login', image: null };
+    return value
+      ? { mode: 'ready', image: sessionPhoto(value), name: sessionName(value) }
+      : { mode: 'login', image: null, name: null };
   } catch {
-    return { mode: 'unavailable', image: null };
+    return { mode: 'unavailable', image: null, name: null };
   }
 }
 

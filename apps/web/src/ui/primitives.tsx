@@ -338,7 +338,7 @@ export function Menu({
               placement === 'composer'
                 ? 'rounded-full bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground'
                 : glass
-                  ? 'size-11'
+                  ? 'size-9 max-md:size-11'
                   : undefined
             }
             size="icon-sm"

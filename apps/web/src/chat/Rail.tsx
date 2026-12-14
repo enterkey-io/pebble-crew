@@ -14,6 +14,8 @@ import { ContextActions } from '../ui/primitives';
 import type { MenuItem } from '../ui/primitives';
 import { OrganizationRail, OrganizationDialog, pebblePlacementItems } from '../ui/OrganizationRail';
 import type { RailGroup } from '../ui/OrganizationRail';
+import { sectionEntries } from '../ui/rail-entries';
+import type { RailPebble } from '../ui/rail-entries';
 import { SidebarSignalJump, useSidebarSignals } from '../ui/sidebar-unread';
 import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription } from '../components/ui/item';
 import type { Organization, OrganizationEditor } from '../ui/organization';
@@ -24,12 +26,17 @@ import { PebbleAvatar, CrewAvatar } from './rail/avatars';
 import type { ChatBot } from './rail/avatars';
 import { railRoster } from './rail/roster';
 import { AccountMenu } from './rail/AccountMenu';
+import { AccountFooter } from './rail/AccountFooter';
 import { PinnedPebbles } from './rail/PinnedPebbles';
 import { RailHeader } from './rail/RailHeader';
 import { TaskBoards } from './rail/TaskBoards';
 import { SearchDock } from './rail/SearchDock';
+import { AvatarRail } from './rail/AvatarRail';
 
-/** The chat list: header, pinned pebbles, sections and the account footer. */
+/**
+ * The chat list: header, pinned pebbles, sections and the account footer. A folded
+ * desktop sidebar shows the same chats as a single column of avatars.
+ */
 export function Rail({
   appTitle,
   phone = false,
@@ -67,6 +74,7 @@ export function Rail({
   onBoard,
   onNewProject,
   onNewTask,
+  fold,
 }: {
   appTitle: string;
   phone?: boolean;
@@ -104,6 +112,8 @@ export function Rail({
   onBoard: (board: string) => void;
   onNewProject: () => void;
   onNewTask: () => void;
+  /** Desktop only: whether the sidebar is folded into the avatar rail. */
+  fold?: { folded: boolean; onFold: () => void; onUnfold: () => void } | undefined;
 }) {
   const tasksEnabled = workspace?.features?.tasks !== false;
   const scroll = useRef<HTMLDivElement>(null);
@@ -153,6 +163,103 @@ export function Rail({
         ]
       : []),
   ];
+  const railPebbles: RailPebble[] = all
+    .filter((b) => !b.hidden)
+    .flatMap((b) => {
+      const row = identity(b);
+      return row
+        ? [
+            {
+              id: row.id,
+              name: b.name,
+              title: row.role.title,
+              preview: previewText(
+                b.preview || row.preview || row.role.description || '@' + row.handle,
+              ),
+              pinned: pinned(b),
+              activity: row.last_activity ?? 0,
+              unread: !!row.unread,
+              attention: presence[b.profile]?.state === 'attention',
+            },
+          ]
+        : [];
+    });
+  const railGroups: RailGroup[] = rooms.map((room) => ({
+    id: String(room.room_id),
+    readKey: String(room.read_key),
+    name: String(room.name ?? 'Group chat'),
+    preview: previewText(String(room.preview ?? '')),
+    unread: !!room.unread,
+    activity: typeof room.updated_at === 'number' ? room.updated_at : 0,
+  }));
+  const room = (id: string, readKey: string) =>
+    rooms.find((r) => r.room_id === id && r.read_key === readKey);
+  const groupFace = (id: string, readKey: string) => {
+    const found = room(id, readKey);
+    return found ? (
+      <CrewAvatar room={found} workspace={workspace} client={client} active={active} />
+    ) : (
+      <Users aria-hidden="true" />
+    );
+  };
+  const openGroup = (id: string, readKey: string) => {
+    const found = room(id, readKey);
+    if (found) onRoom(found);
+  };
+  const openPebble = (id: string) => {
+    const b = byId(id);
+    if (b && online) onOpen(b);
+  };
+  const activeId = all.find((b) => b.profile === current)?.id ?? current;
+  const dialog = (
+    <OrganizationDialog
+      editor={editor}
+      org={organization}
+      pebbles={
+        workspace?.bots.filter((b) => b.enrolled && b.available !== false && !b.hidden) ?? []
+      }
+      face={face}
+      onCreateGroup={async ({ id, name, members }) => {
+        const profiles = members.map((id) => workspace?.bots.find((b) => b.id === id)?.profile);
+        if (profiles.some((profile) => !profile))
+          throw new Error('A selected pebble is no longer available');
+        const room = await new ConversationDomain(client).createGroup(
+          id,
+          name,
+          profiles.filter((profile) => profile !== undefined),
+        );
+        onRoom(room);
+      }}
+      onChange={onOrganization}
+      onClose={() => setEditor(null)}
+    />
+  );
+  if (fold?.folded)
+    return (
+      <>
+        <AvatarRail
+          pins={roster.pins.flatMap((b) => {
+            const row = identity(b);
+            return row ? [{ id: row.id, name: b.name, title: row.role.title }] : [];
+          })}
+          sections={organization.sections.map((section) => ({
+            id: section.id,
+            entries: sectionEntries(section, railPebbles, railGroups),
+          }))}
+          activeId={activeId}
+          online={online}
+          newItems={newItems}
+          account={account}
+          face={(id) => face(id)}
+          groupFace={groupFace}
+          onOpenPebble={openPebble}
+          onOpenGroup={openGroup}
+          onSearch={onSearch}
+          onUnfold={fold.onUnfold}
+        />
+        {dialog}
+      </>
+    );
   const controls = (bot: ChatBot, children: ReactNode, placementId?: string) => {
     const b = identity(bot);
     if (!b) return children;
@@ -188,6 +295,7 @@ export function Rail({
           account={phone ? account : undefined}
           onSearch={phone ? undefined : onSearch}
           onClose={phone ? undefined : onClose}
+          onFold={area === 'chat' ? fold?.onFold : undefined}
           area={projects ? { value: area, onChange: onArea } : undefined}
         />
         {signals.attention.above ? (
@@ -226,34 +334,11 @@ export function Rail({
               <OrganizationRail
                 org={organization}
                 onChange={onOrganization}
-                pebbles={all
-                  .filter((b) => !b.hidden)
-                  .flatMap((b) => {
-                    const row = identity(b);
-                    return row
-                      ? [
-                          {
-                            id: row.id,
-                            name: b.name,
-                            title: row.role.title,
-                            preview: previewText(
-                              b.preview || row.preview || row.role.description || '@' + row.handle,
-                            ),
-                            pinned: pinned(b),
-                            activity: row.last_activity ?? 0,
-                            unread: !!row.unread,
-                            attention: presence[b.profile]?.state === 'attention',
-                          },
-                        ]
-                      : [];
-                  })}
-                activeId={all.find((b) => b.profile === current)?.id ?? current ?? ''}
+                pebbles={railPebbles}
+                activeId={activeId ?? ''}
                 times={phone}
                 face={face}
-                onOpenPebble={(id) => {
-                  const b = byId(id);
-                  if (b && online) onOpen(b);
-                }}
+                onOpenPebble={openPebble}
                 onDeleteGroup={
                   online && owner && client.supportsRoomDisband ? onDeleteGroup : undefined
                 }
@@ -263,26 +348,9 @@ export function Rail({
                     row = b && identity(b);
                   if (b && row) onPin(row, !pinned(b));
                 }}
-                groups={rooms.map((room) => ({
-                  id: String(room.room_id),
-                  readKey: String(room.read_key),
-                  name: String(room.name ?? 'Group chat'),
-                  preview: previewText(String(room.preview ?? '')),
-                  unread: !!room.unread,
-                  activity: typeof room.updated_at === 'number' ? room.updated_at : 0,
-                }))}
-                groupFace={(id, readKey) => {
-                  const room = rooms.find((r) => r.room_id === id && r.read_key === readKey);
-                  return room ? (
-                    <CrewAvatar room={room} workspace={workspace} client={client} active={active} />
-                  ) : (
-                    <Users aria-hidden="true" />
-                  );
-                }}
-                onOpenGroup={(id, readKey) => {
-                  const room = rooms.find((r) => r.room_id === id && r.read_key === readKey);
-                  if (room) onRoom(room);
-                }}
+                groups={railGroups}
+                groupFace={groupFace}
+                onOpenGroup={openGroup}
                 actions={(id, children, placementId) => {
                   const b = byId(id);
                   return b ? controls(b, children, placementId) : children;
@@ -339,29 +407,13 @@ export function Rail({
             onClick={() => signals.jump('unread', 'below')}
           />
         ) : null}
-        {phone ? <SearchDock onSearch={onSearch} /> : account}
+        {phone ? (
+          <SearchDock onSearch={onSearch} />
+        ) : (
+          <AccountFooter account={account} online={online} onOrgChart={onOrgChart} />
+        )}
       </footer>
-      <OrganizationDialog
-        editor={editor}
-        org={organization}
-        pebbles={
-          workspace?.bots.filter((b) => b.enrolled && b.available !== false && !b.hidden) ?? []
-        }
-        face={face}
-        onCreateGroup={async ({ id, name, members }) => {
-          const profiles = members.map((id) => workspace?.bots.find((b) => b.id === id)?.profile);
-          if (profiles.some((profile) => !profile))
-            throw new Error('A selected pebble is no longer available');
-          const room = await new ConversationDomain(client).createGroup(
-            id,
-            name,
-            profiles.filter((profile) => profile !== undefined),
-          );
-          onRoom(room);
-        }}
-        onChange={onOrganization}
-        onClose={() => setEditor(null)}
-      />
+      {dialog}
     </>
   );
 }

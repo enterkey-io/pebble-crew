@@ -119,7 +119,7 @@ When you add or change a UI part, update its entry and example in the same chang
 - **Desktop:** its own layout, not a stretched phone.
   - A persistent sidebar holds compact pins, quiet section labels and two-line rows without times. Search and + are at the top, and you and your status are at the bottom.
   - The chat is in the center. Pebble details open in a right panel. Edit pebble is a full page.
-  - A narrow window folds the sidebar into an avatar rail.
+  - A window narrower than 1024 px folds the sidebar into a 72 px avatar rail until you choose; the collapse and expand buttons switch it, and the choice is remembered.
 - The [reference page](docs/design/index.html#screens) shows the approved screens for both.
 
 ### Safe areas

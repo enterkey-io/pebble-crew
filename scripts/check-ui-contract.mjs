@@ -106,7 +106,17 @@ for (const path of frontendFiles.filter(
     `${path}: use motion tokens from ui/motion.ts (spring, fade, useTransitions), not literal durations, easings or spring constants.`,
   );
 }
-const railParts = ['avatars', 'roster', 'AccountMenu', 'PinnedPebbles', 'RailHeader', 'TaskBoards'];
+const railParts = [
+  'avatars',
+  'roster',
+  'AccountMenu',
+  'AccountFooter',
+  'AvatarRail',
+  'PinnedPebbles',
+  'RailHeader',
+  'SearchDock',
+  'TaskBoards',
+];
 const rail = [
   'apps/web/src/ui/OrganizationRail.tsx',
   'apps/web/src/chat/Rail.tsx',
