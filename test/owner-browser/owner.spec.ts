@@ -292,13 +292,16 @@ test('native private replies update durable owner history through the real live 
   await expect(page.getByRole('log')).toContainText(
     'nativehandoff: send the private test request to Beta',
   );
-  const link = page.getByRole('button', { name: '3 messages with Beta', exact: true });
+  // Request + Beta's reply. Beta's result returns to Aurora's Bot Chat as a
+  // follow-up turn (origin follow-ups, #33), not as a third exchange message.
+  const link = page.getByRole('button', { name: '2 messages with Beta', exact: true });
   await expect(link).toBeVisible({ timeout: 60000 });
   await expect(page.getByRole('log')).not.toContainText('Teammate delivery proof');
   await link.click();
   const viewer = page.getByRole('dialog', { name: /^(Aurora and Beta|Beta and Aurora)$/ });
-  await expect(viewer.locator('[data-exchange-message]')).toHaveCount(3);
+  await expect(viewer.locator('[data-exchange-message]')).toHaveCount(2);
   await expect(viewer).toContainText('Teammate delivery proof');
+  await expect(viewer).toContainText('Native fixture reply');
   await page.screenshot({
     path: info.outputPath('native-live-exchange.png'),
     animations: 'disabled',
