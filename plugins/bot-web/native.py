@@ -18,9 +18,12 @@ from .compatibility import check_native_adapter
 
 
 class NativeError(Exception):
-    def __init__(self, message, *, reason=None):
+    def __init__(self, message, *, reason=None, native_code=None, native_message=None):
         super().__init__(message)
         self.reason = reason
+        # Hermes's own RPC error, kept for owner-local diagnostics only (never sent to browsers).
+        self.native_code = native_code
+        self.native_message = native_message
 
     @classmethod
     def from_rpc(cls, error):
@@ -36,7 +39,11 @@ class NativeError(Exception):
               and error['data'].get('reason') == 'permission_denied'):
             # A gateway-owned store answers an unknown room exactly like another owner's room.
             reason = 'permission_denied'
-        return cls('Hermes rejected the operation', reason=reason)
+        code = error.get('code') if isinstance(error, dict) else None
+        message = error.get('message') if isinstance(error, dict) else None
+        return cls('Hermes rejected the operation', reason=reason,
+                   native_code=code if type(code) is int else None,
+                   native_message=message[:300] if isinstance(message, str) else None)
 
 
 class _StdioChannel:

@@ -718,3 +718,24 @@ and name the earlier ID when a rule is superseded.
 - Decision: The NEW divider waits until the loaded history contains the read boundary (a message at or before the read position, or no earlier page) and starts over for every conversation, including an empty one in between. A code-only message quotes its code, and an empty quote reads "Message". A failed send brings its quote back only if no newer quote was picked. In the message focus view, Tab and Shift+Tab wrap through the choices like the arrows. The Startup rule now describes the brand pebble from UI-startup-brand-pebble.
 - Why: Automated review found each case after the Release 1 PRs merged.
 - Evidence: [divider unit tests](../apps/web/src/chat/unread-divider.test.ts), [reply quote unit tests](../apps/web/src/chat/reply-quote.test.ts) and the [focus check](../test/chat-workspace/message-focus.spec.ts).
+
+### UI-chat-top-fade-entry-swoosh Fade messages under the header; sign-in gets the swoosh
+
+- Date: 2026-12-14
+- Decision: The chat stage draws a 112 px fading blur under the floating header (the page background at 82% with a 12 px blur, masked to transparent), so messages soften as they scroll beneath the pill, back and refresh buttons. The loading and sign-in pages share `EntryShell`, which puts the swoosh behind them at the sidebar's strength.
+- Why: The post-deploy check of Release 1 on iPhone found sharp text under the pill made the top busy, and the sign-in page was still plain black.
+- Evidence: The [chat header check](../test/chat-workspace/chat-header.spec.ts) asserts the fade's blur, mask and that it covers the pill; the [sign-in check](../test/chat-workspace/owner-login.spec.ts) asserts the swoosh; both run on desktop and phone.
+
+### UI-workbench-tabs-scroll Workbench tabs scroll on narrow phones
+
+- Date: 2026-12-14
+- Decision: The component workbench's tab list scrolls sideways when its four tabs don't fit, so the page itself never scrolls sideways.
+- Why: The Foundations tab made the list 6 px wider than a 390 px iPhone, which failed the full suite's no-sideways-scroll checks in WebKit.
+- Evidence: The [foundation](../test/system-workbench/foundation.spec.ts) and [AI pattern](../test/system-workbench/ai.spec.ts) checks on the iPhone project.
+
+### UI-chat-notices Chat errors float below the header; approvals checks fail quietly
+
+- Date: 2026-12-14
+- Decision: A chat's error shows as a near-opaque glass notice centered just below the floating header pill. It sits above the top fade and is never under the pill, back or refresh buttons. It has a red icon, foreground text, its actions as small buttons and a dismiss button. A failing pending-approvals read no longer blocks opening a chat or restarts the connection. It shows a quiet status notice, "Can't check approval requests. Retrying.", and retries after 2, 5, 15 and 30 seconds, then every minute, until a read succeeds.
+- Why: Elliott's Release 1 review: the error sat under the name pill and its close button overlapped refresh. A standalone-gateway pebble whose approvals check failed blocked the whole chat with a red banner. Automated review also found the top fade covering the error.
+- Evidence: The [chat notice check](../test/chat-workspace/chat-notice.spec.ts) asserts no overlap with the pill or refresh, stacking above the fade, dismissal, and a usable chat with only the quiet notice while approvals fail, on desktop and phone. The [backoff unit tests](../apps/web/src/chat/approval-check.test.ts) cover delays, reset on success and conversation changes.

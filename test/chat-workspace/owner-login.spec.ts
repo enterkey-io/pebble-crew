@@ -18,6 +18,8 @@ test('wrong password shows a readable sign-in error and leaves the form availabl
   );
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  // Sign-in shares the entry pages' swoosh.
+  await expect(page.locator('.pc-entry > .pc-swoosh')).toHaveAttribute('aria-hidden', 'true');
   const username = page.getByLabel('Username', { exact: true });
   const password = page.getByLabel('Password', { exact: true });
   await username.fill('owner');

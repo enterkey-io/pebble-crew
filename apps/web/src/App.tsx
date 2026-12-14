@@ -78,10 +78,12 @@ import type { DictationHandle } from './voice/Dictation';
 import { VoiceChat } from './voice/VoiceChat';
 import type { VoiceChatHandle } from './voice/VoiceChat';
 import type { VoiceSettingsRequest } from './voice/decode';
-import { File, Image, Inbox, ArrowLeft, RefreshCw, X, Terminal } from 'lucide-react';
+import { File, Image, Inbox, ArrowLeft, RefreshCw, Terminal } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { IconButton } from './components/ui/icon-button';
-import { Alert, AlertDescription, AlertAction } from './components/ui/alert';
+import { Alert, AlertDescription } from './components/ui/alert';
+import { ChatNotice, ChatNotices } from './chat/ChatNotice';
+import { ApprovalCheck } from './chat/approval-check';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -281,16 +283,31 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     setApprovals(rows);
   }
   const approvalRead = useRef(0);
+  const [approvalsFailing, setApprovalsFailing] = useState<string>();
+  const [approvalCheck] = useState(() => new ApprovalCheck(setApprovalsFailing));
+  useEffect(() => () => approvalCheck.reset(), [approvalCheck]);
+  /** Never throws: a failing read backs off behind a quiet notice (chat/approval-check.ts). */
   async function refreshApprovals(connection: SessionClient, target: Selection) {
     if (target.kind !== 'bot') return;
     const started = ++approvalRead.current;
-    const pending = await new ConversationDomain(connection).approvals(target.sessionId);
-    if (
+    const latest = () =>
       started === approvalRead.current &&
       current.current === connection &&
-      selected.current === target
-    )
-      observeApprovals(target.sessionId, pending);
+      selected.current === target;
+    let pending: ConversationApproval[];
+    try {
+      pending = await new ConversationDomain(connection).approvals(target.sessionId);
+    } catch {
+      if (latest())
+        approvalCheck.failed(target.sessionId, () => {
+          if (current.current === connection && selected.current === target)
+            void refreshApprovals(connection, target);
+        });
+      return;
+    }
+    if (!latest()) return;
+    approvalCheck.succeeded(target.sessionId);
+    observeApprovals(target.sessionId, pending);
   }
   const approvalFlights = useRef(new Set<string>());
   const [approvalSubmitting, setApprovalSubmitting] = useState<Record<string, boolean>>({});
@@ -2989,42 +3006,55 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                           )}
                         </div>
                       </header>
-                      {error && (
-                        <Alert variant="destructive" className="banner mx-4 mb-2 w-auto shrink-0">
-                          <AlertDescription>
-                            <p>{error}</p>
-                            {attachmentUncertain && (
-                              <span className="attachment-recovery">
-                                <Button
-                                  variant="secondary"
-                                  onClick={() => void checkAttachmentSend()}
-                                >
-                                  Check send outcome
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  onClick={() => void checkAttachmentSend(true)}
-                                >
-                                  Discard pending files
-                                </Button>
-                              </span>
-                            )}
-                            {streamState === 'lost' && (
-                              <Button variant="secondary" onClick={() => session.current?.retry()}>
-                                {owner ? 'Try reconnecting now' : 'Disconnect and reconnect'}
-                              </Button>
-                            )}
-                          </AlertDescription>
-                          <AlertAction>
-                            <IconButton
-                              quiet
-                              label="Dismiss error"
-                              icon={X}
-                              onClick={() => setError('')}
-                            />
-                          </AlertAction>
-                        </Alert>
-                      )}
+                      <ChatNotices>
+                        {error && (
+                          <ChatNotice
+                            key="error"
+                            tone="error"
+                            onDismiss={() => setError('')}
+                            actions={
+                              (attachmentUncertain || streamState === 'lost') && (
+                                <>
+                                  {attachmentUncertain && (
+                                    <>
+                                      <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => void checkAttachmentSend()}
+                                      >
+                                        Check send outcome
+                                      </Button>
+                                      <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => void checkAttachmentSend(true)}
+                                      >
+                                        Discard pending files
+                                      </Button>
+                                    </>
+                                  )}
+                                  {streamState === 'lost' && (
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => session.current?.retry()}
+                                    >
+                                      {owner ? 'Try reconnecting now' : 'Disconnect and reconnect'}
+                                    </Button>
+                                  )}
+                                </>
+                              )
+                            }
+                          >
+                            {error}
+                          </ChatNotice>
+                        )}
+                        {selection?.kind === 'bot' && approvalsFailing === selection.sessionId && (
+                          <ChatNotice key="approvals" tone="quiet">
+                            Can't check approval requests. Retrying.
+                          </ChatNotice>
+                        )}
+                      </ChatNotices>
                       <ChatViewport
                         ref={transcriptPane}
                         style={switching ? { visibility: 'hidden' } : undefined}

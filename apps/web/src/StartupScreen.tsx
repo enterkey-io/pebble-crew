@@ -1,6 +1,6 @@
 import { AgentAvatar } from './AgentAvatar';
 import { Button } from './components/ui/button';
-import { Swoosh } from './ui/Swoosh';
+import { EntryShell } from './ui/EntryShell';
 
 /**
  * The loading screen (DESIGN.md, Loading screen): the flat brand pebble,
@@ -14,8 +14,7 @@ export function StartupScreen({
   onRetry?: (() => void) | undefined;
 }) {
   return (
-    <main className="owner-entry startup-screen">
-      <Swoosh placement="backdrop" />
+    <EntryShell className="startup-screen">
       <div className="startup-progress">
         <div className="startup-pebble-stage" role="progressbar" aria-label="Opening Pebble Crew">
           <div className="startup-pebble" aria-hidden="true">
@@ -38,6 +37,6 @@ export function StartupScreen({
           </div>
         )}
       </div>
-    </main>
+    </EntryShell>
   );
 }

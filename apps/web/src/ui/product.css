@@ -279,14 +279,14 @@
 }
 /* The brand pebble is flat: the foreground ink with eyes cut in the background color,
    so it is white on black in dark mode and black on white in light mode. */
-.startup-screen {
+/* Entry pages have little else on them, so the swoosh shows at the sidebar's strength. */
+.pc-entry {
   position: relative;
   isolation: isolate;
   overflow: clip;
   background: var(--background);
 }
-/* The loading screen has nothing else on it, so the swoosh shows at the sidebar's strength. */
-.startup-screen > .pc-swoosh {
+.pc-entry > .pc-swoosh {
   opacity: var(--swoosh-rail-strength);
   mask-image: none;
 }
@@ -607,6 +607,9 @@
   .pc-chat-header {
     padding: 8px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
     min-height: 72px;
+  }
+  .pc-chat-notices {
+    top: 72px;
   }
   .pc-composer-wrap {
     padding: 10px 12px 14px;
