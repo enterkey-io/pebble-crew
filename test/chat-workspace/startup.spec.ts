@@ -289,3 +289,43 @@ test('a restored transcript observes later content growth and follows it', async
     release();
   }
 });
+
+for (const installed of [true, false])
+  test(`a light app ${installed ? 'launched from the Home Screen starts on the dark launch frame, then fades into light' : 'in a browser tab starts light'}`, async ({
+    page,
+    context,
+  }) => {
+    await installFixture(context);
+    await context.addInitScript((installed) => {
+      localStorage.setItem('pebble-crew.appearance', 'light');
+      if (installed) Object.defineProperty(navigator, 'standalone', { value: true });
+      // Read the first painted frame, before the page's own code can change it.
+      const frames: { background: string; launch: string | undefined }[] = [];
+      Object.assign(window, { __launchFrames: frames });
+      const read = () =>
+        frames.push({
+          background: getComputedStyle(document.body).backgroundColor,
+          launch: document.documentElement.dataset.launch,
+        });
+      document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(read), {
+        once: true,
+      });
+    }, installed);
+    await page.goto('/');
+    const frames = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __launchFrames: { background: string; launch?: string }[] })
+            .__launchFrames,
+      );
+    await expect.poll(async () => (await frames()).length).toBe(1);
+    const [first] = await frames();
+    if (installed) expect(first).toEqual({ background: 'rgb(0, 0, 0)', launch: 'dark' });
+    else expect(first).toEqual({ background: 'rgb(251, 251, 252)', launch: undefined });
+    // Either way the app settles in the chosen light theme.
+    await expect(page.locator('html')).not.toHaveAttribute('data-launch');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+      .toBe('rgb(251, 251, 252)');
+  });

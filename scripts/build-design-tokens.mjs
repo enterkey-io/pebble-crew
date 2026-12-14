@@ -21,6 +21,13 @@ function renderCss() {
     `/* Generated from ${tokenSource} by scripts/build-design-tokens.mjs. Do not edit. */`,
     block(':root', 'dark', dark),
     block(":root[data-theme='light']", 'light', lightOnly),
+    // The installed iPhone app always launches dark (DESIGN.md, Loading screen): until
+    // ui/launch-frame.ts hands over, a light choice keeps the dark values.
+    block(
+      ':root[data-theme][data-launch]',
+      'dark',
+      lightOnly.map(([name]) => [name, darkValues.get(name)]),
+    ),
     ...Object.entries(media).map(
       ([query, condition]) =>
         `@media ${condition} {\n${block(':root', '', responsive[query], '  ')}\n}`,

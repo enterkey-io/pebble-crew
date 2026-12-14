@@ -1,11 +1,14 @@
 import type { Plugin } from 'vite';
 import {
+  holdLaunchFrame,
   initializeAppearance,
   initializeChatBubbles,
 } from '../apps/web/src/ui/appearance-bootstrap';
 
 export function appearancePlugin(): Plugin {
-  const source = `(${initializeAppearance.toString()})();\n(${initializeChatBubbles.toString()})();`;
+  const source = [initializeAppearance, initializeChatBubbles, holdLaunchFrame]
+    .map((step) => `(${step.toString()})();`)
+    .join('\n');
   return {
     name: 'appearance-startup',
     transformIndexHtml: {

@@ -38,6 +38,20 @@ export function initializeAppearance(choice?: AppearanceMode): AppearanceMode {
   return mode;
 }
 
+// Also emitted as a startup script, after initializeAppearance. iOS fixes an installed
+// app's launch image when it is added to the Home Screen, so it is always the dark
+// one (DESIGN.md, Loading screen). A light app starts on that same dark frame and
+// ui/launch-frame.ts fades it into light once the page has painted.
+export function holdLaunchFrame(): boolean {
+  const root = document.documentElement;
+  const installed =
+    matchMedia('(display-mode: standalone)').matches ||
+    Reflect.get(navigator, 'standalone') === true;
+  if (!installed || root.dataset.theme !== 'light') return false;
+  root.dataset.launch = 'dark';
+  return true;
+}
+
 export function localAppearanceChoices(): {
   appearance?: AppearanceMode | undefined;
   chatBubbles?: ChatBubbleMode | undefined;
