@@ -739,3 +739,24 @@ and name the earlier ID when a rule is superseded.
 - Decision: A chat's error shows as a near-opaque glass notice centered just below the floating header pill. It sits above the top fade and is never under the pill, back or refresh buttons. It has a red icon, foreground text, its actions as small buttons and a dismiss button. A failing pending-approvals read no longer blocks opening a chat or restarts the connection. It shows a quiet status notice, "Can't check approval requests. Retrying.", and retries after 2, 5, 15 and 30 seconds, then every minute, until a read succeeds.
 - Why: Elliott's Release 1 review: the error sat under the name pill and its close button overlapped refresh. A standalone-gateway pebble whose approvals check failed blocked the whole chat with a red banner. Automated review also found the top fade covering the error.
 - Evidence: The [chat notice check](../test/chat-workspace/chat-notice.spec.ts) asserts no overlap with the pill or refresh, stacking above the fade, dismissal, and a usable chat with only the quiet notice while approvals fail, on desktop and phone. The [backoff unit tests](../apps/web/src/chat/approval-check.test.ts) cover delays, reset on success and conversation changes.
+
+### UI-details-routines-cap Show five routines, then Show all
+
+- Date: 2026-12-14
+- Decision: The details panel lists a pebble's first five routines, followed by a "Show all N" toggle (and "Show fewer" once it's open). A routine opened from search always shows the full list. Each pebble starts collapsed.
+- Why: Elliott's Release 1 review: a long routines list pushed About out of view.
+- Evidence: The [details routines check](../test/chat-workspace/details-routines.spec.ts) covers 12 routines, the toggle and reaching About on desktop and phone.
+
+### UI-section-fold Sidebar sections fold quickly, rows fade first
+
+- Date: 2026-12-14
+- Decision: Closing a sidebar section fades its rows out over `motion-hover` while their space closes on the `smooth` spring. Opening fades them in over `motion-overlay`. The sections below move with the same spring, so the list folds as one piece. This replaces the slow `gentle` height spring with rows that stayed opaque.
+- Why: Elliott's Release 1 review: closing felt slow and looked like a line sweeping up over still rows instead of the section closing naturally.
+- Evidence: The [section motion check](../test/chat-workspace/section-motion.spec.ts) samples every frame. The rows are faded while at least 30% of their space remains, the fold finishes within 450 ms, and the heading stays still. It runs on desktop and phone.
+
+### UI-swoosh-dimmer Dim the dark sidebar swoosh again
+
+- Date: 2026-12-14
+- Decision: In dark mode the swoosh core is now #1c0e4a (was #22115a) and the glow #2c1d6b (was #3a2788). The sidebar strength drops from 0.7 to 0.5 and the backdrop strength from 0.38 to 0.3. Light mode is unchanged.
+- Why: Elliott's Release 1 review: the purple on the black sidebar was still too bright.
+- Evidence: Generated [tokens](../apps/web/src/ui/tokens.css) from [design/tokens.json](../design/tokens.json), checked by `check:ui`. The before and after sidebar screenshots were reviewed on desktop and phone.

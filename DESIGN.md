@@ -105,7 +105,7 @@ When you add or change a UI part, update its entry and example in the same chang
 ## 9. Motion
 
 - **Engine:** the `motion` library. Spring and timing values come only from the tokens (`spring.*`, `motion-*`, `ease-out`). Don't add one-off timings.
-- **Springs move things:** `snappy` for presses, toggles and chips; `smooth` for opening chats, sheets and menus; `gentle` for list entry, reflow and the swoosh.
+- **Springs move things:** `snappy` for presses, toggles and chips; `smooth` for opening chats, sheets, menus and folding sidebar sections (rows fade first); `gentle` for list entry, reflow and the swoosh.
 - **Durations only fade and recolor:** `motion-hover` 120 ms, `motion-overlay` 160 ms, `motion-panel` 240 ms, `motion-slow` 360 ms. List rows stagger by `motion-stagger` (first 10 rows only).
 - Animate only transform and opacity, so motion holds 60 fps.
 - Gestures follow the finger and can be interrupted. Swipe-back commits past `gesture.swipe-commit-fraction` of the width or on a fast flick, and otherwise springs back. Sheets drag down to dismiss, with velocity.
