@@ -689,6 +689,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       !current.current ||
       document.visibilityState !== 'visible' ||
       !followLatest.current ||
+      // On a phone the chat under home is hidden; it is read once it is pushed in.
+      (phone && nav) ||
       pickingAgents ||
       settings ||
       orgOpen
@@ -707,7 +709,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   }
   useEffect(() => {
     acknowledgeRead();
-  }, [messages, workspace, settings, pickingAgents, orgOpen]);
+  }, [messages, workspace, settings, pickingAgents, orgOpen, phone, nav]);
   const draftKey = (target: Selection) =>
     target.kind === 'bot'
       ? `bot:${target.bot.id ?? target.bot.profile}`
@@ -1910,6 +1912,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       // home keeps the open chat bound underneath, and tapping it only pushes it back.
       if (
         chatBound &&
+        // A pending open of another chat must still be superseded by a real open.
+        !openingChat.current &&
         selected.current?.kind === 'bot' &&
         selected.current.bot.profile === bot.profile
       ) {
