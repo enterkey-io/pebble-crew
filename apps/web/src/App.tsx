@@ -2798,7 +2798,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
             folded={railFolded}
             onCloseNavigation={closeNav}
             onOpenNavigation={() => setNav(true)}
-            edgeNavigation={
+            swipeNavigation={
               (nav || area === 'chat') && !settings && !orgOpen && !details && !documentReader.state
             }
           >

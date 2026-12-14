@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { isInstalledWorkspace, useEdgeNavigation } from './edge-navigation';
+import { isInstalledWorkspace, useSwipePages } from './swipe-pages';
 import { usePanelRef } from 'react-resizable-panels';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '../components/ui/resizable';
 import { Swoosh } from './Swoosh';
@@ -31,7 +31,7 @@ export function WorkspacePanels({
   navigationOpen = false,
   onCloseNavigation,
   onOpenNavigation,
-  edgeNavigation = false,
+  swipeNavigation = false,
   documentExpanded = false,
   folded = false,
   children,
@@ -41,7 +41,7 @@ export function WorkspacePanels({
   navigationOpen?: boolean;
   onCloseNavigation?: (restoreFocus?: boolean) => void;
   onOpenNavigation?: () => void;
-  edgeNavigation?: boolean;
+  swipeNavigation?: boolean;
   documentExpanded?: boolean;
   /** The desktop sidebar is folded into the avatar rail. */
   folded?: boolean;
@@ -54,11 +54,11 @@ export function WorkspacePanels({
   const sidebarScroll = useRef(0);
   const installed = phone && isInstalledWorkspace();
   const nativeSidebarScroll = installed && navigationOpen;
-  useEdgeNavigation(
+  useSwipePages(
     page,
-    phone && edgeNavigation,
+    phone && swipeNavigation,
+    navigationOpen,
     navigationOpen ? onCloseNavigation : onOpenNavigation,
-    navigationOpen ? 'to-chat' : 'to-list',
   );
   const closeNavigation = useRef(onCloseNavigation);
   closeNavigation.current = onCloseNavigation;
@@ -111,7 +111,7 @@ export function WorkspacePanels({
       className={phone ? 'pc-phone-pages' : undefined}
       data-navigation-open={phone ? navigationOpen : undefined}
       data-native-sidebar-scroll={nativeSidebarScroll || undefined}
-      data-edge-navigation={(installed && edgeNavigation) || undefined}
+      data-swipe-navigation={(installed && swipeNavigation) || undefined}
       style={nativeSidebarScroll ? { height: 'auto', overflow: 'clip' } : undefined}
       onLayoutChanged={(_layout, meta) => {
         if (!phone && meta.isUserInteraction) rememberWidth(width.current);

@@ -4,15 +4,17 @@ import { installFixture } from '../chat-workspace/fixtures';
 
 test.use({ serviceWorkers: 'block' });
 
+/** A one- or two-finger drag in steps a finger takes (60 Hz), so release speed is real. */
 async function swipe(
   page: Page,
   start: { x: number; y: number },
   end: { x: number; y: number },
   fingers = 1,
   surface = '.pc-mobile-conversation',
+  { steps = 6, frameMs = 16 } = {},
 ) {
   await page.locator(surface).evaluate(
-    (node, { start, end, fingers }) => {
+    async (node, { start, end, fingers, steps, frameMs }) => {
       const point = (p: { x: number; y: number }) => ({
         identifier: 0,
         clientX: p.x,
@@ -28,15 +30,22 @@ async function swipe(
         });
         node.dispatchEvent(event);
       };
+      const at = (step: number) => ({
+        x: start.x + ((end.x - start.x) * step) / steps,
+        y: start.y + ((end.y - start.y) * step) / steps,
+      });
       dispatch('touchstart', start);
-      dispatch('touchmove', end);
+      for (let step = 1; step <= steps; step++) {
+        await new Promise((resolve) => setTimeout(resolve, frameMs));
+        dispatch('touchmove', at(step));
+      }
       dispatch('touchend', end);
     },
-    { start, end, fingers },
+    { start, end, fingers, steps, frameMs },
   );
 }
 
-test('installed PWA leading-edge swipe returns to the list without losing chat or draft', async ({
+test('installed PWA swipe returns to the list without losing chat or draft', async ({
   page,
   context,
 }) => {
@@ -57,11 +66,16 @@ test('installed PWA leading-edge swipe returns to the list without losing chat o
   const navigation = page.getByRole('region', { name: 'navigation', exact: true });
   await swipe(page, { x: 6, y: 220 }, { x: 9, y: 360 });
   await expect(navigation).not.toBeVisible();
-  await swipe(page, { x: 130, y: 220 }, { x: 310, y: 225 });
-  await expect(navigation).not.toBeVisible();
+  // A short, slow drag springs back to the chat.
+  await swipe(page, { x: 130, y: 220 }, { x: 190, y: 222 }, 1, undefined, {
+    steps: 6,
+    frameMs: 60,
+  });
+  await expect(page.locator('.pc-phone-pages')).toHaveAttribute('data-navigation-open', 'false');
   await swipe(page, { x: 6, y: 220 }, { x: 180, y: 225 }, 2);
   await expect(navigation).not.toBeVisible();
-  await swipe(page, { x: 6, y: 220 }, { x: 180, y: 225 });
+  // A quick swipe from the middle of the chat reveals the list.
+  await swipe(page, { x: 130, y: 220 }, { x: 310, y: 225 });
   await expect(navigation).toBeVisible();
   expect(await log!.evaluate((node) => node.isConnected)).toBe(true);
   expect(await input!.evaluate((node) => node.isConnected)).toBe(true);
@@ -99,7 +113,9 @@ test('installed swipe uses browser touch input in both directions', async ({
       type: 'touchStart',
       touchPoints: point(from),
     });
+    // One move per 60 Hz frame, as a finger reports them.
     for (let step = 1; step <= 8; step++) {
+      await page.waitForTimeout(16);
       await client.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
         touchPoints: point(from + ((to - from) * step) / 8),
@@ -107,12 +123,83 @@ test('installed swipe uses browser touch input in both directions', async ({
     }
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  await drag(24, 160);
+  // Past half the page, so it commits however slowly the moves arrive.
+  await drag(24, width * 0.7);
   await expect(navigation).toBeVisible();
   await expect.poll(async () => (await navigation.boundingBox())?.x).toBeCloseTo(0, 0);
-  await drag(width - 24, width - 160);
+  await drag(width - 24, width * 0.3);
   await expect(navigation).not.toBeVisible();
   await expect(page.getByLabel('Message', { exact: true })).not.toBeFocused();
+});
+
+test('installed swipe moves both pages with the finger before it lifts', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Playwright exposes touch sequences through CDP.');
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await installFixture(context);
+  await page.goto('/');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  const client = await context.newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+    client.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y: 300, id: 1 }],
+    });
+  const conversation = page.locator('.pc-mobile-conversation');
+  const navigation = page.locator('.pc-mobile-navigation');
+  await touch('touchStart', 100);
+  for (const x of [115, 130, 160, 200]) await touch('touchMove', x);
+  // 100 px of movement less the 10 px lock: the chat has slid 90 px right.
+  await expect.poll(async () => (await conversation.boundingBox())!.x).toBeCloseTo(90, -1);
+  await expect(navigation).toBeVisible();
+  await page.waitForTimeout(200);
+  await touch('touchMove', 201);
+  await page.waitForTimeout(120);
+  await touch('touchEnd');
+  // Under half the page and slow at the end: it springs back to the chat.
+  await expect.poll(async () => (await conversation.boundingBox())!.x).toBe(0);
+  await expect(page.locator('.pc-phone-pages')).toHaveAttribute('data-navigation-open', 'false');
+  await expect(page.locator('.pc-phone-pages')).not.toHaveAttribute('data-swiping', /.*/);
+});
+
+test('installed swipe leaves a sideways-scrolling code block its own touch', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await installFixture(context, {
+    messages: [
+      {
+        row_id: 1,
+        role: 'assistant',
+        text: '```\n' + 'const wide = 1; '.repeat(40) + '\n```',
+        timestamp: 1700000000,
+      },
+    ],
+  });
+  await page.goto('/');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  const code = page.locator('[data-message-id="1"] pre').first();
+  await expect(code).toBeVisible();
+  await code.evaluate((node) => {
+    const scroller = [node, ...node.querySelectorAll('*')].find(
+      (el) =>
+        el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowX),
+    )!;
+    scroller.scrollLeft = 120;
+    scroller.setAttribute('data-test-scroller', '');
+  });
+  const box = (await code.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await swipe(page, { x: box.x + 40, y }, { x: box.x + 260, y }, 1, '[data-test-scroller]');
+  await expect(page.locator('.pc-phone-pages')).toHaveAttribute('data-navigation-open', 'false');
+  // Scrolled back to its start, the code block hands the swipe to the pages.
+  await page.locator('[data-test-scroller]').evaluate((node) => (node.scrollLeft = 0));
+  await swipe(page, { x: box.x + 40, y }, { x: box.x + 260, y }, 1, '[data-test-scroller]');
+  await expect(page.locator('.pc-phone-pages')).toHaveAttribute('data-navigation-open', 'true');
 });
 
 test('ordinary mobile browser keeps its native edge navigation', async ({ page, context }) => {
