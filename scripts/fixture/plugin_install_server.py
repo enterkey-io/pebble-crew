@@ -407,6 +407,7 @@ def main():
                     previous_bundle = bundle.read_bytes()
                     inventory = plugin / 'web-runtime/payload.json'
                     previous_inventory = inventory.read_bytes()
+                    bridge_pid = json.loads((state / 'service.json').read_text())['children']['bridge']
                     try:
                         bundle.write_bytes(b"throw new Error('synthetic startup failure');\n" + previous_bundle)
                         payload = json.loads(previous_inventory)
@@ -418,6 +419,10 @@ def main():
                         checks['failed_activation_preserves_login_keys'] = hashlib.sha256(settings.read_bytes()).hexdigest() == key_digest
                         ready()
                         checks['failed_activation_runs_zero_model_turns'] = Model.turns == turns
+                        # Only the owner web runtime differed, in both directions: the bridge
+                        # and its native backend were never replaced.
+                        checks['web_only_activation_keeps_bridge_running'] = (
+                            json.loads((state / 'service.json').read_text())['children']['bridge'] == bridge_pid)
                         checks['failed_activation_preserves_profile_runtime'] = all(
                             tool_marker(path) == runtime_previous[name] for name, path in runtime_paths.items())
                     finally:

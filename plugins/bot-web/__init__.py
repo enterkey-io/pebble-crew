@@ -3,10 +3,11 @@
 
 def register(ctx):
     def setup(parser):
-        parser.add_argument("action", choices=["doctor", "serve", "setup", "approve", "revoke", "enroll", "primary", "sync-runtime", "runtime-status", "probe", "install", "run", "service", "status", "verify", "setup-link", "update", "rollback"],
+        parser.add_argument("action", choices=["doctor", "serve", "setup", "approve", "revoke", "enroll", "primary", "sync-runtime", "runtime-status", "plan-update", "probe", "install", "run", "service", "status", "verify", "setup-link", "update", "rollback"],
             help="revoke invalidates ALL browser access; it is not diagnostic connection cleanup")
         parser.add_argument("code", nargs="?")
         parser.add_argument("--source-package", action="store_true", help="Select package code instead of the active release; requires mutual compatibility with the active host")
+        parser.add_argument("--package", help="plan-update: the unpacked candidate plugin directory (default: this installed plugin)")
         parser.add_argument("--native-idle", action="store_true", help="Confirm native work and profile processes are stopped before copying runtime files")
         parser.add_argument("--trust-file")
         parser.add_argument("--bridge-url")
@@ -66,6 +67,8 @@ def register(ctx):
                             host_install.rollback(directory)
                             host_service.wait_ready(directory)
                         raise Refusal("Update activation failed; the previous release was restored") from None
+                    if result["changed"]:
+                        result.update(host_install.activation_report(directory))
             elif args.action == "run":
                 asyncio.run(host_service.manager(directory))
                 return
@@ -80,6 +83,7 @@ def register(ctx):
             else:
                 result = host_install.rollback(directory)
                 result.update(host_service.wait_ready(directory))
+                result.update(host_install.activation_report(directory))
             print(json.dumps(result, indent=2))
             if result.get("ready") is False:
                 raise SystemExit(2)
@@ -114,6 +118,11 @@ def register(ctx):
         elif args.action == "sync-runtime":
             from .setup import sync_runtime
             sync_runtime(native_idle=args.native_idle, source_package=args.source_package)
+        elif args.action == "plan-update":
+            import json
+            from pathlib import Path
+            from .host_install import plan_update
+            print(json.dumps(plan_update(args.package or Path(__file__).parent), indent=2))
         elif args.action == "runtime-status":
             import json
             from .host_install import runtime_status

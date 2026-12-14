@@ -382,15 +382,28 @@ def preflight_runtimes(source):
             raise ValueError(f'Runtime compatibility is unverified for {profile}; preserve the active host and inspect runtime-status')
 
 
-def stage_release(directory, source, node):
+def release_files(source, *, version=VERSION):
+    """Every file an immutable release holds, by release-relative name, after verifying
+    the shipped web runtime inventory. ``version=None`` skips the same-version check, for
+    inspecting a candidate this running code will not itself install."""
     from .payload import payload_paths
+    source = Path(source)
     manifest, runtime_files = payload_files(source / "web-runtime")
-    if manifest["version"] != VERSION:
+    if version is not None and manifest["version"] != version:
         raise ValueError("Plugin and web runtime release versions disagree")
     files = {str(path.relative_to(source)): path for path in payload_paths(source)}
     files.update({"web-runtime/" + str(path.relative_to(source / "web-runtime")): path for path in runtime_files})
     files["web-runtime/payload.json"] = source / "web-runtime/payload.json"
-    checksums = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in sorted(files.items())}
+    return files
+
+
+def checksums_of(files):
+    return {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in sorted(files.items())}
+
+
+def stage_release(directory, source, node):
+    files = release_files(source)
+    checksums = checksums_of(files)
     release = hashlib.sha256(json.dumps(checksums, sort_keys=True).encode()).hexdigest()[:24]
     releases = private_dir(directory / "releases")
     target = releases / release
@@ -494,6 +507,78 @@ def install(origin, *, directory=None, source=None, node=None, web_port=None,
             atomic_write(directory / "launcher.py", LAUNCHER, text=True)
         atomic_write(directory / "install.json", value)
     return {"configured": True, "changed": True, "state": str(directory), "supervisor": value["supervisor"]}
+
+
+RESTART_SCOPES = ("web", "plugin")
+
+
+def changed_scopes(directory, old, new):
+    """What an activation from ``old`` to ``new`` actually changes, from the immutable
+    release inventories. ``web`` is the owner web runtime (``web-runtime/``: app assets,
+    owner service and its locked dependencies); ``plugin`` is the Python integration that
+    the bridge, the manager and every enrolled profile load. Unreadable metadata is
+    reported as both, so callers fall back to a full restart."""
+    if old == new:
+        return set()
+    try:
+        before = read_private(release_dir(directory, old) / "release.json")["files"]
+        after = read_private(release_dir(directory, new) / "release.json")["files"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return set(RESTART_SCOPES)
+    return scopes_between(before, after)
+
+
+def scopes_between(before, after):
+    """Changed release parts between two ``{name: sha256}`` inventories."""
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return set(RESTART_SCOPES)
+    names = {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
+    return {"web" if name.startswith("web-runtime/") else "plugin" for name in names}
+
+
+def runtime_sync_required(directory=None, *, runtime=None):
+    """Enrolled profiles whose runtime copy differs from ``runtime`` (a runtime digest;
+    by default the active release's). When this is empty, profile gateways already have
+    that plugin code on disk and need no stop, sync or restart."""
+    status = runtime_status(directory)
+    host = runtime or (status["active_host"] or {}).get("runtime", {}).get("sha256")
+    return sorted(row["profile"] for row in status["profiles"]
+                  if row.get("state") != "not-installed" and (host is None or row.get("sha256") != host))
+
+
+def plan_update(source, directory=None):
+    """Read-only: what activating the package at ``source`` would change, so an operator
+    stops profile gateways only when their plugin code actually differs. Nothing is staged,
+    copied or restarted. A refusal (for example a candidate inventory this code does not
+    know) means the plan is unknown: use the full stop, sync and restart sequence."""
+    directory = Path(directory or state_dir())
+    source = Path(source).resolve()
+    value = load_install(directory)
+    active = read_private(release_dir(directory, value["active_release"]) / "release.json")["files"]
+    candidate = checksums_of(release_files(source, version=None))
+    pending = runtime_sync_required(directory, runtime=runtime_evidence(source)["sha256"])
+    return {"changed_parts": sorted(scopes_between(active, candidate)), "runtime_sync_required": pending,
+            "gateway_restart_required": bool(pending)}
+
+
+def activation_report(directory=None):
+    """What the last activation changed and what the operator still has to do. Profile
+    gateways are restarted only when their runtime copy differs from the active release."""
+    directory = Path(directory or state_dir())
+    value = load_install(directory)
+    parts = sorted(changed_scopes(directory, value["previous_release"], value["active_release"])
+                   if value["previous_release"] else RESTART_SCOPES)
+    try:
+        pending = runtime_sync_required(directory)
+    except (OSError, ValueError) as error:
+        return {"changed_parts": parts, "runtime_sync_required": "unknown",
+                "next": f"Runtime copies are unverified ({type(error).__name__}); inspect hermes bot-web runtime-status."}
+    if pending:
+        step = ("Stop these profiles' native processes, run hermes bot-web sync-runtime --native-idle, "
+                "then restart them.")
+    else:
+        step = "Enrolled runtime copies already match this release; this update needs no profile restart."
+    return {"changed_parts": parts, "runtime_sync_required": pending, "next": step}
 
 
 def rollback(directory=None):
