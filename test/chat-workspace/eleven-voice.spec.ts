@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { WebSocketRoute } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -190,7 +191,7 @@ test('ElevenLabs transcribes the microphone and plays the matching Hermes reply'
       body: Buffer.concat([pcm, pcm, pcm, pcm]),
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
   await page.getByText('ElevenLabs', { exact: true }).click();

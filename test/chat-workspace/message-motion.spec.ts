@@ -1,6 +1,7 @@
 import { submitMessage } from '../composer';
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'no-preference' });
 type Frame = { top: number; target: number; opacity: number; time: number };
@@ -47,7 +48,7 @@ test('new user messages and first reply text move the viewport through intermedi
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
@@ -88,7 +89,7 @@ test('new user messages and first reply text move the viewport through intermedi
 
 test('stream growth leaves a reader who scrolled up in control', async ({ page, context }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await emit(page, 'message.delta', { text: 'Starting reply. ' });
@@ -113,7 +114,7 @@ test('reduced motion settles at the latest message without an entrance', async (
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await input.fill('A reduced motion message. '.repeat(10));
@@ -130,7 +131,7 @@ test('returning to a settled conversation does not replay its scroll; scrolled-u
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const pane = page.getByRole('log');
   await expect
@@ -173,7 +174,7 @@ test('background layout scrolling cannot turn off latest-follow or replace a sav
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const pane = page.getByRole('log');
   await expect
@@ -214,7 +215,7 @@ test('layout growth at the last auto-follow position keeps the next reply in vie
     timestamp: 1700100000 + i * 60,
   }));
   await installFixture(context, { messages });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const pane = page.getByRole('log');
   const gap = () => pane.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
@@ -251,7 +252,7 @@ test('a layout-driven change to the scroll offset keeps replies following', asyn
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeEnabled();
   const pane = page.getByRole('log');
   const gap = () => pane.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
@@ -294,7 +295,7 @@ test('a reply that arrives while the window is visible but not focused comes int
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   const pane = page.getByRole('log');

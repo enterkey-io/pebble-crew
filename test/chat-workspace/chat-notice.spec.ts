@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { submitMessage } from '../composer';
+import { openApp } from './app-driver';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -19,7 +20,7 @@ test('a chat error floats below the header without covering its controls', async
       return route.fulfill({ status: 500, json: { code: 'REQUEST_FAILED' } });
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await field.fill('Hello');
@@ -60,7 +61,7 @@ test('failing approval checks back off quietly and keep the chat usable', async 
     }
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   const quiet = page.getByRole('status').filter({ hasText: "Can't check approval requests" });

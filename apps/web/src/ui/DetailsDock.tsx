@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { animate, motion, useMotionValue, useTransform, frame, cancelFrame } from 'motion/react';
-import { useMedia, useTransitions } from './motion';
+import { PHONE_QUERY, useMedia, useTransitions } from './motion';
 
 const widthKey = 'pebble-crew.document-width';
 const minimumWidth = 280;
@@ -39,7 +39,7 @@ type DockProps = {
  * screens dock them beside the chat.
  */
 export function DetailsDock(props: DockProps) {
-  const phone = useMedia('(max-width:767px)');
+  const phone = useMedia(PHONE_QUERY);
   return phone ? <PhoneDetailsPage {...props} /> : <SideDock {...props} />;
 }
 

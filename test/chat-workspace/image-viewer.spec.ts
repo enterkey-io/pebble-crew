@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { BrowserContext, Page, Locator } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -55,7 +56,7 @@ async function setup(page: Page, context: BrowserContext) {
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const trigger = page.getByRole('button', { name: 'View Field notes', exact: true });
   await trigger.scrollIntoViewIfNeeded();

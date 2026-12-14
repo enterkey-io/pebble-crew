@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -18,7 +19,7 @@ test('touch Return adds new lines and only the Send button submits, including du
     if (operation === 'chat.stop') stops++;
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await expect(field).toHaveAttribute('enterkeyhint', 'enter');
@@ -54,7 +55,7 @@ test('desktop Enter sends while Shift Enter remains a new line', async ({
     if (operation === 'chat.send') sends.push(params.text);
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await field.fill('First line');

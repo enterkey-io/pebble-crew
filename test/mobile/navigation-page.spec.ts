@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
 import type { OrganizationState } from '../../apps/web/src/ui/organization';
+import { enterSelectedChat, openApp } from '../chat-workspace/app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -32,7 +33,7 @@ for (const theme of ['dark', 'light']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     const input = page.getByLabel('Message', { exact: true });
     await expect(input).toBeEnabled();
     await input.fill('Keep my draft while I browse');
@@ -100,7 +101,8 @@ for (const theme of ['dark', 'light']) {
     await page.locator('[data-slot="command-input"]').fill('Mica');
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-slot="command-input"]')).toHaveCount(0);
-    await page.goBack();
+    // Home is the root page: tapping the open chat pushes the same live chat back in.
+    await enterSelectedChat(page);
     await expect(page.locator('.pc-mobile-navigation')).toHaveAttribute('aria-hidden', 'true');
     await expect(input).toBeVisible();
     expect(await originalInput!.evaluate((node) => node.isConnected)).toBe(true);

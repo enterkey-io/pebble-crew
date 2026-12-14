@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { longPress, touchOnly } from './message-focus-driver';
+import { openApp } from './app-driver';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -10,7 +11,7 @@ test('long-press or right-click lifts a message with reactions above and actions
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   const agent = page.locator('[data-message-id="27"]');

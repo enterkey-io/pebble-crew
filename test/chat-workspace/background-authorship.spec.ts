@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('native background completion stays activity during typing, recovery and reload', async ({
@@ -27,7 +28,7 @@ test('native background completion stays activity during typing, recovery and re
       });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   running = true;
   await emit(page, 'message.start');
@@ -50,7 +51,7 @@ test('native background completion stays activity during typing, recovery and re
   await expect(page.getByRole('log')).toContainText('The configuration check is complete.');
   await expect(page.locator('[data-message-role="user"]')).toHaveCount(1);
   await expect(page.getByRole('log')).not.toContainText('PRIVATE_COMMAND_OUTPUT');
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page.locator('[data-message-role="user"]')).toHaveCount(1);
   await expect(page.getByRole('log')).not.toContainText('PRIVATE_COMMAND_OUTPUT');

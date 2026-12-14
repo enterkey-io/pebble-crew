@@ -1,6 +1,7 @@
 import { openSidebarMenu, sidebarItem } from '../sidebar-menu';
 import { test, expect, type Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 async function fieldLayout(page: Page) {
   for (const shape of await page
@@ -45,7 +46,7 @@ test('Add and Edit keep field labels aligned with their controls', async ({
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await page.getByRole('button', { name: 'New', exact: true }).isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation' }).click();

@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp } from './app-driver';
 
 test('long chat keeps DOM and retained heap bounded across focus recovery and streaming', async ({
   page,
@@ -18,7 +19,7 @@ test('long chat keeps DOM and retained heap bounded across focus recovery and st
   await installFixture(context, { messages });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page.locator('[data-message-role]')).toHaveCount(300);
   const cdp = await context.newCDPSession(page);

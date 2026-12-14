@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { emit, installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 for (const theme of ['dark', 'light']) {
   test(`work captions follow real actions and agent updates in ${theme}`, async ({
@@ -11,7 +12,7 @@ for (const theme of ['dark', 'light']) {
       (value) => localStorage.setItem('pebble-crew.appearance', value),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await emit(page, 'message.start');
     const caption = page.locator('.pc-activity');

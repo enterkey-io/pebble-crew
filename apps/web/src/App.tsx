@@ -51,7 +51,7 @@ const WorkspaceSettings = lazy(() =>
   import('./WorkspaceSettings').then((m) => ({ default: m.WorkspaceSettings })),
 );
 
-import { useMedia, scrollToLatest } from './ui/motion';
+import { PHONE_QUERY, useMedia, scrollToLatest } from './ui/motion';
 import { useSidebarFold } from './ui/sidebar-fold';
 import { roomMessages } from './conversation';
 import type { ChatMessage as Message } from './conversation';
@@ -243,6 +243,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const [, setAlertTap] = useState(0);
   useMessageAlerts(connectionAvailable ? client : undefined, (profile) => {
     alertChat.current = profile;
+    // A tapped alert or chat link shows its chat, pushed over home on a phone.
+    setNav(false);
     if (!bots.some((candidate) => candidate.profile === profile)) restoreProfile.current = profile;
     setAlertTap((value) => value + 1);
   });
@@ -345,8 +347,10 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const [groupToDelete, setGroupToDelete] = useState<{ id: string; name: string }>();
   const [deletingGroup, setDeletingGroup] = useState(false);
   const [groupDeleteError, setGroupDeleteError] = useState('');
-  const [nav, setNav] = useState(false);
-  const phone = useMedia('(max-width: 767px)');
+  // On a phone, home (the chat list) is the root page and a chat is pushed over it, so
+  // opening the app lands on home, unless it opened from a chat link or alert.
+  const [nav, setNav] = useState(() => matchMedia(PHONE_QUERY).matches && !restoreProfile.current);
+  const phone = useMedia(PHONE_QUERY);
   const sidebarFold = useSidebarFold(phone);
   const [details, setDetails] = useState(
     () => localStorage.getItem('pebblecrew.details') === 'open',
@@ -570,7 +574,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     restoreNavigationButton.current = restoreFocus === true;
     setNav(false);
   }, []);
-  useOverlayHistory(phone && nav, closeNav);
+  // Back from a pushed chat returns home.
+  useOverlayHistory(phone && !nav, () => setNav(true));
   useOverlayHistory(unavailableChat !== undefined, () => setUnavailableChat(undefined));
   useOverlayHistory(modelPicker !== undefined, () => setModelPicker(undefined));
   useOverlayHistory(groupToDelete !== undefined, () => {
@@ -1895,16 +1900,26 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       setOrgOpen(false);
       setArea('chat');
       setSettings(false);
+      const showDetail = () => {
+        if (!detail || selected.current?.kind !== 'bot') return;
+        if (selected.current.bot.profile !== bot.profile) return;
+        setDetailsTarget(detail);
+        toggleDetails(true);
+      };
+      // The chat that is already open and live is shown, not opened again: on a phone,
+      // home keeps the open chat bound underneath, and tapping it only pushes it back.
+      if (
+        chatBound &&
+        selected.current?.kind === 'bot' &&
+        selected.current.bot.profile === bot.profile
+      ) {
+        setPickingAgents(false);
+        setNav(false);
+        showDetail();
+        return;
+      }
       void open(bot).then((result) => {
-        if (
-          result === 'opened' &&
-          detail &&
-          selected.current?.kind === 'bot' &&
-          selected.current.bot.profile === bot.profile
-        ) {
-          setDetailsTarget(detail);
-          toggleDetails(true);
-        }
+        if (result === 'opened') showDetail();
       });
     });
   }

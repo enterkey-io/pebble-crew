@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 for (const choice of ['session', 'always'] as const) {
@@ -21,7 +22,7 @@ for (const choice of ['session', 'always'] as const) {
       if (operation === 'chat.approve') selected = params.choice;
       await route.fallback();
     });
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByRole('heading', { name: 'Approval needed', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'More approval options', exact: true }).click();
     const menu = page.getByRole('menu');
@@ -52,7 +53,7 @@ test('once-only approvals never expose broader permission choices', async ({ pag
   fixture.setApprovals([
     { request_id: 'restricted', command: 'Restricted synthetic action', choices: ['once', 'deny'] },
   ]);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByRole('button', { name: 'Allow once', exact: true })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'More approval options', exact: true }),

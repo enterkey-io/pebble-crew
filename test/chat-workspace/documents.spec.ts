@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
 import { openDetailsPage, detailsPageTitle } from './details-driver';
+import { openApp, reloadApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 const markdown =
   '# Release plan\n\n**Review this plan.**\n\n| Task | Status |\n| --- | --- |\n| Test | Complete |\n\n```ts\nconst answer = 42;\n```\n\n<script>window.documentCompromised=true</script>\n\n![Remote](https://tracker.invalid/pixel.png)';
@@ -36,7 +37,7 @@ test('shared documents open in a dock, preserve chat drafts and use the shared M
           },
     ),
   );
-  await page.goto('/');
+  await openApp(page);
   const composer = page.getByLabel('Message', { exact: true });
   await expect(composer).toBeEnabled();
   await composer.fill('Keep my draft');
@@ -89,7 +90,7 @@ test('agents open only current live documents and reconnect does not reopen a cl
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const composer = page.getByLabel('Message', { exact: true });
   await expect(composer).toBeEnabled();
   const payload = {
@@ -168,7 +169,7 @@ test('Library opens text and diagram previews and returns to the same details ta
       headers: { 'content-type': 'application/octet-stream' },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
@@ -208,7 +209,7 @@ test('renders Mermaid and Pele fences and keeps source available for invalid dia
   page.on('request', (request) => {
     if (request.url().includes('tracker.invalid')) remote.push(request.url());
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const request = {
     request_id: '12345678-1234-1234-1234-123456789ac1',
@@ -279,7 +280,7 @@ test('document divider resizes the viewer and remembers its width', async ({
   test.skip(info.project.use.isMobile === true, 'Phones use a full-width viewer.');
   await page.setViewportSize({ width: 1520, height: 900 });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 
   async function openDocument(requestId: string) {
@@ -340,7 +341,7 @@ test('document divider resizes the viewer and remembers its width', async ({
   await expect(dock).toHaveCSS('width', `${chosenWidth}px`);
   await expect(fullPage).toHaveCount(0);
 
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openDocument('12345678-1234-1234-1234-123456789ad2');
   await expect(dock).toHaveCSS('width', `${chosenWidth}px`);

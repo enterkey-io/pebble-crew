@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installWorkFixture } from './work-fixture';
 import { openSidebarMenu } from '../sidebar-menu';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function rail(page: Page) {
@@ -19,7 +20,7 @@ test('document titles follow the visible page and restore the conversation after
 }) => {
   await installWorkFixture(context);
   await page.route('**/api/devices', (route) => route.fulfill({ json: { devices: [] } }));
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page).toHaveTitle('Arlo — Pebble Crew');
   await rail(page);

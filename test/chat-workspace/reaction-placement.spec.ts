@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { openReactions } from './message-focus-driver';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -14,7 +15,7 @@ test('reactions follow the lower outside corner on each message side without cov
       { row_id: 28, role: 'user', timestamp: 1700000001, text: 'Thanks.' },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   for (const [id, align] of [
     [27, 'start'],

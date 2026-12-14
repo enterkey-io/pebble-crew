@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openSidebarMenu, sidebarItem } from '../sidebar-menu';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -40,7 +41,7 @@ test('a host advertising Atmee shows no video call entry points', async ({ page,
   });
   const video = /atmee|\bvideo\b|camera/i;
 
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const log = page.getByRole('log');
   await expect(log).toContainText(/Before the calls[\s\S]*Call ended[\s\S]*Voice call ended/);

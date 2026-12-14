@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
+import { openApp } from '../chat-workspace/app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -51,7 +52,7 @@ test('installed PWA swipe returns to the list without losing chat or draft', asy
 }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await field.fill('Keep this draft when I swipe back');
@@ -102,7 +103,7 @@ test('installed swipe uses browser touch input in both directions', async ({
   test.skip(browserName !== 'chromium', 'Playwright exposes touch sequences through CDP.');
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const navigation = page.getByRole('region', { name: 'navigation', exact: true });
   const client = await context.newCDPSession(page);
@@ -140,7 +141,7 @@ test('installed swipe moves both pages with the finger before it lifts', async (
   test.skip(browserName !== 'chromium', 'Playwright exposes touch sequences through CDP.');
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const client = await context.newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
@@ -180,7 +181,7 @@ test('installed swipe leaves a sideways-scrolling code block its own touch', asy
       },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const code = page.locator('[data-message-id="1"] pre').first();
   await expect(code).toBeVisible();
@@ -204,7 +205,7 @@ test('installed swipe leaves a sideways-scrolling code block its own touch', asy
 
 test('ordinary mobile browser keeps its native edge navigation', async ({ page, context }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await swipe(page, { x: 6, y: 220 }, { x: 180, y: 225 });
   await expect(page.getByRole('region', { name: 'navigation', exact: true })).not.toBeVisible();
@@ -238,7 +239,7 @@ for (const theme of ['dark', 'light'])
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     const long = page.locator('[data-message-id="1"]');
     const short = page.locator('[data-message-id="3"]');

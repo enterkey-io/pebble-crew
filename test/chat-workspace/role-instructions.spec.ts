@@ -1,6 +1,7 @@
 import { openSidebarMenu, sidebarItem } from '../sidebar-menu';
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -18,7 +19,7 @@ test('Role uses one clear instruction field and preserves older role text and di
     boundaries: 'Ask before publishing.',
     expectedOutputs: 'A short brief.',
   };
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await sidebarItem(page, 'Mica').isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -56,7 +57,7 @@ test('Role uses one clear instruction field and preserves older role text and di
   expect(bot.role.boundaries).toBe('');
   expect(bot.role.expectedOutputs).toBe('');
   await page.getByRole('button', { name: 'Close Edit Mica', exact: true }).click();
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await sidebarItem(page, 'Mica').isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

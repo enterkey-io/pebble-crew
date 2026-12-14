@@ -21,7 +21,7 @@ import { LoadingBar } from '../components/ui/loading-bar';
 import { GroupedList, GroupedRow } from '../ui/GroupedList';
 import { RoleLabel } from '../ui/RoleLabel';
 import { Menu } from '../ui/primitives';
-import { useMedia, useTransitions } from '../ui/motion';
+import { PHONE_QUERY, useMedia, useTransitions } from '../ui/motion';
 import { ShareLinkButton } from '../ui/ShareLinkButton';
 import { pebbleChatUrl } from '../ui/share-link';
 import { RoutineList } from './RoutineList';
@@ -91,7 +91,7 @@ export function Inspector({
   const [page, setPage] = useState<Page>('root'),
     [computer, setComputer] = useState(false);
   const transitions = useTransitions();
-  const phone = useMedia('(max-width:767px)');
+  const phone = useMedia(PHONE_QUERY);
   const pageNode = useRef<HTMLDivElement>(null);
   // The page a person just left by Back or a row; focus follows them across.
   const leaving = useRef<Page | null>(null);

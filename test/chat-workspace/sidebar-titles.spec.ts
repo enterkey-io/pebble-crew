@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 test('role tags use the available row width and only truncate when the row is full', async ({
@@ -9,7 +10,7 @@ test('role tags use the available row width and only truncate when the row is fu
   const fixture = await installFixture(context);
   fixture.state.bots.find((b) => b.profile === 'rowan')!.role.title = 'Director of Marketing';
   fixture.state.bots.find((b) => b.profile === 'ember')!.role.title = 'Internal Systems Lead';
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile)
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

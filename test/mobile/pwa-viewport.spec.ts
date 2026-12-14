@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
+import { openApp } from '../chat-workspace/app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -42,7 +43,7 @@ test.beforeEach(async ({ page, context }) => {
     Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
   });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 });
 

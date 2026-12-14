@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { emit, installFixture } from './fixtures';
 import { expectPinRoleContrast } from './pinned-layout';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 test('appearance is applied before the application module starts', async ({ page, context }) => {
@@ -64,7 +65,7 @@ test('chat bubbles start neutral, persist, follow the theme and update a separat
   });
   fixture.state.bots[0]!.appearance.color = 'clay';
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/');
+  await openApp(page);
   const bubble = page.locator('[data-message-role="user"] [data-slot="bubble-content"]');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(bubble).toHaveCSS('background-color', 'rgb(42, 40, 51)');
@@ -89,7 +90,7 @@ test('chat bubbles start neutral, persist, follow the theme and update a separat
   await expect(bubble).toHaveCSS('background-color', 'rgb(42, 40, 51)');
   await expect(bubble).toHaveCSS('color', 'rgb(246, 245, 249)');
   await page.screenshot({ animations: 'disabled', path: info.outputPath('neutral-chat-dark.png') });
-  await page.reload();
+  await reloadApp(page);
   await expect(bubble).toHaveCSS('background-color', 'rgb(42, 40, 51)');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(bubble).toHaveCSS('background-color', 'rgb(11, 11, 13)');
@@ -140,7 +141,7 @@ test('chat bubbles start neutral, persist, follow the theme and update a separat
     await otherContext.close();
   }
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
-  await page.reload();
+  await reloadApp(page);
   await expect(bubble).toHaveCSS('background-color', 'rgb(238, 170, 141)');
 });
 
@@ -161,7 +162,7 @@ test('General appearance follows the system or an explicit choice, persists and 
 }, info) => {
   await installFixture(context);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openGeneral(page);
   const appearance = page.getByRole('combobox', { name: 'Appearance', exact: true });
@@ -171,7 +172,7 @@ test('General appearance follows the system or an explicit choice, persists and 
   await appearance.click();
   await page.getByRole('option', { name: 'Dark', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await openGeneral(page);
@@ -214,7 +215,7 @@ test('sidebar resizes from its edge, keeps row contents inside, supports keyboar
   test.skip(page.viewportSize()!.width < 768, 'Phones use the navigation drawer.');
   await page.setViewportSize({ width: 1100, height: 850 });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const rail = page.getByRole('complementary', { name: 'Pebbles and crews', exact: true });
   const handle = page.getByRole('separator', { name: 'Resize sidebar', exact: true });
@@ -242,7 +243,7 @@ test('sidebar resizes from its edge, keeps row contents inside, supports keyboar
   );
   expect(containment).toBe(true);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('sidebar-expanded.png') });
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   expect(Math.abs((await rail.boundingBox())!.width - expanded)).toBeLessThan(2);
   await handle.focus();
@@ -259,7 +260,7 @@ test('the account stays at the visible bottom while the roster scrolls', async (
   const phone = !!info.project.use.isMobile;
   await page.setViewportSize({ width: phone ? 390 : 1440, height: phone ? 620 : 500 });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (phone) await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
 
@@ -354,7 +355,7 @@ for (const theme of ['dark', 'light'])
         await route.fallback();
       }
     });
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     const headerPhoto = page.locator('.pc-chat-identity .agent-avatar > img');
     if (phone) await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -512,7 +513,7 @@ test('reopening a section reuses its photo and an edited photo refreshes', async
     } else await route.fallback();
   });
 
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (page.viewportSize()!.width < 768)
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -579,8 +580,8 @@ test('cold sidebar photo avatars arrive in bounded batches without per-profile R
   });
   for (let load = 0; load < 2; load++) {
     requests.length = 0;
-    if (load === 0) await page.goto('/');
-    else await page.reload();
+    if (load === 0) await openApp(page);
+    else await reloadApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     if (info.project.use.isMobile)
       await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

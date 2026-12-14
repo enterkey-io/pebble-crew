@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -29,7 +30,7 @@ test('chat times show at the day’s first message and after an hour of quiet on
       message(7, 125, 'user'),
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const times = page.locator('.pc-chat-time');
   await expect(times).toHaveCount(3);

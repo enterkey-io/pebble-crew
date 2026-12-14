@@ -51,6 +51,9 @@ export function useTransitions() {
     [reduced],
   );
 }
+/** The phone layout's breakpoint (DESIGN.md, Layouts): below md, one page at a time. */
+export const PHONE_QUERY = '(max-width: 767px)';
+
 export function useMedia(query: string) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches);
   useEffect(() => {

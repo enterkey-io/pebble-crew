@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { history, installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -14,7 +15,7 @@ test('workspace refreshes while typing keep message code blocks in place', async
   context,
 }) => {
   await installFixture(context, { messages: withCode });
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await expect(page.locator('[data-slot="code-block"]').first()).toBeVisible();

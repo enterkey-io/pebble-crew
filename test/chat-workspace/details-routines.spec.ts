@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { backToDetails, openDetailsPage } from './details-driver';
+import { openApp } from './app-driver';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -17,7 +18,7 @@ test('About sits on the details page and a long routine list shows five, then al
   context,
 }) => {
   await installFixture(context, { routines, about: 'Leads the synthetic research team.' });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details$/ }).click();
   const panel = page.locator('#pebble-details');

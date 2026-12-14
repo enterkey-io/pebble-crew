@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installWorkFixture } from './work-fixture';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 const phone = (info: TestInfo) =>
@@ -33,7 +34,7 @@ test('project boards and tasks work through global creation and preserve the cha
   context,
 }, info) => {
   const fixture = await installWorkFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByLabel('Message', { exact: true }).fill('Keep this conversation draft');
   const transcript = page.getByRole('log');
@@ -141,7 +142,7 @@ test('native changes and restored transport preserve an open task draft until it
     revision: fixture.nextRevision(),
   };
   fixture.tasks.set('default', [task]);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await navigation(page, info);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -177,7 +178,7 @@ test('an uncertain task creation reconciles its existing receipt without a dupli
   context,
 }, info) => {
   const fixture = await installWorkFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await newItem(page, info, 'New task');
   await page.getByLabel('Title', { exact: true }).fill('Keep this exact task');
@@ -197,7 +198,7 @@ test('a partially created project resumes the original save without another boar
 }, info) => {
   const fixture = await installWorkFixture(context);
   fixture.interruptNextProject();
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await test.step('Open global project creation', () => newItem(page, info, 'New project board'));
   await page.getByLabel('Name', { exact: true }).fill('Resume this project');
@@ -219,7 +220,7 @@ for (const theme of ['light', 'dark'] as const) {
     context,
   }, info) => {
     await installWorkFixture(context);
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await page.evaluate((theme) => {
       document.documentElement.dataset.theme = theme;
@@ -327,7 +328,7 @@ test('tasks move through their status control and comments autocomplete Pebble h
   context,
 }, info) => {
   const fixture = await installWorkFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await navigation(page, info);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -388,7 +389,7 @@ test('a late task move cannot put an old board’s task into the newly opened pr
     mapping: 'linked',
     count: 0,
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await navigation(page, info);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -464,7 +465,7 @@ for (const theme of ['light', 'dark']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await navigation(page, info);
     await page.getByRole('radio', { name: 'Tasks', exact: true }).click();

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { organization, showRail } from './section-fixture';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -70,7 +71,7 @@ for (const theme of ['dark', 'light']) {
       )
         writes++;
     });
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await showRail(page);
     const north = page.getByRole('region', { name: 'North', exact: true });
@@ -139,7 +140,7 @@ for (const theme of ['dark', 'light']) {
     await third.drop(gap);
     await expect.poll(names).toEqual(['West', 'South', 'North']);
     await expect.poll(() => writes).toBe(3);
-    await page.reload();
+    await reloadApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await showRail(page);
     await expect.poll(names).toEqual(['West', 'South', 'North']);
@@ -161,7 +162,7 @@ test('pebble dragging retains section placement targets without section insertio
   fixture.state.bots.forEach((bot) => {
     bot.pinned = false;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await showRail(page);
   const north = page.getByRole('region', { name: 'North', exact: true });

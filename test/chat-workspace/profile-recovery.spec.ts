@@ -1,6 +1,7 @@
 import { openSidebarMenu, sidebarItem } from '../sidebar-menu';
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 test('unsaved profile tool choices survive transport replacement', async ({ page, context }) => {
@@ -14,7 +15,7 @@ test('unsaved profile tool choices survive transport replacement', async ({ page
     )
       leases++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await sidebarItem(page, 'Mica').isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -48,7 +49,7 @@ test('an unconfirmed tool save cannot be replayed from the open editor', async (
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await sidebarItem(page, 'Mica').isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -83,7 +84,7 @@ test('existing-agent setup recovers from a failed refresh without retiring the a
     )
       leases++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await page.getByRole('button', { name: 'New', exact: true }).isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

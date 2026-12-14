@@ -1,6 +1,7 @@
 import { submitMessage } from '../composer';
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('native slash suggestions use the open conversation and commands never become model messages', async ({
@@ -75,7 +76,7 @@ test('native slash suggestions use the open conversation and commands never beco
     if (operation === 'chat.send') prompts.push(params.text);
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await field.fill('/');

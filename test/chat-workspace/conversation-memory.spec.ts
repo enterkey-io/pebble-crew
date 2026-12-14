@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function choose(page: Page, name: string, phone: boolean) {
@@ -47,7 +48,7 @@ test('returning to a chat paints cached messages and scroll while its lightweigh
     await route.fallback();
   });
   try {
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByLabel('Message', { exact: true });
     await expect(field).toBeEnabled();
     await expect(page.locator('[data-message-id="30"]')).toBeVisible();

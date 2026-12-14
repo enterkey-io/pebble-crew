@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
 import { openDetailsPage, detailsPageTitle } from './details-driver';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function historyFixture(context: BrowserContext) {
@@ -44,7 +45,7 @@ async function historyFixture(context: BrowserContext) {
   return { rows, calls, callsEnded, behavior, fixture };
 }
 async function loaded(page: Page) {
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page.locator('[data-message-id="360"]')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -148,7 +149,7 @@ test('an activity-only tail opens on the last real message and keeps earlier his
       ended_at: 1700000280 + i,
     })),
   );
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const recent = page.getByText(/History row 240\./);
   await expect(recent).toBeInViewport();
@@ -276,7 +277,7 @@ test('a cached-session reload still fetches only one recent history page', async
   await loaded(page);
   await page.getByLabel('Message', { exact: true }).fill('Draft survives reload');
   const firstOpenCount = fixture.calls.filter((op) => op === 'bot.open').length;
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toHaveValue('Draft survives reload');
   await expect(page.locator('[data-message-id]')).toHaveCount(60);
   expect(fixture.calls.filter((op) => op === 'bot.open')).toHaveLength(firstOpenCount + 1);
@@ -316,7 +317,7 @@ test('a recent window cannot mark an older unseen native message as read', async
   expect(bot.unread).toBe(true);
   expect(fixture.calls.filter((op) => op === 'presentation.read')).toHaveLength(0);
   bot.cursor = 360;
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect.poll(() => fixture.fixture.state.bots[0]!.unread).toBe(false);
 });

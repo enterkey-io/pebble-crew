@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { emit, installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -9,7 +10,7 @@ test('the chat header is a centered glass pill the transcript scrolls under', as
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const pill = page.locator('.pc-chat-identity');
   await expect(pill).toHaveText(/Arlo\s*·?\s*Team lead/);
@@ -46,7 +47,7 @@ test('a long name and role read as one line that truncates at its end, never the
   fixture.state.bots[0]!.role.title = 'Small Projects Product Manager for the Northern Region';
   for (const bot of fixture.state.bots) bot.unread = false;
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const pill = page.locator('.pc-chat-identity');
   const line = await pill.evaluate((node) => {
@@ -69,7 +70,7 @@ test('on a phone, Back is a round glass button that counts the other unread chat
   test.skip(!info.project.use.isMobile, 'The chat header has Back only on phones');
   const fixture = await installFixture(context);
   for (const bot of fixture.state.bots) bot.unread = ['mica', 'rowan'].includes(bot.profile);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const back = page.getByRole('button', { name: 'Toggle navigation', exact: true });
   await expect(back).toHaveAttribute('data-unread', '2');
@@ -94,7 +95,7 @@ test('on a phone, a long title stays centered while it truncates, even beside an
   for (const bot of fixture.state.bots) bot.unread = ['mica', 'rowan'].includes(bot.profile);
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     const back = page.getByRole('button', { name: 'Toggle navigation', exact: true });
     await expect(back).toHaveAttribute('data-unread', '2');
@@ -110,7 +111,7 @@ test('Call is a round glass button at the right of the header and waits while a 
   context,
 }, info) => {
   await installFixture(context, { voice: true, messages: [] });
-  await page.goto('/');
+  await openApp(page);
   const header = page.locator('[data-slot="chat-header"]');
   const call = header.getByRole('button', { name: 'Voice chat', exact: true });
   await expect(call).toBeEnabled();

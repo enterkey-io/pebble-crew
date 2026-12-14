@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { WebSocketRoute } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -111,7 +112,7 @@ test('a Grok call knows the Pebble, hands real work to it and plays Grok’s voi
     }
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
   await page.getByText('Grok', { exact: true }).click();

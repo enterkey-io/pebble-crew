@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -16,7 +17,7 @@ test('a long owner message is shortened with an ellipsis and expands on tap', as
       { row_id: 3, role: 'user', text: 'Short note.' },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const bubble = page.locator('.long-message');
   await expect(bubble).toHaveCount(1);

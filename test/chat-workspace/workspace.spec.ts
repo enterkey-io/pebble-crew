@@ -5,12 +5,13 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { installFixture, emit } from './fixtures';
 import { expectPinnedLayout } from './pinned-layout';
 import { openDetailsPage, reloadMessages } from './details-driver';
+import { openApp } from './app-driver';
 test('populated production workspace: layout, drafts, scroll, crew authors and routine controls', async ({
   page,
   context,
 }) => {
   const fixture = await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await expect(page.locator('.pinned-tile')).toHaveCount(2);
@@ -109,7 +110,7 @@ test('live changes reconcile two browsers, protect the selected draft and never 
   context,
 }) => {
   const fixture = await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const second = await context.newPage();
   await second.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
@@ -152,7 +153,7 @@ test('streaming, stop, IME and reconnection preserve drafts without submitting t
   context,
 }) => {
   const fixture = await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   let sends = 0;

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { openReactions } from './message-focus-driver';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -18,7 +19,7 @@ test('replacing a chosen mention before the next paint preserves the replacement
     if (operation === 'room.send') sends.push(params.text);
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   if (info.project.use.isMobile)
@@ -75,7 +76,7 @@ test('group creation uses explicit participants; mentions and avatars match its 
     if (operation === 'room.send') sends.push(params.text);
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   const dialog = await newConversation(page, 'New group chat');
@@ -158,7 +159,7 @@ test('ad hoc group creation leaves direct sidebar placements and pins unchanged'
     if (route.request().postDataJSON().operation === 'organization.save') organizationWrites++;
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const dialog = await newConversation(page, 'New group chat');
   await dialog.getByLabel('Name', { exact: true }).fill('Planning discussion');
@@ -234,7 +235,7 @@ test('group reactions persist through polling and distinguish each reacting pebb
       });
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile)
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -256,7 +257,7 @@ test('group reactions persist through polling and distinguish each reacting pebb
   await expect(reaction).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(reaction).toHaveCSS('box-shadow', 'none');
   await expect(reaction).toHaveCSS('border-width', '0px');
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByRole('button', { name: '👍 · Arlo and Mica', exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('group-reactions.png'), animations: 'disabled' });
 });
@@ -290,7 +291,7 @@ test('an older roster response cannot remove a newly created group or its draft'
       return original(input, init);
     };
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await page.evaluate(() => Reflect.get(window, '__holdRosterRead')());

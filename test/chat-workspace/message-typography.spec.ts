@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
 import { settledAction } from './composer-driver';
+import { openApp } from './app-driver';
 
 const text =
   'Body text uses the same size for every speaker.\n\n- Body text in a list.\n\n> Body text in a quote.\n\n| Column |\n| --- |\n| Body text in a table. |';
@@ -31,7 +32,7 @@ for (const theme of ['dark', 'light'])
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     const expected = page.viewportSize()!.width < 768 ? '17px' : '14px';
     const body = page.locator(
@@ -57,7 +58,7 @@ test('draft uses compact type without changing the sent message', async ({
       { row_id: 101, role: 'assistant', text: 'The first draft is ready.', timestamp: 1700100000 },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   const frame = page.locator('[data-slot="prompt-input"]');
   await expect(field).toBeEnabled();
@@ -124,7 +125,7 @@ test('wide touch view keeps the original transcript type', async ({ page, contex
   );
   await page.setViewportSize({ width: 900, height: 650 });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await expect(page.locator('[data-slot="bubble-content"]').first()).toHaveCSS('font-size', '14px');

@@ -6,6 +6,10 @@ type OverlayHistory = {
   back: () => boolean | void;
 };
 const overlayStack: OverlayHistory[] = [];
+// These entries are pages and overlays of one document, and each page keeps its own scroll
+// (home's list in WorkspacePanels, a chat in its transcript). The browser restoring the
+// document offset on Back would overwrite the list's.
+history.scrollRestoration = 'manual';
 const closedTokens = new Set<string>();
 let movingBack = false;
 function openOverlay(back: () => boolean | void) {

@@ -6,6 +6,7 @@ import {
   photoPixels,
   OWNER_PHOTO_BYTES,
 } from '../../packages/owner-service/src/photo';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -28,7 +29,7 @@ test('personal photos have no shape controls, persist on reload and keep a chat 
     saves++;
     await route.fulfill({ json: { image } });
   });
-  await page.goto('/');
+  await openApp(page);
   const message = page.getByLabel('Message', { exact: true });
   await expect(message).toBeEnabled();
   await message.fill('Keep my draft');
@@ -86,7 +87,7 @@ test('personal photos have no shape controls, persist on reload and keep a chat 
   const navigation = page.getByRole('region', { name: 'navigation' });
   if (phone && (await navigation.isVisible())) await page.goBack();
   await expect(message).toHaveValue('Keep my draft');
-  await page.reload();
+  await reloadApp(page);
   await expect(message).toBeEnabled();
   const restored = await openPhoto();
   await expect(restored.locator('img')).toHaveAttribute('src', saved!);

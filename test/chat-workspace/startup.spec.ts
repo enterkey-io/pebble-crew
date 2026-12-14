@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { enterSelectedChat, phoneHome, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -10,8 +11,7 @@ test('reload restores the selected pebble behind the startup indicator and rejec
   const fixture = await installFixture(context);
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-  if (page.viewportSize()!.width < 768)
-    await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  // A phone opens on home, so the list is already showing.
   await page.getByRole('button', { name: /^Mica .*Bot Chat$/ }).click();
   await expect(page.locator('.pc-chat-identity')).toContainText('Mica');
   await expect(page.getByLabel('Message', { exact: true })).toHaveAttribute(
@@ -47,11 +47,10 @@ test('reload restores a selected room and waits for its history', async ({ page,
   await installFixture(context);
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-  if (page.viewportSize()!.width < 768)
-    await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  // A phone opens on home, so the list is already showing.
   await page.getByRole('button', { name: 'Research crew', exact: false }).click();
   await expect(page.getByRole('log')).toContainText('I have the notes ready.');
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByRole('log')).toContainText('I have the notes ready.');
   await expect(page.locator('.pc-chat-identity')).toContainText('Research crew');
   await expect(page.getByRole('progressbar', { name: 'Opening Pebble Crew' })).toHaveCount(0);
@@ -184,8 +183,6 @@ for (const theme of ['light', 'dark'] as const) {
         'resting',
       );
       await page.screenshot({ path: info.outputPath('startup-restored.png') });
-      if (page.viewportSize()!.width < 768)
-        await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
       await expect(page.locator('.pinned-tile [aria-label="Main Pebble"]')).toBeVisible();
     } finally {
       releaseAuth();
@@ -198,6 +195,7 @@ for (const theme of ['light', 'dark'] as const) {
 test('API-only connections still reach their real conversation picker', async ({
   page,
   context,
+  isMobile,
 }) => {
   await installFixture(context);
   await page.route('**/v1/connect', async (route) => {
@@ -215,7 +213,9 @@ test('API-only connections still reach their real conversation picker', async ({
     else await route.fallback();
   });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Choose a conversation' })).toBeVisible();
+  // A phone's picker is home itself; the welcome pane sits beside it on wider screens.
+  if (isMobile) await expect(phoneHome(page)).toBeVisible();
+  else await expect(page.getByRole('heading', { name: 'Choose a conversation' })).toBeVisible();
   await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
 
@@ -236,9 +236,10 @@ for (const failure of ['uninitialized-chat', 'denied'] as const) {
         else await route.fallback();
       });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Choose a conversation' })).toBeVisible();
+    // A phone opens on home, which already offers the other pebbles.
+    if (isMobile) await expect(phoneHome(page)).toBeVisible();
+    else await expect(page.getByRole('heading', { name: 'Choose a conversation' })).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveCount(0);
-    if (isMobile) await page.getByLabel('Toggle navigation', { exact: true }).click();
     await page.getByRole('button', { name: /Mica .* Bot Chat/ }).click();
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await expect(page.locator('.pc-chat-identity')).toContainText('Mica');
@@ -265,6 +266,7 @@ test('a restored transcript observes later content growth and follows it', async
     await expect.poll(() => waiting).toBe(true);
     await expect(page.getByLabel('Message', { exact: true })).toHaveCount(0);
     release();
+    await enterSelectedChat(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await expect
       .poll(() =>
