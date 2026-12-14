@@ -7,7 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 if "bot_web" not in sys.modules:
@@ -71,28 +71,42 @@ class ReleaseActivationTests(unittest.TestCase):
         self.assertIsNone(restart_plan(set()))
         self.assertIsNone(restart_plan({"unknown"}))
 
-    def test_report_skips_profile_restarts_only_when_every_copy_matches(self):
+    def report(self, status, *, loaded="h"):
+        evidence = (lambda path: {"sha256": loaded}) if loaded else Mock(side_effect=ValueError("incomplete"))
+        with patch.object(host_install, "runtime_status", return_value=status), \
+             patch.object(host_install, "runtime_evidence", side_effect=evidence):
+            return activation_report(self.root)
+
+    def test_report_skips_profile_restarts_only_when_running_code_matches(self):
         self.install(self.release("b" * 24, **{"web-runtime/apps/web/dist/index.html": "5" * 64}),
                      self.release("a" * 24))
         status = {"active_host": {"runtime": {"sha256": "h"}},
                   "profiles": [{"profile": "default", "sha256": "h"}, {"profile": "new", "state": "not-installed"}]}
-        with patch.object(host_install, "runtime_status", return_value=status):
-            report = activation_report(self.root)
+        report = self.report(status)
         self.assertEqual(report["changed_parts"], ["web"])
-        self.assertEqual(report["runtime_sync_required"], [])
+        self.assertEqual((report["runtime_sync_required"], report["restart_required"]), ([], []))
         self.assertIn("no profile restart", report["next"])
         status["profiles"].append({"profile": "sage", "sha256": "old"})
-        with patch.object(host_install, "runtime_status", return_value=status):
-            report = activation_report(self.root)
-        self.assertEqual(report["runtime_sync_required"], ["sage"])
+        report = self.report(status)
+        self.assertEqual((report["runtime_sync_required"], report["restart_required"]), (["sage"], ["sage"]))
         self.assertIn("sync-runtime --native-idle", report["next"])
+
+    def test_report_restarts_gateways_whose_copy_was_replaced_while_running(self):
+        self.install(self.release("b" * 24, **{"server.py": "6" * 64}), self.release("a" * 24))
+        status = {"active_host": {"runtime": {"sha256": "h"}},
+                  "profiles": [{"profile": "default", "sha256": "h"}, {"profile": "new", "state": "not-installed"}]}
+        report = self.report(status, loaded="old")
+        self.assertEqual((report["runtime_sync_required"], report["restart_required"]), ([], ["default"]))
+        self.assertIn("restart them", report["next"])
+        report = self.report(status, loaded=None)
+        self.assertEqual(report["restart_required"], ["default"])
 
     def test_report_never_claims_copies_match_when_status_is_unverified(self):
         self.install(self.release("b" * 24), None)
         with patch.object(host_install, "runtime_status", side_effect=ValueError("identity changed")):
             report = activation_report(self.root)
         self.assertEqual(report["changed_parts"], ["plugin", "web"])
-        self.assertEqual(report["runtime_sync_required"], "unknown")
+        self.assertEqual((report["runtime_sync_required"], report["restart_required"]), ("unknown", "unknown"))
 
 
     def package(self, name, *, web="app", python=None):
@@ -117,12 +131,18 @@ class ReleaseActivationTests(unittest.TestCase):
         (runtime / "payload.json").write_text(json.dumps({"schema": 1, "version": VERSION, "files": files}))
         return source
 
-    def test_plan_for_a_web_only_package_needs_no_gateway_restart(self):
+    def installed_package(self):
+        """An active release built from a candidate package, as the updater stages it."""
         active = self.package("active")
         release = "a" * 24
+        shutil.copytree(active, self.root / "releases" / release)
         atomic_write(self.root / "releases" / release / "release.json",
                      {"schema": 1, "files": checksums_of(release_files(active))})
         self.install(release, None)
+        return active
+
+    def test_plan_for_a_web_only_package_needs_no_gateway_restart(self):
+        active = self.installed_package()
         enrolled = runtime_evidence(active)["sha256"]
         status = {"active_host": {"runtime": {"sha256": enrolled}},
                   "profiles": [{"profile": "default", "sha256": enrolled}, {"profile": "sage", "sha256": enrolled}]}
@@ -130,11 +150,23 @@ class ReleaseActivationTests(unittest.TestCase):
             same = plan_update(active, self.root)
             web = plan_update(self.package("web", web="new app"), self.root)
             python = plan_update(self.package("python", python="\n# changed\n"), self.root)
-        self.assertEqual(same, {"changed_parts": [], "runtime_sync_required": [], "gateway_restart_required": False})
-        self.assertEqual(web, {"changed_parts": ["web"], "runtime_sync_required": [], "gateway_restart_required": False})
+        unchanged = {"runtime_sync_required": [], "restart_required": [], "gateway_restart_required": False}
+        self.assertEqual(same, {"changed_parts": [], **unchanged})
+        self.assertEqual(web, {"changed_parts": ["web"], **unchanged})
         self.assertEqual(python["changed_parts"], ["plugin"])
         self.assertEqual(python["runtime_sync_required"], ["default", "sage"])
+        self.assertEqual(python["restart_required"], ["default", "sage"])
         self.assertTrue(python["gateway_restart_required"])
+
+    def test_plan_restarts_a_gateway_whose_copy_already_matches_the_candidate(self):
+        active = self.installed_package()
+        candidate = self.package("python", python="\n# changed\n")
+        status = {"active_host": {"runtime": {"sha256": runtime_evidence(active)["sha256"]}},
+                  "profiles": [{"profile": "default", "sha256": runtime_evidence(candidate)["sha256"]}]}
+        with patch.object(host_install, "runtime_status", return_value=status):
+            plan = plan_update(candidate, self.root)
+        self.assertEqual((plan["runtime_sync_required"], plan["restart_required"]), ([], ["default"]))
+        self.assertTrue(plan["gateway_restart_required"])
 
 
 if __name__ == "__main__":
