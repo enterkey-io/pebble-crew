@@ -9,7 +9,7 @@ const css = read('../public/offline.css');
 const html = read('../public/offline.html');
 
 /** Custom property values declared in a CSS block. */
-function values(block: string) {
+function values(block: string): Record<string, string> {
   return Object.fromEntries(
     [...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]),
   );
