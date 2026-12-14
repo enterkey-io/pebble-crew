@@ -56,10 +56,10 @@ test('completion settles activity without moving the lane and stops its shimmer 
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await emit(page, 'tool.start', { name: 'read_file' });
-  await expect(page.locator('.pc-activity')).toHaveText('Reading files');
+  await expect(page.locator('.pc-activity')).toHaveText('Reading project files');
   await expect(page.locator('.pc-activity')).toHaveCSS('opacity', '1');
   await emit(page, 'message.delta', { text: '\n' });
-  await expect(page.locator('.pc-activity')).toHaveText('Reading files');
+  await expect(page.locator('.pc-activity')).toHaveText('Reading project files');
   await emit(page, 'message.delta', { text: 'I found the answer.' });
   await expect(page.locator('[data-message-phase="live"]')).toContainText('I found the answer.');
   await expect(page.locator('.pc-activity')).toHaveCount(0);
@@ -71,7 +71,7 @@ test('completion settles activity without moving the lane and stops its shimmer 
     animations: 'disabled',
   });
   await emit(page, 'tool.start', { name: 'read_file' });
-  await expect(page.locator('.pc-activity')).toHaveText('Reading files');
+  await expect(page.locator('.pc-activity')).toHaveText('Reading project files');
   await expect(page.locator('.pc-activity')).toHaveCSS('opacity', '1');
   await page.route('**/v1/rpc', async (route) => {
     if (route.request().postDataJSON().operation !== 'chat.history') return route.fallback();
@@ -219,9 +219,9 @@ test('reduced motion removes activity immediately and new runs never revive old 
   await expect(page.locator('.pc-activity')).toHaveCount(0);
   await emit(page, 'message.start');
   await emit(page, 'tool.start', { name: 'write_file' });
-  await expect(page.locator('.pc-activity')).toHaveText('Updating files');
+  await expect(page.locator('.pc-activity')).toHaveText('Updating project files');
   await page.waitForTimeout(200);
-  await expect(page.locator('.pc-activity')).toHaveText('Updating files');
+  await expect(page.locator('.pc-activity')).toHaveText('Updating project files');
 });
 
 test('a held send gesture still sends once when a run starts and never turns into Stop', async ({

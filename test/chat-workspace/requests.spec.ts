@@ -64,10 +64,17 @@ test('request review fits phones, keeps fields readable and confirms the exact d
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const indicator = page.getByRole('button', { name: '1 request to review', exact: true });
   await expect(indicator).toBeVisible();
-  const dot = await indicator.evaluate((node) => getComputedStyle(node, '::after').backgroundColor);
-  const rgb = dot.match(/\d+/g)?.map(Number);
-  expect(rgb?.[2]).toBeGreaterThan((rgb?.[0] ?? 255) + 50);
-  expect(rgb?.[2]).toBeGreaterThan((rgb?.[1] ?? 255) + 50);
+  // A request needs the owner's input, so it wears the gold attention color
+  // (UI standards: gold attention, blue unread).
+  const [dot, attention] = await indicator.evaluate((node) => {
+    const probe = document.createElement('span');
+    probe.style.background = 'var(--attention)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return [getComputedStyle(node, '::after').backgroundColor, color];
+  });
+  expect(dot).toBe(attention);
 
   const phone =
     testInfo.project.name.includes('iphone') || testInfo.project.name.includes('android');
