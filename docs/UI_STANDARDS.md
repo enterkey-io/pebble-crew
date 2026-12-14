@@ -935,3 +935,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: Phone home pins are 88 px faces (badge 18 px), three across. In light, every drawn pebble's silhouette gets a hairline stroke in `border` behind its fill, at one class of specificity so stacked crew faces and the flat loading pebble keep their own edges, so pale colors such as Snow stay visible; dark is unchanged. In a grouped row, the value shrinks far faster than the title (`flex-shrink: 1000`), so it truncates first, as on iOS.
 - Why: The audit against Elliott's iOS reference and the draft-2 mockups (2026-12-14) found pins about half the reference size, white pebbles vanishing on the light home, and "Role & reporting" cut off while its value stayed whole. The avatar entry already called for a hairline on Snow in light.
 - Evidence: The [phone home look check](../test/chat-workspace/phone-home-look.spec.ts) measures the pin width and reads the silhouette stroke in dark and light, and checks the "Role & reporting" title isn't clipped at 360 px. It was red with the old pins and no stroke, and red with the old value rule.
+
+### UI-phone-home-read The chat under phone home stays unread until shown
+
+- Date: 2026-12-14
+- Decision: Revises UI-phone-home-root. While phone home covers the restored chat, the app sends no read acknowledgement for it; it acknowledges once the chat is pushed in. Tapping the open chat skips reopening only when no other chat's open is pending, so the tap supersedes a pending open.
+- Why: Review of PR 102 found that opening the phone app cleared the restored chat's unread state while Elliott was still on home, and that a quick tap back to the open chat could be overwritten by a slower pending open.
+- Evidence: The [phone home check](../test/chat-workspace/phone-home.spec.ts) "not marked read until it is shown" (phone) and "tapping the open chat while another chat is opening" (desktop) were each red without their guard.
