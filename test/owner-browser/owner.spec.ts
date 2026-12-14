@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { focusOrgCard } from '../chat-workspace/org-chart-driver';
 import { SHAPES } from '../../apps/web/src/avatar-lab/engine';
+import { openDetailsPage } from '../chat-workspace/details-driver';
 test.describe.configure({ mode: 'serial' });
 let ownerCookies: Awaited<ReturnType<BrowserContext['cookies']>> = [];
 let syntheticPhoto = '';
@@ -734,7 +735,7 @@ test('native chat reactions, generated media and agent-opened documents', async 
   });
   await page.getByRole('button', { name: /Show details/ }).click();
   const library = page.locator('.details-panel');
-  await library.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   await expect(library).toContainText('chart one.png');
   await expect(library).toContainText('figures.csv');
   await expect(library).toContainText('sample-video.mp4');

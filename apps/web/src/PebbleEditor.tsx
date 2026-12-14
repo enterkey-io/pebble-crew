@@ -40,6 +40,9 @@ import {
 import { PageHeader, FormSection, Notice } from './ui/primitives';
 import { DiscardChanges } from './ui/DiscardChanges';
 import { safeError } from '@hermes-client/core';
+/** The editor's tabs; pebble details rows open the matching one. */
+export type EditTab = 'identity' | 'role' | 'tools' | 'voice';
+
 export function PebbleEditor({
   client,
   bot,
@@ -62,7 +65,7 @@ export function PebbleEditor({
   onDirtyChange: (dirty: boolean) => void;
   closeOnSave?: boolean;
   retired?: boolean;
-  initialTab?: 'identity' | 'voice';
+  initialTab?: EditTab;
   callActive?: boolean;
   voiceRequest?: VoiceSettingsRequest | undefined;
   onVoiceReady?: (() => void) | undefined;

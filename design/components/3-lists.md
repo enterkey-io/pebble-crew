@@ -2,7 +2,7 @@
 
 ## Grouped list {#grouped-list}
 
-- **Source:** `apps/web/src/components/ui/item.tsx`, `apps/web/src/ui/NavigationItem.tsx`
+- **Source:** `apps/web/src/ui/GroupedList.tsx`, `apps/web/src/components/ui/item.tsx`, `apps/web/src/ui/NavigationItem.tsx`
 - **Anatomy:** the base for every settings-style list. A `card`-colored rounded group (about 14 px) holds rows separated by hairlines. Each row has an optional icon, a title, an optional description, and on the right either a value in `muted-foreground`, a switch, or a chevron. A small group label sits above the group, and an optional footnote sits below it.
 - **States:** row default, pressed (`surface-hover`), disabled, loading value (a short skeleton), and destructive row (`destructive` text).
 - **Light and dark:** dark groups are `card` on black, and light groups are white on `background`.

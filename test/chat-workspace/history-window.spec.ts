@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openDetailsPage, detailsPageTitle } from './details-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function historyFixture(context: BrowserContext) {
@@ -125,17 +126,11 @@ test('startup transfers one recent page and defers unopened details', async ({
   await page.screenshot({ path: info.outputPath('recent-history.png') });
   await page.locator('.pc-chat-identity').click();
   await expect.poll(() => fixture.calls.filter((op) => op === 'routines.list').length).toBe(1);
-  await page.getByRole('tab', { name: 'Library', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await openDetailsPage(page, 'Library');
+  await expect(detailsPageTitle(page, 'Library')).toBeVisible();
   await page.getByRole('button', { name: 'Close details', exact: true }).click();
   await page.locator('.pc-chat-identity').click();
-  await expect(page.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(detailsPageTitle(page, 'Library')).toBeVisible();
 });
 
 test('an activity-only tail opens on the last real message and keeps earlier history on demand', async ({

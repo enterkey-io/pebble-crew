@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openDetailsPage, detailsPageTitle } from './details-driver';
 test.use({ serviceWorkers: 'block' });
 const markdown =
   '# Release plan\n\n**Review this plan.**\n\n| Task | Status |\n| --- | --- |\n| Test | Complete |\n\n```ts\nconst answer = 42;\n```\n\n<script>window.documentCompromised=true</script>\n\n![Remote](https://tracker.invalid/pixel.png)';
@@ -171,7 +172,7 @@ test('Library opens text and diagram previews and returns to the same details ta
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
-  await details.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   await details.getByRole('button', { name: 'View notes.txt', exact: true }).click();
   const reader = page.getByRole('region', { name: 'Document viewer', exact: true });
   await expect(reader.locator('pre')).toHaveText('Plain owner notes.');
@@ -183,10 +184,7 @@ test('Library opens text and diagram previews and returns to the same details ta
     )
     .toBeGreaterThan(page.viewportSize()!.width < 768 ? page.viewportSize()!.width - 1 : 500);
   await page.getByRole('button', { name: 'Close document', exact: true }).click();
-  await expect(details.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(detailsPageTitle(page, 'Library')).toBeVisible();
   await expect(details.getByRole('button', { name: 'View notes.txt', exact: true })).toBeVisible();
   await details.getByRole('button', { name: 'View workflow.mmd', exact: true }).click();
   await expect(reader.getByRole('img', { name: 'Mermaid diagram' })).toBeVisible();
@@ -198,10 +196,7 @@ test('Library opens text and diagram previews and returns to the same details ta
     )
     .toBeGreaterThan(0);
   await reader.getByRole('button', { name: 'Close document', exact: true }).click();
-  await expect(details.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(detailsPageTitle(page, 'Library')).toBeVisible();
 });
 
 test('renders Mermaid and Pele fences and keeps source available for invalid diagrams', async ({

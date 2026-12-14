@@ -25,12 +25,12 @@
 ## Right details panel {#details-panel}
 
 - **Source:** `apps/web/src/ui/DetailsDock.tsx`, `apps/web/src/chat/Inspector.tsx`, `apps/web/src/chat/RoutineList.tsx`
-- **Anatomy:** a column beside the chat with the pebble's profile, then tab chips (Library, Routines, Computer, Voice) and grouped lists.
+- **Anatomy:** a column beside the chat holding the Pebble details page stack: the profile and grouped rows, and the Library, Routines and Computer pages they push, each with Back and Close.
 - **States:** closed, open, wide (an overlay on narrower windows), and a document open (the reader takes the panel).
 - **Light and dark:** `details` surface with a hairline divider.
 - **Phone and desktop:** desktop only. Phone uses the details sheet.
 - **Motion:** the width springs with `smooth`, and the chat reflows without jumping.
-- **Do:** keep the chat usable while it's open. Show at most five routines, then a "Show all N" toggle, so About stays in reach.
+- **Do:** keep the chat usable while it's open. Keep the open page when the panel closes and reopens for the same pebble. Show at most five routines, then a "Show all N" toggle.
 - **Don't:** open a second panel on the left.
 
 ## Dialogs and confirmations {#dialogs}
@@ -94,7 +94,7 @@
 - **Anatomy:** a status row (Asleep, Starting, Running), the live screen when running, and Stop Computer.
 - **States:** asleep, starting, running, stopping, unavailable, and failed.
 - **Light and dark:** the screen sits on black. The status uses grouped-list styling.
-- **Phone and desktop:** a details row and sub-page on phone, the Computer tab on desktop.
+- **Phone and desktop:** a details row that pushes its own page, in the phone sheet and the desktop panel.
 - **Motion:** the screen fades in when the stream is ready.
 - **Do:** show the real status.
 - **Don't:** show a screen before the session is live.

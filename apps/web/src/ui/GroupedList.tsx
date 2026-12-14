@@ -1,0 +1,76 @@
+import type { ComponentType, ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { cn } from '../lib/utils';
+
+/**
+ * The settings-style list (DESIGN.md, Grouped list): a rounded group of rows
+ * separated by hairlines, with an optional label above and footnote below.
+ */
+export function GroupedList({
+  label,
+  footnote,
+  children,
+  className,
+}: {
+  label?: string;
+  footnote?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn('pc-group', className)} aria-label={label}>
+      {label && <h3 className="pc-group-label">{label}</h3>}
+      <div className="pc-group-rows">{children}</div>
+      {footnote && <p className="pc-group-footnote">{footnote}</p>}
+    </section>
+  );
+}
+
+/**
+ * One grouped-list row. With `onClick` it is a button that shows a chevron;
+ * otherwise `control` (a switch or a status) sits on the right.
+ */
+export function GroupedRow({
+  icon: Icon,
+  title,
+  description,
+  value,
+  control,
+  danger = false,
+  onClick,
+}: {
+  icon?: ComponentType<{ className?: string }>;
+  title: ReactNode;
+  description?: ReactNode;
+  value?: ReactNode;
+  control?: ReactNode;
+  danger?: boolean;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      {Icon && <Icon className="pc-group-icon" aria-hidden="true" />}
+      <span className="pc-group-text">
+        <span className="pc-group-title">{title}</span>
+        {description && <span className="pc-group-description">{description}</span>}
+      </span>
+      {value !== undefined && value !== null && <span className="pc-group-value">{value}</span>}
+      {control}
+      {onClick && <ChevronRight className="pc-group-chevron" aria-hidden="true" />}
+    </>
+  );
+  return onClick ? (
+    <button
+      type="button"
+      className="pc-group-row"
+      data-danger={danger || undefined}
+      onClick={onClick}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className="pc-group-row" data-danger={danger || undefined}>
+      {body}
+    </div>
+  );
+}

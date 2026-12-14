@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { backToDetails, detailsPageTitle, openDetailsPage } from './details-driver';
 
 test.use({ serviceWorkers: 'block' });
 
-test('details uses an edit icon and keeps the Files tab selected through reconnect', async ({
+test('details shows an Edit pill and keeps the Library page through reconnect', async ({
   page,
   context,
 }, info) => {
@@ -26,14 +27,11 @@ test('details uses an edit icon and keeps the Files tab selected through reconne
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
   if (page.viewportSize()!.width < 768)
-    await expect(details.getByRole('tab', { name: 'Routines', exact: true })).toBeFocused();
+    await expect(details.getByRole('button', { name: 'Close details', exact: true })).toBeFocused();
   const edit = details.getByRole('button', { name: 'Edit Arlo', exact: true });
   await expect(edit).toBeVisible();
-  await expect(edit.locator('svg')).toHaveCount(1);
-  await expect(edit).toHaveText('');
-  await expect(details.getByText('Edit pebble', { exact: true })).toHaveCount(0);
-  const files = details.getByRole('tab', { name: 'Library', exact: true });
-  await files.click();
+  await expect(edit).toHaveText('Edit');
+  await openDetailsPage(page, 'Library');
   await expect(details.getByText('Nothing shared here yet.', { exact: true })).toBeVisible();
   const beforeReconnect = connections;
   await page.evaluate(() =>
@@ -41,18 +39,19 @@ test('details uses an edit icon and keeps the Files tab selected through reconne
   );
   await expect.poll(() => connections).toBeGreaterThan(beforeReconnect);
   await expect(page.locator('.connection-status')).toHaveAttribute('data-online', 'true');
-  await expect(files).toHaveAttribute('aria-selected', 'true');
+  await expect(detailsPageTitle(page, 'Library')).toBeVisible();
   await expect(details.getByText('Nothing shared here yet.', { exact: true })).toBeVisible();
   await expect(details.getByRole('alert')).toHaveCount(0);
   expect(fileErrors).toEqual([]);
   await page.mouse.move(0, 0);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('details-files.png') });
+  await backToDetails(page);
   await edit.click();
   const dialog = page.getByRole('dialog', { name: 'Edit pebble', exact: true });
   await expect(dialog.getByRole('heading', { name: 'Edit Arlo', exact: true })).toBeVisible();
   await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Arlo');
   await dialog.getByRole('button', { name: 'Close Edit Arlo', exact: true }).click();
-  await expect(files).toHaveAttribute('aria-selected', 'true');
+  await expect(edit).toBeVisible();
   await details.getByRole('button', { name: 'Close details', exact: true }).click();
   await expect
     .poll(async () => (await page.locator('.pc-details-slot').boundingBox())?.width ?? 1)
@@ -87,7 +86,7 @@ test('a failed file load offers retry without claiming the conversation has no f
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
-  await details.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   await expect(details.getByRole('alert')).toContainText('Uploaded files could not be loaded.');
   await expect(details.getByText('Nothing shared here yet.', { exact: true })).toHaveCount(0);
   fail = false;
@@ -110,7 +109,7 @@ test('Library still provides agent media when owner uploads are unavailable', as
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
-  await details.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   await expect(details.getByText('Nothing shared here yet.', { exact: true })).toBeVisible();
   expect(fileCalls).toBe(0);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('files-unavailable.png') });
