@@ -66,6 +66,8 @@ def register(ctx):
                             host_install.rollback(directory)
                             host_service.wait_ready(directory)
                         raise Refusal("Update activation failed; the previous release was restored") from None
+                    if result["changed"]:
+                        result.update(host_install.activation_report(directory))
             elif args.action == "run":
                 asyncio.run(host_service.manager(directory))
                 return
@@ -80,6 +82,7 @@ def register(ctx):
             else:
                 result = host_install.rollback(directory)
                 result.update(host_service.wait_ready(directory))
+                result.update(host_install.activation_report(directory))
             print(json.dumps(result, indent=2))
             if result.get("ready") is False:
                 raise SystemExit(2)

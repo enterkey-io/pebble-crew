@@ -496,6 +496,58 @@ def install(origin, *, directory=None, source=None, node=None, web_port=None,
     return {"configured": True, "changed": True, "state": str(directory), "supervisor": value["supervisor"]}
 
 
+RESTART_SCOPES = ("web", "plugin")
+
+
+def changed_scopes(directory, old, new):
+    """What an activation from ``old`` to ``new`` actually changes, from the immutable
+    release inventories. ``web`` is the owner web runtime (``web-runtime/``: app assets,
+    owner service and its locked dependencies); ``plugin`` is the Python integration that
+    the bridge, the manager and every enrolled profile load. Unreadable metadata is
+    reported as both, so callers fall back to a full restart."""
+    if old == new:
+        return set()
+    try:
+        before = read_private(release_dir(directory, old) / "release.json")["files"]
+        after = read_private(release_dir(directory, new) / "release.json")["files"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return set(RESTART_SCOPES)
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return set(RESTART_SCOPES)
+    names = {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
+    return {"web" if name.startswith("web-runtime/") else "plugin" for name in names}
+
+
+def runtime_sync_required(directory=None):
+    """Enrolled profiles whose runtime copy differs from the active release. When this is
+    empty, profile gateways already run the active plugin code and need no stop, sync or
+    restart for this activation."""
+    status = runtime_status(directory)
+    host = (status["active_host"] or {}).get("runtime", {}).get("sha256")
+    return sorted(row["profile"] for row in status["profiles"]
+                  if row.get("state") != "not-installed" and (host is None or row.get("sha256") != host))
+
+
+def activation_report(directory=None):
+    """What the last activation changed and what the operator still has to do. Profile
+    gateways are restarted only when their runtime copy differs from the active release."""
+    directory = Path(directory or state_dir())
+    value = load_install(directory)
+    parts = sorted(changed_scopes(directory, value["previous_release"], value["active_release"])
+                   if value["previous_release"] else RESTART_SCOPES)
+    try:
+        pending = runtime_sync_required(directory)
+    except (OSError, ValueError) as error:
+        return {"changed_parts": parts, "runtime_sync_required": "unknown",
+                "next": f"Runtime copies are unverified ({type(error).__name__}); inspect hermes bot-web runtime-status."}
+    if pending:
+        step = ("Stop these profiles' native processes, run hermes bot-web sync-runtime --native-idle, "
+                "then restart them.")
+    else:
+        step = "Enrolled runtime copies already match this release; this update needs no profile restart."
+    return {"changed_parts": parts, "runtime_sync_required": pending, "next": step}
+
+
 def rollback(directory=None):
     directory = Path(directory or state_dir())
     with locked(directory / "install.lock"):

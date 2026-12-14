@@ -12,8 +12,8 @@ import sys
 import time
 import urllib.request
 
-from .host_install import (Refusal, atomic_write, load_install, locked, private_dir, read_private,
-                           release_dir, state_dir)
+from .host_install import (Refusal, atomic_write, changed_scopes, load_install, locked, private_dir,
+                           read_private, release_dir, state_dir)
 
 
 def environment(value):
@@ -44,32 +44,63 @@ async def terminate(child):
         os.killpg(child.pid, signal.SIGKILL)
 
 
+def child_commands(directory, value):
+    """The supervised children for one activated release, and their working directory."""
+    release = release_dir(directory, value["active_release"])
+    runtime = release / "web-runtime"
+    return runtime, {
+        "bridge": [value["python"], str(release / "host_entry.py"), "bridge", "--state", str(directory)],
+        "owner": [value["node"], str(runtime / "apps/owner-node/dist/main.mjs"), "serve",
+                  "--state", str(directory / "owner"), "--assets", str(runtime / "apps/web/dist"),
+                  "--port", str(value["web_port"]), "--bridge-port", str(value["bridge_port"])],
+    }
+
+
+# Which children load each changed part of a release. The manager and bridge run the
+# plugin's Python, so a plugin change replaces the whole process tree.
+RESTART_FOR = {"web": {"owner"}}
+
+
+def restart_plan(scopes):
+    """Children to replace in place for these changed release parts, or None when the
+    whole manager must re-exec into the new release."""
+    if not scopes or not set(scopes) <= RESTART_FOR.keys():
+        return None
+    return set().union(*(RESTART_FOR[scope] for scope in scopes))
+
+
 async def manager(directory):
     directory = Path(directory).resolve()
     with locked(directory / "service.lock"):
         value = load_install(directory)
-        release = release_dir(directory, value["active_release"])
-        runtime = release / "web-runtime"
+        runtime, argv = child_commands(directory, value)
         env = environment(value)
         env["WORKSPACE_SUPERVISOR_PID"] = str(os.getpid())
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()
         for signum in (signal.SIGINT, signal.SIGTERM):
             loop.add_signal_handler(signum, stop.set)
-        argv = {
-            "bridge": [value["python"], str(release / "host_entry.py"), "bridge", "--state", str(directory)],
-            "owner": [value["node"], str(runtime / "apps/owner-node/dist/main.mjs"), "serve",
-                      "--state", str(directory / "owner"), "--assets", str(runtime / "apps/web/dist"),
-                      "--port", str(value["web_port"]), "--bridge-port", str(value["bridge_port"])],
-        }
         children, retry_at, failures = {}, {}, {}
         reload_release = False
         try:
             while not stop.is_set():
                 latest = load_install(directory)
                 if latest["active_release"] != value["active_release"]:
-                    reload_release = True
-                    break
+                    scopes = changed_scopes(directory, value["active_release"], latest["active_release"])
+                    replace = restart_plan(scopes)
+                    if replace is None:
+                        reload_release = True
+                        break
+                    # Only the owner web runtime changed: the bridge keeps serving native
+                    # work and its warm backend; replace just the affected children.
+                    value = latest
+                    runtime, argv = child_commands(directory, value)
+                    for name in replace:
+                        await terminate(children.pop(name, None))
+                        failures.pop(name, None)
+                        retry_at.pop(name, None)
+                    print(f"Workspace activated {value['active_release']} in place ({', '.join(sorted(scopes))}).",
+                          file=sys.stderr, flush=True)
                 for name in argv:
                     child = children.get(name)
                     if child is not None and child.returncode is not None:

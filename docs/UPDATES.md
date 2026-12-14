@@ -42,6 +42,25 @@ never approve them after downgrade. Return to the matching release to review
 them. A same-name profile restored by copying to a new directory receives a new
 incarnation and does not inherit a destructive approval or retired public handle.
 
+## Restart only what changed
+
+A release has two parts: the owner web runtime (`web-runtime/`: app assets, owner
+service, locked dependencies) and the Python integration that the bridge, the
+manager and every enrolled profile load. The running manager compares the two
+immutable release inventories when the active release changes:
+
+- Only the web runtime changed: it replaces just the owner web service in place.
+  The bridge, its warm native backend and every profile gateway keep running.
+- Python changed, or the inventories cannot be read: the whole service restarts
+  into the new release, as before.
+
+`hermes bot-web update` and `rollback` report `changed_parts` and
+`runtime_sync_required`, the enrolled profiles whose runtime copy differs from the
+active release. When that list is empty, skip stopping profile processes,
+`sync-runtime --native-idle` and their restart: their copies already match. When it
+names profiles, stop only those, synchronize, restart them and verify. When it says
+`unknown`, inspect `runtime-status` before touching any profile.
+
 ## Runtime compatibility evidence
 
 `hermes bot-web runtime-status` reads only owner-local disk state. It reports the
