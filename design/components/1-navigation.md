@@ -35,7 +35,7 @@
 
 ## Sidebar header and + menu {#sidebar-header}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/SidebarTitleSetting.tsx`
+- **Source:** `apps/web/src/chat/rail/RailHeader.tsx`, `apps/web/src/SidebarTitleSetting.tsx`
 - **Anatomy:** the wordmark (the Sidebar title setting, in Caprasimo), a round glass + button that opens a menu (New pebble, New group chat, New section), and the account button.
 - **States:** default, pressed, menu open, and a custom title.
 - **Light and dark:** glass circle buttons. The wordmark is `foreground`.
@@ -46,7 +46,7 @@
 
 ## Account button and connection badge {#account-button}
 
-- **Source:** `apps/web/src/OwnerPhoto.tsx`, `apps/web/src/ui/StatusDot.tsx`, `apps/web/src/OwnerAccount.tsx`
+- **Source:** `apps/web/src/chat/rail/AccountMenu.tsx`, `apps/web/src/OwnerPhoto.tsx`, `apps/web/src/ui/StatusDot.tsx`, `apps/web/src/OwnerAccount.tsx`
 - **Anatomy:** your photo in a glass circle with a small status dot, which is the Hermes connection. The menu holds Org chart, Settings and Sign out, and Settings shows the connection label.
 - **States:** connected (`success`), reconnecting (muted, pulsing), offline (grey), and menu open.
 - **Light and dark:** the dot keeps a 2 px ring in the page color so it reads on any photo.
@@ -57,7 +57,7 @@
 
 ## Pins {#pins}
 
-- **Source:** `apps/web/src/ui/PebbleTile.tsx`, `apps/web/src/ui/OrganizationRail.tsx`
+- **Source:** `apps/web/src/chat/rail/PinnedPebbles.tsx`, `apps/web/src/ui/PebbleTile.tsx`, `apps/web/src/ui/OrganizationRail.tsx`
 - **Anatomy:** an avatar with "Name · Role" under it (two lines, truncated), the Main star badge, and a presence badge (unread, attention, active).
 - **States:** default, selected (a `surface-selected` tile), pressed, dragging (lifted 1.03), unread, attention (gold), active (a breathing avatar), and the Main pebble.
 - **Light and dark:** a transparent tile, with `surface-selected` when chosen.
@@ -101,7 +101,7 @@
 
 ## Chat and Tasks switch {#mode-switch}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/components/ui/toggle-group.tsx`
+- **Source:** `apps/web/src/chat/rail/RailHeader.tsx`, `apps/web/src/components/ui/toggle-group.tsx`
 - **Anatomy:** a two-segment glass control with Chat and Tasks.
 - **States:** Chat selected, Tasks selected, and hidden (Tasks is off in Settings).
 - **Light and dark:** the selected segment is `primary` on glass.
