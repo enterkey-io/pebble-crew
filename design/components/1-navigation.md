@@ -112,8 +112,8 @@
 
 ## Startup and connection banners {#startup}
 
-- **Source:** `apps/web/src/StartupScreen.tsx`, `apps/web/public/offline.html`, `apps/web/src/chat/ConversationAttention.tsx`
-- **Anatomy:** the loading screen (the flat brand pebble centered over the swoosh), the offline page, and an inline reconnecting line. The brand pebble is the `foreground` ink with eyes in the `background` color: white on black in dark, black on white in light. No shading, no color, no badge.
+- **Source:** `apps/web/src/StartupScreen.tsx`, `apps/web/src/ui/EntryShell.tsx`, `apps/web/src/OwnerShell.tsx`, `apps/web/public/offline.html`, `apps/web/src/chat/ConversationAttention.tsx`
+- **Anatomy:** the loading screen (the flat brand pebble centered over the swoosh), the sign-in page, the offline page, and an inline reconnecting line. The loading and sign-in pages share one entry shell with the swoosh behind them. The brand pebble is the `foreground` ink with eyes in the `background` color: white on black in dark, black on white in light. No shading, no color, no badge.
 - **States:** starting, signing in, ready (fades into the app), reconnecting, and offline.
 - **Light and dark:** the page background. Text in `foreground` and `muted-foreground`.
 - **Phone and desktop:** the same.

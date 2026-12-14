@@ -8,7 +8,7 @@
 - **Light and dark:** glass over the scrolling transcript.
 - **Phone and desktop:** centered on both.
 - **Motion:** press uses `snappy`. Opening details uses `smooth`.
-- **Do:** let content scroll under it. Its accessible name is its visible text plus "Show details" or "Hide details".
+- **Do:** let content scroll under it; a fading blur (`background` at 82%, 12 px blur, 112 px tall) softens messages as they pass beneath the pill and buttons. Its accessible name is its visible text plus "Show details" or "Hide details".
 - **Don't:** add a header bar, a share button or a call button.
 
 ## Sheets {#sheets}
