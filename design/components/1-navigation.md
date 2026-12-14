@@ -112,11 +112,11 @@
 
 ## Startup and connection banners {#startup}
 
-- **Source:** `apps/web/src/StartupScreen.tsx`, `apps/web/src/ui/EntryShell.tsx`, `apps/web/src/OwnerShell.tsx`, `apps/web/public/offline.html`, `apps/web/src/chat/ConversationAttention.tsx`
+- **Source:** `apps/web/src/StartupScreen.tsx`, `apps/web/src/ui/EntryShell.tsx`, `apps/web/src/ui/launch-frame.ts`, `apps/web/src/OwnerShell.tsx`, `apps/web/public/offline.html`, `apps/web/src/chat/ConversationAttention.tsx`
 - **Anatomy:** the loading screen (the flat brand pebble centered over the swoosh), the sign-in page, the offline page, and an inline reconnecting line. The loading and sign-in pages share one entry shell with the swoosh behind them. The brand pebble is the `foreground` ink with eyes in the `background` color: white on black in dark, black on white in light. No shading, no color, no badge.
 - **States:** starting, signing in, ready (fades into the app), reconnecting, and offline.
-- **Light and dark:** the page background. Text in `foreground` and `muted-foreground`.
+- **Light and dark:** the page background. Text in `foreground` and `muted-foreground`. The installed iPhone app always launches dark: its one launch image is the dark first frame, so a light app starts on that frame and crossfades into light once the page has painted.
 - **Phone and desktop:** the same.
-- **Motion:** the pebble hops eagerly (one quick hop every 0.8 s, stretching in the air and squashing on landing) while it looks both ways and blinks. The swoosh shows at the sidebar's strength and drifts. Reduce Motion holds the pebble still. The shell fades in after startup.
+- **Motion:** the pebble hops eagerly (one quick hop every 0.8 s, stretching in the air and squashing on landing) while it looks both ways and blinks. The swoosh shows at the sidebar's strength and drifts. Reduce Motion holds the pebble still and switches from the dark launch frame to light at once. The launch crossfade runs over `motion-slow` on `ease-out`. The shell fades in after startup.
 - **Do:** keep the last good screen visible while reconnecting.
 - **Don't:** flash a red banner for a short reconnect.

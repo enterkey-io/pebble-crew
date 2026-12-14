@@ -8,6 +8,7 @@ import { lazy, Suspense } from 'react';
 import { LoadingBar } from './components/ui/loading-bar';
 import { AppearanceProvider } from './ui/AppearanceProvider';
 import { loadApp, probeOwnerEntry } from './startup/owner-entry';
+import { releaseLaunchFrame } from './ui/launch-frame';
 
 const SystemWorkbench =
   import.meta.env.DEV || import.meta.env.VITE_SYSTEM_WORKBENCH === '1'
@@ -34,3 +35,4 @@ createRoot(document.getElementById('root')!).render(
     </TooltipProvider>
   </AppearanceProvider>,
 );
+releaseLaunchFrame();

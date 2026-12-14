@@ -309,6 +309,12 @@
     animation: none;
   }
 }
+/* The launch frame's fade into a light app (ui/launch-frame.ts) is the only view transition. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--ease-out);
+}
 .startup-error {
   font-size: var(--text-meta);
   color: var(--muted-foreground);
