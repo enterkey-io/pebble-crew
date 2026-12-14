@@ -3,6 +3,16 @@ import type { Locator } from '@playwright/test';
 
 export async function expectPinnedLayout(pins: Locator) {
   await expect(pins.locator('.pc-pin-title')).toHaveText(['Team lead', 'Executive assistant']);
+  // Home fades up as it slides in on a phone; measure the settled tiles.
+  await expect
+    .poll(() =>
+      pins.first().evaluate((tile) => {
+        for (let node: Element | null = tile; node; node = node.parentElement)
+          if (getComputedStyle(node).opacity !== '1') return false;
+        return true;
+      }),
+    )
+    .toBe(true);
   await expectPinRoleContrast(pins);
   const layout = await pins.evaluateAll((tiles) =>
     tiles.map((tile) => {
