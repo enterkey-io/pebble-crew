@@ -1,6 +1,9 @@
 """Which processes an activation replaces; no services, models or network."""
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -14,7 +17,10 @@ if "bot_web" not in sys.modules:
     sys.modules["bot_web"] = module
     spec.loader.exec_module(module)
 from bot_web import host_install
-from bot_web.host_install import activation_report, atomic_write, changed_scopes
+from bot_web.host_install import (activation_report, atomic_write, changed_scopes, checksums_of, plan_update,
+                                  release_files, runtime_evidence)
+from bot_web.payload import payload_paths
+from bot_web.version import VERSION
 from bot_web.host_service import restart_plan
 
 BASE = {"host_install.py": "1" * 64, "server.py": "2" * 64,
@@ -87,6 +93,48 @@ class ReleaseActivationTests(unittest.TestCase):
             report = activation_report(self.root)
         self.assertEqual(report["changed_parts"], ["plugin", "web"])
         self.assertEqual(report["runtime_sync_required"], "unknown")
+
+
+    def package(self, name, *, web="app", python=None):
+        """A candidate plugin directory with the real code inventory and a small web runtime."""
+        source = self.root / name
+        plugin = ROOT / "plugins/bot-web"
+        for path in payload_paths(plugin):
+            target = source / path.relative_to(plugin)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+        if python:
+            (source / "server.py").write_text((source / "server.py").read_text() + python)
+        runtime = source / "web-runtime"
+        files = {}
+        for item in ("package.json", "package-lock.json", "apps/owner-node/dist/main.mjs",
+                     "apps/owner-worker/migrations/0001_owner.sql", "apps/web/dist/index.html",
+                     "apps/web/dist/_headers", "apps/web/dist/version.json"):
+            path = runtime / item
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(web if item.endswith("index.html") else "fixture")
+            files[item] = hashlib.sha256(path.read_bytes()).hexdigest()
+        (runtime / "payload.json").write_text(json.dumps({"schema": 1, "version": VERSION, "files": files}))
+        return source
+
+    def test_plan_for_a_web_only_package_needs_no_gateway_restart(self):
+        active = self.package("active")
+        release = "a" * 24
+        atomic_write(self.root / "releases" / release / "release.json",
+                     {"schema": 1, "files": checksums_of(release_files(active))})
+        self.install(release, None)
+        enrolled = runtime_evidence(active)["sha256"]
+        status = {"active_host": {"runtime": {"sha256": enrolled}},
+                  "profiles": [{"profile": "default", "sha256": enrolled}, {"profile": "sage", "sha256": enrolled}]}
+        with patch.object(host_install, "runtime_status", return_value=status):
+            same = plan_update(active, self.root)
+            web = plan_update(self.package("web", web="new app"), self.root)
+            python = plan_update(self.package("python", python="\n# changed\n"), self.root)
+        self.assertEqual(same, {"changed_parts": [], "runtime_sync_required": [], "gateway_restart_required": False})
+        self.assertEqual(web, {"changed_parts": ["web"], "runtime_sync_required": [], "gateway_restart_required": False})
+        self.assertEqual(python["changed_parts"], ["plugin"])
+        self.assertEqual(python["runtime_sync_required"], ["default", "sage"])
+        self.assertTrue(python["gateway_restart_required"])
 
 
 if __name__ == "__main__":

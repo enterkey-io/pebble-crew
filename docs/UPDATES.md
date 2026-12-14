@@ -54,6 +54,13 @@ immutable release inventories when the active release changes:
 - Python changed, or the inventories cannot be read: the whole service restarts
   into the new release, as before.
 
+Before stopping anything, `hermes bot-web plan-update --package <unpacked candidate>`
+reports the same fields for a candidate that is not yet installed, read-only, plus
+`gateway_restart_required`. When it is false, install the candidate and run `update`
+with every profile gateway left running. When it is true, or the command refuses
+(for example a candidate inventory the running code does not recognize), use the full
+stop, update, sync and restart sequence.
+
 `hermes bot-web update` and `rollback` report `changed_parts` and
 `runtime_sync_required`, the enrolled profiles whose runtime copy differs from the
 active release. When that list is empty, skip stopping profile processes,
