@@ -1349,14 +1349,35 @@ button.pc-group-row:focus-visible {
 }
 .pc-group-text {
   display: grid;
-  flex: 1 0 auto;
-  max-width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
 }
+/* Titles stay on one line; descriptions wrap; controls keep their size. */
 .pc-group-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.35;
+  /* Room for descenders of a tight-leading label inside the clip. */
+  padding-block: 0.1em;
+}
+/* A row holding a form gives the field the room, not the title. */
+.pc-group-row:has(> form) > .pc-group-text {
+  flex: none;
+}
+.pc-group-row > :not(.pc-group-text, form) {
+  flex-shrink: 0;
 }
 .pc-details-identity strong {
   font-weight: inherit;
+}
+/* Settings pages stack their groups (DESIGN.md, Settings groups). */
+.pc-settings-groups {
+  display: grid;
+  gap: 24px;
+}
+.pc-group-row > form {
+  flex: 1 1 12rem;
 }
 .pc-group-description {
   color: var(--muted-foreground);

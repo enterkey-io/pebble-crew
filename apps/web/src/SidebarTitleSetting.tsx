@@ -4,7 +4,7 @@ import type { InterfaceSettings, SessionClient } from '@hermes-client/protocol';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { Label } from './components/ui/label';
-import { Item, ItemContent, ItemTitle } from './components/ui/item';
+import { GroupedList, GroupedRow } from './ui/GroupedList';
 import { Notice } from './ui/primitives';
 
 export function SidebarTitleSetting({
@@ -73,41 +73,43 @@ export function SidebarTitleSetting({
     }
   }
   return (
-    <Item className="px-0">
-      <ItemContent>
-        <ItemTitle>
-          <Label htmlFor="app-title">App title</Label>
-        </ItemTitle>
-        <form
-          className="flex min-w-0 items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <Input
-            id="app-title"
-            value={draft}
-            maxLength={64}
-            required
-            disabled={saving}
-            className="min-w-0 flex-1"
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setIssue('');
-            }}
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={!dirty || !draft.trim() || saving}
-            aria-busy={saving}
-          >
-            Save
-          </Button>
-        </form>
-        {issue && <Notice error>{issue}</Notice>}
-      </ItemContent>
-    </Item>
+    <>
+      <GroupedList label="Sidebar" level={2}>
+        <GroupedRow
+          title={<Label htmlFor="app-title">App title</Label>}
+          control={
+            <form
+              className="flex min-w-0 flex-1 items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <Input
+                id="app-title"
+                value={draft}
+                maxLength={64}
+                required
+                disabled={saving}
+                className="min-w-0 flex-1"
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setIssue('');
+                }}
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                disabled={!dirty || !draft.trim() || saving}
+                aria-busy={saving}
+              >
+                Save
+              </Button>
+            </form>
+          }
+        />
+      </GroupedList>
+      {issue && <Notice error>{issue}</Notice>}
+    </>
   );
 }

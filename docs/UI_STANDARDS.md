@@ -844,3 +844,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: On a phone, home fades to 50% as it moves back 30% under an opening chat, and fades up as it returns, over `motion-panel`; during a swipe the fade follows the finger with `--pc-swipe-open`. Applies DESIGN.md, Sidebar on phone ("home moves back 30% and dims").
 - Why: The push had no depth; the dim makes the chat read as the page on top, as in the approved Draft 2 motion.
 - Evidence: The pinned-layout check now waits for the settled, full-opacity home before measuring, and was red while it measured mid-fade; the [phone gesture journeys](../test/mobile/composition-and-gesture.spec.ts) still pass.
+
+### UI-settings-groups General settings are grouped lists
+
+- Date: 2026-12-14
+- Decision: General settings use the shared `GroupedList` and `GroupedRow`: Appearance (Appearance, Chat bubbles), Sidebar (App title), Notifications (Message alerts) and Features (Tasks, Proactive help), each labeled with an `h2` under the Settings title. Row titles stay on one line, descriptions wrap, controls keep their size, and a row holding a form gives the field the room. Account, Devices and Connections keep their current layouts for now.
+- Why: Draft 2's approved settings screens use grouped lists, and Pebble details (UI-pebble-details-stack) already does.
+- Evidence: The [appearance](../test/chat-workspace/interface-preferences.spec.ts), [app title](../test/chat-workspace/app-title.spec.ts), [message alerts](../test/chat-workspace/message-alerts.spec.ts) and [optional tasks](../test/chat-workspace/optional-tasks.spec.ts) journeys pass on desktop and phone, including axe; axe's heading-order check was red with `h3` group labels under the `h1` Settings title. Settled phone screenshots were checked: an earlier pass overflowed the row and clipped the title's descenders.

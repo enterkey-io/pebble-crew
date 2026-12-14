@@ -11,15 +11,19 @@ export function GroupedList({
   footnote,
   children,
   className,
+  level = 3,
 }: {
   label?: string;
   footnote?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** The label's heading level, one below the page's own title. */
+  level?: 2 | 3;
 }) {
+  const Heading = level === 2 ? 'h2' : 'h3';
   return (
     <section className={cn('pc-group', className)} aria-label={label}>
-      {label && <h3 className="pc-group-label">{label}</h3>}
+      {label && <Heading className="pc-group-label">{label}</Heading>}
       <div className="pc-group-rows">{children}</div>
       {footnote && <p className="pc-group-footnote">{footnote}</p>}
     </section>

@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from './components/ui/select';
-import { Item, ItemContent, ItemTitle, ItemDescription, ItemActions } from './components/ui/item';
+import { GroupedList, GroupedRow } from './ui/GroupedList';
 import { useAppearance } from './ui/AppearanceProvider';
 import { SidebarTitleSetting } from './SidebarTitleSetting';
 import { MessageAlertsSetting } from './notifications/MessageAlertsSetting';
@@ -152,109 +152,101 @@ export function GeneralSettings({
     }
   }
   return (
-    <section aria-label="General settings">
+    <section aria-label="General settings" className="pc-settings-groups">
+      <GroupedList label="Appearance" level={2}>
+        <GroupedRow
+          title={<Label htmlFor="appearance-mode">Appearance</Label>}
+          description="System follows your device’s light or dark mode."
+          control={
+            <Select
+              value={mode}
+              disabled={savingAppearance}
+              onValueChange={(value) => {
+                if (value === 'light' || value === 'dark' || value === 'system')
+                  void changeAppearance({ appearance: value });
+              }}
+            >
+              <SelectTrigger id="appearance-mode" className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="system">
+                  <Monitor />
+                  System
+                </SelectItem>
+                <SelectItem value="light">
+                  <Sun />
+                  Light
+                </SelectItem>
+                <SelectItem value="dark">
+                  <Moon />
+                  Dark
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          }
+        />
+        <GroupedRow
+          title={<Label htmlFor="chat-bubble-mode">Chat bubbles</Label>}
+          control={
+            <Select
+              value={chatBubbles}
+              disabled={savingAppearance}
+              onValueChange={(value) => {
+                if (value === 'pebble' || value === 'neutral')
+                  void changeAppearance({ chatBubbles: value });
+              }}
+            >
+              <SelectTrigger id="chat-bubble-mode" className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pebble">Pebble color</SelectItem>
+                <SelectItem value="neutral">Neutral</SelectItem>
+              </SelectContent>
+            </Select>
+          }
+        />
+      </GroupedList>
+      {appearanceIssue && <Notice error>{appearanceIssue}</Notice>}
       <SidebarTitleSetting
         client={client}
         settings={interfaceSettings}
         onChange={onInterfaceSettings}
         onDirtyChange={onDirtyChange}
       />
-      <Item className="flex-nowrap px-0">
-        <ItemContent>
-          <ItemTitle>
-            <Label htmlFor="appearance-mode">Appearance</Label>
-          </ItemTitle>
-          <ItemDescription>System follows your device’s light or dark mode.</ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <Select
-            value={mode}
-            disabled={savingAppearance}
-            onValueChange={(value) => {
-              if (value === 'light' || value === 'dark' || value === 'system')
-                void changeAppearance({ appearance: value });
-            }}
-          >
-            <SelectTrigger id="appearance-mode" className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="system">
-                <Monitor />
-                System
-              </SelectItem>
-              <SelectItem value="light">
-                <Sun />
-                Light
-              </SelectItem>
-              <SelectItem value="dark">
-                <Moon />
-                Dark
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </ItemActions>
-      </Item>
-      <Item className="flex-nowrap px-0">
-        <ItemContent>
-          <ItemTitle>
-            <Label htmlFor="chat-bubble-mode">Chat bubbles</Label>
-          </ItemTitle>
-        </ItemContent>
-        <ItemActions>
-          <Select
-            value={chatBubbles}
-            disabled={savingAppearance}
-            onValueChange={(value) => {
-              if (value === 'pebble' || value === 'neutral')
-                void changeAppearance({ chatBubbles: value });
-            }}
-          >
-            <SelectTrigger id="chat-bubble-mode" className="w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="pebble">Pebble color</SelectItem>
-              <SelectItem value="neutral">Neutral</SelectItem>
-            </SelectContent>
-          </Select>
-        </ItemActions>
-      </Item>
-      {appearanceIssue && <Notice error>{appearanceIssue}</Notice>}
-      {supported && state.features && (
-        <Item className="flex-nowrap px-0">
-          <ItemContent>
-            <ItemTitle>
-              <Label htmlFor="tasks-enabled">Tasks</Label>
-            </ItemTitle>
-            <ItemDescription>Project boards and plans.</ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <Switch
-              id="tasks-enabled"
-              checked={state.features.tasks}
-              disabled={saving}
-              aria-busy={saving}
-              onCheckedChange={(enabled) => void changeTasks(enabled)}
+      <MessageAlertsSetting client={client} />
+      {((supported && state.features) || onProactive) && (
+        <GroupedList label="Features" level={2}>
+          {supported && state.features && (
+            <GroupedRow
+              title={<Label htmlFor="tasks-enabled">Tasks</Label>}
+              description="Project boards and plans."
+              control={
+                <Switch
+                  id="tasks-enabled"
+                  checked={state.features.tasks}
+                  disabled={saving}
+                  aria-busy={saving}
+                  onCheckedChange={(enabled) => void changeTasks(enabled)}
+                />
+              }
             />
-          </ItemActions>
-        </Item>
+          )}
+          {onProactive && (
+            <GroupedRow
+              title="Proactive help"
+              description="Choose routines for your Main Pebble."
+              control={
+                <Button variant="secondary" onClick={onProactive}>
+                  Set up
+                </Button>
+              }
+            />
+          )}
+        </GroupedList>
       )}
       {issue && <Notice error>{issue.message}</Notice>}
-      <MessageAlertsSetting client={client} />
-      {onProactive && (
-        <Item className="flex-nowrap px-0">
-          <ItemContent>
-            <ItemTitle>Proactive help</ItemTitle>
-            <ItemDescription>Choose routines for your Main Pebble.</ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <Button variant="secondary" onClick={onProactive}>
-              Set up
-            </Button>
-          </ItemActions>
-        </Item>
-      )}
     </section>
   );
 }
