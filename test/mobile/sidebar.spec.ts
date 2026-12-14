@@ -4,6 +4,7 @@ import { installFixture } from '../chat-workspace/fixtures';
 import { sidebarItem } from '../sidebar-menu';
 import { expectPinnedLayout } from '../chat-workspace/pinned-layout';
 import { organization, showRail } from '../chat-workspace/section-fixture';
+import { openApp } from '../chat-workspace/app-driver';
 test.use({ serviceWorkers: 'block' });
 test('pebbles, pins, groups and sections open their menu on press-and-hold', async ({
   page,
@@ -31,7 +32,7 @@ test('pebbles, pins, groups and sections open their menu on press-and-hold', asy
       ],
     },
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Toggle navigation', exact: true }).tap();
   const navigation = page.getByRole('region', { name: 'navigation', exact: true });
@@ -102,7 +103,7 @@ test('pebbles, pins, groups and sections open their menu on press-and-hold', asy
 for (const when of ['before', 'after'] as const) {
   test(`drag owns the gesture ${when} the long-press menu opens`, async ({ page, context }) => {
     await installFixture(context);
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).tap();
     const item = sidebarItem(page, 'Rowan');
@@ -162,7 +163,7 @@ test('trusted touch hold opens the menu without opening the chat on release', as
 }) => {
   test.skip(browserName !== 'chromium', 'Playwright exposes touch sequences through CDP.');
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const navigation = page.getByRole('region', { name: 'navigation', exact: true });
   await page.getByRole('button', { name: 'Toggle navigation', exact: true }).tap();
@@ -203,7 +204,7 @@ test('a lifted touch hold drags sections and rows, saving only on release', asyn
     )
       writes++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await showRail(page);
   // The open menu hides the rest of the page from the accessibility tree.

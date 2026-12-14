@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { emit, installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -80,7 +81,7 @@ for (const theme of ['dark', 'light']) {
           read_key: `read-${i}`,
         });
       for (const [i, bot] of fixture.state.bots.entries()) bot.unread = [1, 18, 35].includes(i);
-      await page.goto('/');
+      await openApp(page);
       await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
       if (info.project.use.isMobile) {
         await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -178,7 +179,7 @@ test('a visible pin or shortcut suppresses offscreen alerts for the same unread 
     },
   });
   for (const bot of fixture.state.bots) bot.unread = bot.profile === 'mica';
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile)
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -201,7 +202,7 @@ test('the pinned unread badge determines visibility even while its title is stil
 }, info) => {
   const fixture = await installFixture(context);
   for (const bot of fixture.state.bots) bot.unread = bot.profile === 'mica';
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile) {
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

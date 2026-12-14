@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 for (const theme of ['dark', 'light']) {
@@ -31,7 +32,7 @@ for (const theme of ['dark', 'light']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByLabel('Message', { exact: true });
     await expect(field).toBeEnabled();
     await field.blur();
@@ -154,7 +155,7 @@ test('working composer has one action: Stop outside the field, Send when focused
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await field.blur();

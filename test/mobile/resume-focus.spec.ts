@@ -1,6 +1,7 @@
 import { submitMessage } from '../composer';
 import { test, expect } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
+import { openApp } from '../chat-workspace/app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -9,7 +10,7 @@ test('background and resume leave the mobile composer unfocused with its draft i
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await expect(field).not.toBeFocused();
@@ -53,7 +54,7 @@ test('a send receipt received in the background never schedules mobile composer 
     await held;
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await field.fill('A message sent before switching apps');
@@ -75,7 +76,7 @@ test('a send receipt received in the background never schedules mobile composer 
 
 test('Latest messages scrolls without opening the mobile keyboard', async ({ page, context }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   const log = page.getByRole('log');

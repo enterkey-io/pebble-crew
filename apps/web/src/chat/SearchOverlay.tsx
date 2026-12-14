@@ -15,7 +15,7 @@ import { IconButton } from '../components/ui/icon-button';
 import type { Row } from '../conversation';
 import { Chips } from '../ui/Chips';
 import { RoleLabel } from '../ui/RoleLabel';
-import { useMedia } from '../ui/motion';
+import { PHONE_QUERY, useMedia } from '../ui/motion';
 import { useOverlayHistory } from '../ui/overlay-history';
 import { matchRoster, type RosterEntry } from './search-roster';
 import type { Hit } from './search/hits';
@@ -58,7 +58,7 @@ export function SearchOverlay({
   onBot: (profile: string, detail?: { tab: 'files' | 'routines'; id: string }) => void;
   onRoom: (room: Row) => void;
 }) {
-  const phone = useMedia('(max-width: 767px)');
+  const phone = useMedia(PHONE_QUERY);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SearchFilter>('all');
   const { hits, busy, coverage, error } = useContentSearch(client, open, query);

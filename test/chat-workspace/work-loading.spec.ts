@@ -1,5 +1,6 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { installWorkFixture } from './work-fixture';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function openTasks(page: Page, info: TestInfo) {
@@ -34,7 +35,7 @@ for (const operation of ['work.describe', 'work.board']) {
       }
       return route.fallback();
     });
-    await page.goto('/');
+    await openApp(page);
     await openTasks(page, info);
     await expect(page.getByRole('region', { name: 'Triage', exact: true })).toBeVisible({
       timeout: 15000,
@@ -60,7 +61,7 @@ for (const theme of ['light', 'dark']) {
         return route.fulfill({ status: 502, json: { error: 'Synthetic unavailable board' } });
       return route.fallback();
     });
-    await page.goto('/');
+    await openApp(page);
     await openTasks(page, info);
     const recovery = page.getByRole('alert').filter({ hasText: 'Couldn’t load this board' });
     await expect(recovery).toBeVisible();
@@ -108,7 +109,7 @@ test('a failed refresh retains the loaded board and its task elements', async ({
       return route.fulfill({ status: 502, json: { error: 'Synthetic refresh failure' } });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await openTasks(page, info);
   const task = page.getByRole('button', { name: 'Open task Keep this task visible', exact: true });
   await expect(task).toBeVisible();
@@ -152,7 +153,7 @@ test('invalid catalog data keeps a compact error and navigation, without automat
     }
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await openTasks(page, info);
   const recovery = page.getByRole('alert').filter({ hasText: 'Couldn’t load project boards' });
   await expect(recovery).toBeVisible();
@@ -192,7 +193,7 @@ test('reconnecting retains the board and pauses its read loop until the new conn
     if (['work.describe', 'work.board'].includes(route.request().postDataJSON().operation)) reads++;
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await openTasks(page, info);
   const task = page.getByRole('button', { name: 'Open task Board stays here', exact: true });
   await expect(task).toBeVisible();
@@ -245,7 +246,7 @@ test('an expired board authorization reconnects through the existing owner login
       return route.fulfill({ status: 403, json: {} });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await openTasks(page, info);
   const recovery = page.getByRole('alert').filter({ hasText: 'Couldn’t load this board' });
   await expect(recovery).toHaveAttribute('data-error-code', 'UNAUTHORIZED');

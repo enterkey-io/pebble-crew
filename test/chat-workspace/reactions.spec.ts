@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installFixture, emit, history } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 
 test('reactions can be added, replaced, removed and restored without sending a message', async ({
   page,
@@ -11,7 +12,7 @@ test('reactions can be added, replaced, removed and restored without sending a m
   page.on('request', (r) => {
     if (r.url().endsWith('/v1/rpc') && r.postDataJSON().operation === 'chat.send') sends++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const row = page.locator('[data-message-id="28"]');
   await row.hover();
@@ -84,7 +85,7 @@ test('reactions can be added, replaced, removed and restored without sending a m
     (await row.getByRole('button', { name: '😂 · You' }).boundingBox())!.height,
   ).toBeGreaterThanOrEqual(32);
   expect((await emoji.locator('span').boundingBox())!.height).toBeLessThan(30);
-  await page.reload();
+  await reloadApp(page);
   await expect(row.getByRole('button', { name: '😂 · You', exact: true })).toBeVisible();
   await row.getByRole('button', { name: '😂 · You', exact: true }).click();
   await expect(row.locator('[data-slot="bubble-reactions"]')).toHaveCount(0);
@@ -96,7 +97,7 @@ test('reaction picker supports keyboard selection, Escape and focus return', asy
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const row = page.locator('[data-message-id="28"]');
   const trigger = row.getByRole('button', { name: 'React to message', exact: true });
@@ -119,7 +120,7 @@ test('older integrations without native reaction support expose no reaction cont
   context,
 }) => {
   await installFixture(context, { reactions: false });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'React to message', exact: true })).toHaveCount(0);
 });
@@ -129,7 +130,7 @@ test('agent reaction events paint the exact message, not the latest bubble', asy
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.route('**/v1/rpc', async (route) => {
     if (route.request().postDataJSON().operation === 'chat.history') {

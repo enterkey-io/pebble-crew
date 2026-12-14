@@ -1,6 +1,7 @@
 import { openSidebarMenu, sidebarItem } from '../sidebar-menu';
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('Role disclosure spaces its explanation and action, supports keyboard, and stays within the editor', async ({
@@ -8,7 +9,7 @@ test('Role disclosure spaces its explanation and action, supports keyboard, and 
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await sidebarItem(page, 'Mica').isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -52,7 +53,7 @@ test('new pebble model and personality disclosure uses the same spaced fields', 
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (!(await page.getByRole('button', { name: 'New', exact: true }).isVisible()))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

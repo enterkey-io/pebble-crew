@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
+import { openApp } from '../chat-workspace/app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -22,7 +23,7 @@ test('a phone sheet drags down by its grabber to dismiss and springs back from a
 }) => {
   test.skip(browserName !== 'chromium', 'Playwright exposes touch sequences through CDP.');
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const client = await context.newCDPSession(page);
   const drag = async (

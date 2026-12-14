@@ -3,6 +3,7 @@ import { installFixture } from './fixtures';
 
 test.use({ serviceWorkers: 'block' });
 import { organization, showRail } from './section-fixture';
+import { openApp, reloadApp } from './app-driver';
 test('sections collapse without opening or creating a group and preserve rows after reload', async ({
   page,
   context,
@@ -15,7 +16,7 @@ test('sections collapse without opening or creating a group and preserve rows af
   page.on('request', (r) => {
     if (r.url().endsWith('/v1/rpc') && r.postDataJSON().operation === 'room.create') creates++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await showRail(page);
   const north = page.getByRole('region', { name: 'North', exact: true }).filter({ visible: true });
@@ -24,7 +25,7 @@ test('sections collapse without opening or creating a group and preserve rows af
   await north.getByRole('button', { name: 'North', exact: true }).click();
   await expect(north.locator('[data-placement-id]')).toHaveCount(0);
   expect(creates).toBe(0);
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await showRail(page);
   await expect(north.getByRole('button', { name: 'North', exact: true })).toHaveAttribute(
@@ -55,7 +56,7 @@ test('a direct row moves between sections and does not gain group membership', a
   page.on('request', (r) => {
     if (r.url().endsWith('/v1/rpc') && r.postDataJSON().operation === 'room.create') creates++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await showRail(page);
   const north = page.getByRole('region', { name: 'North', exact: true }).filter({ visible: true }),
@@ -74,7 +75,7 @@ test('the new menu offers sections and explicit groups without Crew creation', a
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await showRail(page);
   await page.getByRole('button', { name: 'New', exact: true }).click();

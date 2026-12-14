@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test('hover actions reply with a quote in the composer and keep Copy and the time in •••', async ({
   page,
@@ -11,7 +12,7 @@ test('hover actions reply with a quote in the composer and keep Copy and the tim
     if (request.url().endsWith('/v1/rpc') && request.postDataJSON().operation === 'chat.send')
       sent.push(request.postDataJSON().params.text);
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   const agent = page.locator('[data-message-id="27"]');

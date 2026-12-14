@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { openMessageMenu } from './message-focus-driver';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -66,7 +67,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       if (/send|update|create|delete|trigger|run|start|dispatch/.test(operation))
         writes.push(operation);
     });
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByLabel('Message', { exact: true });
     await expect(field).toBeEnabled();
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);

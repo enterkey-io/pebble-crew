@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { touchOnly } from './message-focus-driver';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -26,7 +27,7 @@ test('installed chat uses standard user bubbles, unboxed replies and separate ac
       },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
   const user = page.locator('[data-message-id="1"]');

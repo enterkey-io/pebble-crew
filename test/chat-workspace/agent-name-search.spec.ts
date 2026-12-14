@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -12,7 +13,7 @@ test('existing agent names keep accents while search accepts plain, accented and
   agent.profile = 'profile-87';
   agent.handle = 'profile-87';
   agent.name = 'Öykü';
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile)
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

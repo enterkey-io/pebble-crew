@@ -2,6 +2,7 @@ import { submitMessage } from '../composer';
 import { test, expect } from '@playwright/test';
 import { installFixture, history } from './fixtures';
 import { sidebarItem } from '../sidebar-menu';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -17,7 +18,7 @@ test('stream-only failures keep the same authenticated chat usable', async ({
     if (path === '/v1/connect' && request.method() === 'POST') leases++;
     if (path === '/v1/rpc' && request.postDataJSON()?.operation === 'chat.send') sends++;
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await field.fill('Send while updates recover');
@@ -50,7 +51,7 @@ test('missed replies recover in place without losing the draft, focus or message
 }, info) => {
   const messages = [...history];
   await installFixture(context, { messages });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await field.fill('Still writing this');
@@ -98,7 +99,7 @@ test('changing conversations remains available while only the event stream is do
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await field.fill('Arlo draft');
@@ -141,7 +142,7 @@ test('a stream interruption does not abort or duplicate a pending send', async (
     }
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await field.fill('Exactly once');
@@ -170,7 +171,7 @@ test('a temporary ticket renewal failure does not interrupt a healthy stream or 
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/v1/connect' && request.method() === 'POST') leases++;
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await field.fill('Keep my draft');
@@ -205,7 +206,7 @@ for (const code of ['RPC_FAILED', 'NATIVE_UNAVAILABLE'])
         return route.fulfill({ status: 503, json: { code } });
       return route.fallback();
     });
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeEnabled({
       timeout: 15000,
     });
@@ -237,7 +238,7 @@ test('a new lease cannot send on the old binding while a retired snapshot is sti
     )
       sends++;
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   await expect(field).toBeEnabled();
   await expect(page.locator('main.pc-shell')).toHaveAttribute('data-live-updates', 'live');
@@ -308,7 +309,7 @@ test('same-epoch startup recovery keeps the bound composer and slash menu usable
     return route.fallback();
   });
   try {
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByRole('textbox', { name: 'Message', exact: true });
     await expect(field).toBeEnabled();
     await field.fill('/s');

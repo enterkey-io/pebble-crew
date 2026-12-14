@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
 import { longPress } from '../chat-workspace/message-focus-driver';
+import { openApp } from '../chat-workspace/app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('long-press reaction strip stays inside the screen and works without hover', async ({
@@ -8,7 +9,7 @@ test('long-press reaction strip stays inside the screen and works without hover'
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const row = page.locator('[data-message-id="28"]');
   await longPress(page, row);
@@ -58,7 +59,7 @@ test('message action focus does not leave a desktop tooltip over touch conversat
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.clock.install();
   const trigger = page

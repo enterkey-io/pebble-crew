@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { installFixture, emit } from './fixtures';
 import { backToDetails, openDetailsPage } from './details-driver';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -51,7 +52,7 @@ test('agent images and files render in chat, survive live updates and reload, an
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   // Restored history starts at the latest message; older images load on approach.
   await page.locator('.message-image').first().scrollIntoViewIfNeeded();
@@ -81,7 +82,7 @@ test('agent images and files render in chat, survive live updates and reload, an
     node.scrollTop = 0;
   });
   await page.screenshot({ animations: 'disabled', path: info.outputPath('agent-media.png') });
-  await page.reload();
+  await reloadApp(page);
   await page.locator('.message-image').first().scrollIntoViewIfNeeded();
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(192);
@@ -113,7 +114,7 @@ test('an unavailable shared image can retry without a global connection error', 
           },
     ),
   );
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByRole('button', { name: 'Retry image', exact: true })).toBeVisible();
   await expect(page.locator('.banner[role="alert"]')).toHaveCount(0);
   fail = false;
@@ -167,7 +168,7 @@ test('Library includes older agent-shared photos and documents and reuses author
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
@@ -203,7 +204,7 @@ test('Library bounds the initial scan of a long text-only history and continues 
     catalogs++;
     await route.fulfill({ json: { result: { files: [], next: 'page-' + catalogs } } });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   expect(catalogs).toBe(0);
   await page.getByRole('button', { name: /Show details/ }).click();
@@ -252,7 +253,7 @@ for (const theme of ['dark', 'light'])
         },
       });
     });
-    await page.goto('/');
+    await openApp(page);
     const input = page.getByLabel('Message', { exact: true });
     await expect(input).toBeEditable();
     await input.click();

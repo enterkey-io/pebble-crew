@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('background photo recovery preserves historical replies and user chronology', async ({
@@ -30,7 +31,7 @@ test('background photo recovery preserves historical replies and user chronology
       };
     },
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const stored = page
     .locator('[data-message-id]')

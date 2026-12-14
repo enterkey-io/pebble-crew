@@ -3,11 +3,11 @@ import type { Page, BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installWorkFixture } from './work-fixture';
 import { emit } from './fixtures';
+import { openApp, reloadApp, showHome } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function rail(page: Page) {
-  if (page.viewportSize()!.width < 768)
-    await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  await showHome(page);
 }
 async function general(page: Page) {
   await rail(page);
@@ -92,7 +92,7 @@ test('Tasks can be hidden for the installation without hiding group chats or pro
   context,
 }, info) => {
   const installed = await fixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await general(page);
   const setting = page.getByRole('switch', { name: 'Tasks', exact: true });
@@ -139,7 +139,7 @@ test('Tasks can be hidden for the installation without hiding group chats or pro
   await rail(second);
   await expect(second.getByRole('radiogroup', { name: 'App area' })).toHaveCount(0);
   await second.close();
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await general(page);
   await expect(setting).not.toBeChecked();
@@ -160,7 +160,7 @@ test('Tasks setting reconciles a lost response and leaves failed changes retryab
   context,
 }) => {
   const installed = await fixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await general(page);
   const setting = page.getByRole('switch', { name: 'Tasks', exact: true });
@@ -187,7 +187,7 @@ test('old bridges keep Tasks enabled without advertising an unsupported setting'
   context,
 }) => {
   await installWorkFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await general(page);
   await expect(page.getByRole('switch', { name: 'Tasks', exact: true })).toHaveCount(0);
@@ -219,7 +219,7 @@ test('a successful setting receipt reads current agent information before applyi
     await route.fallback();
   });
   try {
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await general(page);
     await page.getByRole('switch', { name: 'Tasks', exact: true }).click();
@@ -239,7 +239,7 @@ test('turning Tasks off in another tab preserves an open plan draft and does not
   context,
 }, info) => {
   const installed = await fixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -270,7 +270,7 @@ test('stored preferences alone do not advertise a setting on an older host', asy
 }) => {
   const installed = await installWorkFixture(context, { workspaceSettings: false });
   installed.workspace.features = { tasks: true };
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await general(page);
   await expect(page.getByRole('switch', { name: 'Tasks', exact: true })).toHaveCount(0);

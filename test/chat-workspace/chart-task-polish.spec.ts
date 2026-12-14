@@ -2,6 +2,7 @@ import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { installWorkFixture } from './work-fixture';
 import { settledAction } from './composer-driver';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function navigation(page: Page, info: TestInfo) {
@@ -9,7 +10,7 @@ async function navigation(page: Page, info: TestInfo) {
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
 }
 async function tasks(page: Page, info: TestInfo) {
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await navigation(page, info);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -26,7 +27,7 @@ for (const theme of ['light', 'dark']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await page.getByLabel('Message', { exact: true }).fill('A draft');
     const action = page.getByRole('button', { name: 'Send message', exact: true });
     await expect(action).toBeEnabled();
@@ -65,7 +66,7 @@ for (const theme of ['light', 'dark']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await navigation(page, info);
     await page.getByRole('button', { name: 'Your account', exact: true }).click();
@@ -243,7 +244,7 @@ test('cards reorder within a column, retain their order after reload, and keep n
   expect(
     fixture.tasks.get('default')!.every((row) => row.priority === 0 && row.status === 'triage'),
   ).toBe(true);
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await navigation(page, info);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -260,7 +261,7 @@ test('global task creation never focuses the unrelated Search tooltip', async ({
   context,
 }, info) => {
   await installWorkFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await navigation(page, info);
   await page.getByRole('button', { name: 'New', exact: true }).click();

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { enterSelectedChat, openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -49,7 +50,7 @@ for (const theme of ['dark', 'light']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     fixture.state.orchestrator = 'mica';
     fixture.state.bots.find((b) => b.profile === 'mica')!.manager = null;
@@ -127,7 +128,7 @@ for (const theme of ['dark', 'light']) {
       animations: 'disabled',
     });
     if (info.project.use.isMobile) {
-      await page.goBack();
+      await enterSelectedChat(page);
       await expect(identity).toBeVisible();
     }
     await identity.click();
@@ -183,7 +184,7 @@ test('open conversation uses one avatar badge while roster unread changes during
   context,
 }, info) => {
   const fixture = await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeEnabled();
   const arlo = fixture.state.bots.find((bot) => bot.profile === 'arlo')!;
   const header = page.locator('.pc-chat-identity');
@@ -206,7 +207,7 @@ test('open conversation uses one avatar badge while roster unread changes during
     path: info.outputPath('shared-avatar-active.png'),
     animations: 'disabled',
   });
-  if (info.project.use.isMobile) await page.goBack();
+  if (info.project.use.isMobile) await enterSelectedChat(page);
   await emit(page, 'message.complete', { status: 'done' }, 'arlo');
   await expect(header.getByRole('img', { name: 'Unread messages', exact: true })).toBeVisible();
   if (info.project.use.isMobile)

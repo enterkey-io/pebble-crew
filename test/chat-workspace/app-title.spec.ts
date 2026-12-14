@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function general(page: Page, phone: boolean) {
@@ -20,7 +21,7 @@ for (const theme of ['dark', 'light']) {
       (value) => localStorage.setItem('pebble-crew.appearance', value),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     await general(page, !!info.project.use.isMobile);
     const title = page.getByLabel('App title', { exact: true });
@@ -37,7 +38,7 @@ for (const theme of ['dark', 'light']) {
     try {
       await other.goto('/');
       await expect(other.locator('.pc-wordmark')).toHaveText('Elliott’s Team');
-      await page.reload();
+      await reloadApp(page);
       await expect(page.locator('.pc-wordmark')).toHaveText('Elliott’s Team');
       await general(page, !!info.project.use.isMobile);
       await title.fill('Draft title');
@@ -46,7 +47,10 @@ for (const theme of ['dark', 'light']) {
       await other.getByLabel('App title', { exact: true }).fill('Another device');
       await other.getByLabel('App title', { exact: true }).press('Enter');
       await expect(other.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+      // Returning to this device refreshes it. Headless tabs don't always get the focus
+      // event from bringToFront, so send it as the device would.
       await page.bringToFront();
+      await page.evaluate(() => dispatchEvent(new Event('focus')));
       await expect(
         page.getByText('App title changed elsewhere. Review your title before saving.', {
           exact: true,

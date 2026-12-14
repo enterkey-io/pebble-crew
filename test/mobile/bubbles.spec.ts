@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
+import { openApp } from '../chat-workspace/app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -20,7 +21,7 @@ test('owner bubbles use the phone width while short messages stay compact', asyn
       { row_id: 3, role: 'user', text: 'Thanks.' },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });

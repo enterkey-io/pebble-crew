@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { organization, showRail } from './section-fixture';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('a shortcut remains a separate placement pointing at the same pebble', async ({
@@ -11,7 +12,7 @@ test('a shortcut remains a separate placement pointing at the same pebble', asyn
   fixture.state.bots.forEach((b) => {
     b.pinned = false;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await showRail(page);
   const north = page.getByRole('region', { name: 'North', exact: true }).filter({ visible: true });

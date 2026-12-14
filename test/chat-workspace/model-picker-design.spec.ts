@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 for (const theme of ['dark', 'light']) {
   test(`the model picker uses a padded shared search and keeps its header fixed in ${theme}`, async ({
@@ -34,7 +35,7 @@ for (const theme of ['dark', 'light']) {
         },
       });
     });
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByLabel('Message', { exact: true });
     await expect(field).toBeEnabled();
     await field.fill('/models');

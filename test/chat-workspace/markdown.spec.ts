@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -32,7 +33,7 @@ test('Markdown preserves code, lists, quotes and tables without widening the con
       },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const owner = page.getByRole('log').locator('[data-message-role="user"] .message-body');
   await expect(owner.locator('em')).toHaveText('My emphasis');

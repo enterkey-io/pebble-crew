@@ -1,6 +1,7 @@
 import { submitMessage } from '../composer';
 import { expect, test } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'no-preference' });
 
@@ -11,7 +12,7 @@ test('typing more lines moves the whole conversation up with the composer in the
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);

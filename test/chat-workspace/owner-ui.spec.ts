@@ -3,9 +3,10 @@ import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import type { Page } from '@playwright/test';
 import { openDetailsPage } from './details-driver';
+import { openApp, reloadApp } from './app-driver';
 
 async function ready(page: Page) {
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 }
 async function newPebble(page: Page) {
@@ -192,7 +193,7 @@ test('existing agents get identity, appearance and role setup before native enro
   await expect.poll(() => calls.filter((c) => c.operation === 'agent.welcome').length).toBe(1);
   expect(calls.filter((c) => c.operation === 'agent.onboard')).toHaveLength(1);
   expect(calls.some((c) => c.operation === 'chat.send')).toBe(false);
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   expect(calls.filter((c) => c.operation === 'agent.welcome')).toHaveLength(1);
   await openSidebarMenu(page, 'Hazel');

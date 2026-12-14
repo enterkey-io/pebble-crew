@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 test('scrolling through image history releases offscreen blobs and keeps an open viewer alive', async ({
@@ -45,7 +46,7 @@ test('scrolling through image history releases offscreen blobs and keeps an open
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const liveCount = () =>
     page.evaluate(() => (Reflect.get(window, '__liveMedia') as Set<string>).size);

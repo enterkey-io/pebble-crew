@@ -2,6 +2,7 @@ import { openSidebarMenu, sidebarItem } from '../sidebar-menu';
 import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { installFixture, emit } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -47,7 +48,7 @@ test('saved voice key approval survives reopening and reload across agents with 
     await page.getByRole('menuitem', { name: 'Edit pebble', exact: true }).click();
     await page.getByRole('tab', { name: 'Voice', exact: true }).click();
   };
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openVoice('Mica');
   await page.getByRole('button', { name: 'Use saved key', exact: true }).click();
@@ -76,7 +77,7 @@ test('saved voice key approval survives reopening and reload across agents with 
     animations: 'disabled',
   });
   await page.getByRole('button', { name: 'Close Edit Rowan', exact: true }).click();
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openVoice('Mica');
   await expect(page.getByRole('combobox', { name: 'Voice', exact: true })).toContainText('Cedar');
@@ -152,7 +153,7 @@ test('private voice setup, Snow and selected-Pebble message colors', async ({
       });
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(
     page.locator('[data-message-role="user"] [data-slot="bubble-content"]').last(),
@@ -498,7 +499,7 @@ test('OpenAI preview plays without the microphone and a GPT-Live call hands work
       });
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
   await page.getByRole('button', { name: 'Use saved key', exact: true }).click();
@@ -672,7 +673,7 @@ test('denied microphone returns to intact text chat without creating a provider 
       return route.fulfill({ json: { result: { voices: { brian: 'Brian' } } } });
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
@@ -750,7 +751,7 @@ test('Preview reports a saved-key rejection without requesting or blaming the mi
       return route.fulfill({ json: { result: { requests: [] } } });
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
   await expect(
@@ -816,9 +817,9 @@ test('saved voice calls appear in chronological order between messages on reload
     open: (profile) => ({ session_id: `session-${profile}`, messages, voice_calls }),
     historyPage: () => ({ messages, voice_calls }),
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const log = page.getByRole('log');
   await expect(log).toContainText(/Before the call[\s\S]*Voice call ended[\s\S]*After the call/);
@@ -852,7 +853,7 @@ test('the installed phone voice picker stays in the safe dialog and scrolls inde
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await page.evaluate(() => {
     document.documentElement.style.setProperty('--app-safe-top', '62px');
     document.documentElement.style.setProperty('--app-safe-bottom', '34px');

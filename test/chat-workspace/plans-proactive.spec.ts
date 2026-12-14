@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installWorkFixture } from './work-fixture';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -150,7 +151,7 @@ test('Plans and project goals use shared editors and preserve owner choices acro
   context,
 }, info) => {
   const fixture = await install(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -190,7 +191,7 @@ test('Plans and project goals use shared editors and preserve owner choices acro
   await outcome.getByRole('button', { name: 'Save goal', exact: true }).click();
   await expect(outcome).toHaveCount(0);
   expect(fixture.saves).toHaveLength(2);
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -211,7 +212,7 @@ test('proactive setup starts unchecked, reviews schedule, saves without a model 
     if (request.url().endsWith('/v1/rpc') && request.postDataJSON().operation === 'chat.send')
       sends++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await page.getByRole('button', { name: 'Your account', exact: true }).click();
@@ -260,7 +261,7 @@ test('Plan conflicts preserve local edits and interrupted saves check the origin
     crew_ids: [],
     boards: [],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -307,7 +308,7 @@ test('unconfirmed proactive routines remain recoverable after closing and reload
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Set up', exact: true }).click();
   }
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await open();
   const dialog = page.getByRole('dialog', { name: 'Proactive help', exact: true });
@@ -318,7 +319,7 @@ test('unconfirmed proactive routines remain recoverable after closing and reload
     dialog.getByRole('button', { name: 'Check save', exact: true }).first(),
   ).toBeVisible();
   await dialog.getByRole('button', { name: 'Not now', exact: true }).click();
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const id = fixture.saves[0]!.operation_id as string;
   await open();
@@ -334,7 +335,7 @@ test('a stale project goal retry uses a new save identity after receiving the cu
   context,
 }) => {
   const fixture = await install(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
@@ -359,7 +360,7 @@ test('a definitively unsaved routine can be selected again after refreshing sugg
 }) => {
   const fixture = await install(context);
   fixture.behavior.interruptRoutineBefore = true;
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await page.getByRole('button', { name: 'Your account', exact: true }).click();

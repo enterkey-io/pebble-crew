@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('chat activity uses operation icons in collapsed groups and expanded tool rows', async ({
@@ -21,7 +22,7 @@ test('chat activity uses operation icons in collapsed groups and expanded tool r
       { row_id: 8, role: 'assistant', text: '', display_commentary: ['Checking the result.'] },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const group = page.getByRole('button', { name: /^6 tool calls/ });
   await expect(group.locator('svg.lucide-wrench')).toBeVisible();

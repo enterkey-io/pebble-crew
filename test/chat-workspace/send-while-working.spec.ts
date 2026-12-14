@@ -1,6 +1,7 @@
 import { submitMessage } from '../composer';
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -29,7 +30,7 @@ test('ordinary Send redirects working chat with one action and every message sur
       return route.fulfill({ json: { result: { messages: stored } } });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await input.fill('Start the work');
@@ -139,7 +140,7 @@ test('native anchored live correction restores without duplicate partial replies
       });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const log = page.getByRole('log');
   await expect(log.locator('[data-message-role]')).toHaveText([
@@ -148,7 +149,7 @@ test('native anchored live correction restores without duplicate partial replies
     /Change direction/,
     /Following the change\./,
   ]);
-  await page.reload();
+  await reloadApp(page);
   await expect(log.locator('[data-message-role]')).toHaveText([
     /Start the work/,
     /The current work 😀\./,
@@ -196,7 +197,7 @@ test('opening during continuous deltas merges the native snapshot without gaps o
       };
     },
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect.poll(() => opens).toBeGreaterThanOrEqual(2);
   await expect(page.getByRole('log').locator('[data-message-role="assistant"]')).toContainText(
@@ -235,7 +236,7 @@ test('a native rewrite replaces the original sent row without duplicating the bu
       });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await input.fill(prompt);

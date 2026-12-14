@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -74,7 +75,7 @@ test('dictation shows words as they are heard, sends on a pause and keeps listen
     if (operation === 'chat.send') sends.push(params.text);
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   const dictate = page.getByRole('button', { name: 'Dictate', exact: true });
   await expect(input).toBeEnabled();
@@ -160,7 +161,7 @@ test('dictation shows words as they are heard, sends on a pause and keeps listen
 test('dictation is not offered outside Safari', async ({ page, context }) => {
   await installFixture(context, { voice: true, atmee: true });
   await fakeSpeech(page, 'Google Inc.');
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Dictate', exact: true })).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+d');

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -17,7 +18,7 @@ test('search shows matching pebbles instantly above content, and Enter opens the
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openSearch(page);
   const input = page.locator('[data-slot="command-input"]');
@@ -45,7 +46,7 @@ test('search shows matching pebbles instantly above content, and Enter opens the
 
 test('without a pebble match, search shows content results only', async ({ page, context }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openSearch(page);
   await page.locator('[data-slot="command-input"]').fill('launch plan');
@@ -58,7 +59,7 @@ test('an empty search lists pebbles and group chats, and chips narrow results to
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openSearch(page);
   const pebbles = page.getByRole('group', { name: 'Pebbles' }).getByRole('option');
@@ -94,7 +95,7 @@ test('on a phone, search is a full sheet with the field above the home indicator
 }, info) => {
   test.skip(page.viewportSize()!.width >= 768, 'Phone sheet');
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openSearch(page);
   const sheet = page.locator('.pc-search');

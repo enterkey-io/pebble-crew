@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { installFixture } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -31,7 +32,7 @@ test('shared MP4 plays inline and opens a centered zoomable player with seek, mu
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   const load = page.getByRole('button', { name: 'Play sample-video.mp4', exact: true });
   await expect(load).toBeVisible();
   expect(reads).toBe(0);
@@ -137,7 +138,7 @@ test('shared MP4 plays inline and opens a centered zoomable player with seek, mu
   expect(reads).toBe(1);
   await expect(inline).toBeVisible();
   await page.screenshot({ path: info.outputPath('video-inline.png'), animations: 'disabled' });
-  await page.reload();
+  await reloadApp(page);
   await expect(load).toBeVisible();
   expect(reads).toBe(1);
 });

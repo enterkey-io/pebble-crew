@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
 import { openReactions } from './message-focus-driver';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -24,7 +25,7 @@ test('reactions clear readable content and message actions for both authors and 
     { row_id: 5, role: 'assistant', text: '| Item | State |\n| --- | --- |\n| Draft | Ready |' },
   ].map((message) => ({ ...message, timestamp: 1700000000 + message.row_id }));
   await installFixture(context, { messages });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   for (const message of messages) {
     const row = page.locator(`[data-message-id="${message.row_id}"]`);
@@ -101,7 +102,7 @@ test('sidebar row media and two-line identity remain centered and contained', as
     preview: "Hi, I'm @brenna. Same Brenna you know.",
   });
   fixture.state.bots[3]!.role.title = 'LIFT Assistant';
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (page.viewportSize()!.width < 768)
     await page.getByLabel('Toggle navigation', { exact: true }).click();
@@ -138,7 +139,7 @@ test('agent switching shows the new name and waits to show its composer', async 
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const message = page.getByLabel('Message', { exact: true });
   await expect(message).toBeEnabled();
   await message.fill('Keep the Arlo draft');
@@ -204,7 +205,7 @@ test('a failed switch leaves the current conversation and draft usable', async (
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const message = page.getByLabel('Message', { exact: true });
   await expect(message).toBeEnabled();
   await message.fill('Keep this draft');
@@ -231,7 +232,7 @@ test('a late conversation response cannot replace a newer selection or its draft
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const message = page.getByLabel('Message', { exact: true });
   await expect(message).toBeEnabled();
   let release!: () => void;

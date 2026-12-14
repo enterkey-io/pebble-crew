@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { installFixture } from './fixtures';
 import { openDetailsPage } from './details-driver';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -83,7 +84,7 @@ test('chat photos open in one gallery with titles, thumbnails, swipe and save to
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   for (const [index, photo] of photos.entries()) {
     await page.locator('.message-image').nth(index).scrollIntoViewIfNeeded();
@@ -179,7 +180,7 @@ test('Library shows square photo previews and opens a swipeable gallery', async 
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
@@ -239,7 +240,7 @@ test('several photos sent together form a titled stack that opens as a gallery',
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const card = page.getByRole('button', {
     name: 'View 3 photos, starting with Wall push-up',
@@ -294,7 +295,7 @@ test('chat shows small copies, only the open photo loads its original, and stack
       },
     ],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   // Each size is a distinct, real image so the page can tell which one it shows.
   const images = await page.evaluate(() => {
@@ -328,7 +329,7 @@ test('chat shows small copies, only the open photo loads its original, and stack
       },
     });
   });
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const beach = page.getByRole('button', {
     name: 'View 3 photos, starting with Beach 1',

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -73,7 +74,7 @@ test('message alerts turn on and off per device, and the server knows when the a
       return route.fulfill({ json: { result: { public_key: publicKey, devices: 0 } } });
     return route.fulfill({ json: { result: { devices: 1, ok: true } } });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect
     .poll(() => calls.filter((call) => call.operation === 'push.presence').at(-1)?.params)
@@ -132,7 +133,7 @@ test('a refused device leaves alerts off with a short reason', async ({ page, co
       });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openGeneral(page);
   const alerts = page.getByRole('switch', { name: 'Message alerts' });
@@ -198,7 +199,7 @@ test('an alert tapped while the connection is down opens its chat once it is bac
 }) => {
   await installFixture(context);
   await fakePush(page);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   let reconnecting = false;
   let resume = () => {};

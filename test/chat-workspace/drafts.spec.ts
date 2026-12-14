@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 test.use({ serviceWorkers: 'block' });
 
 test('unsent drafts survive reload and navigation separately for each pebble', async ({
@@ -7,12 +8,12 @@ test('unsent drafts survive reload and navigation separately for each pebble', a
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   const arlo = 'A plan for Arlo\nwith **details** and 🪨';
   await input.fill(arlo);
-  await page.reload();
+  await reloadApp(page);
   await expect(input).toBeEnabled();
   await expect(input).toHaveValue(arlo);
   async function select(name: string) {
@@ -25,14 +26,14 @@ test('unsent drafts survive reload and navigation separately for each pebble', a
   await expect(input).toHaveValue('');
   await input.fill('Mica has a separate draft');
   await page.goto('/offline.html');
-  await page.goto('/');
+  await openApp(page);
   await expect(input).toBeEnabled();
   await expect(input).toHaveValue('Mica has a separate draft');
   await select('Arlo');
   await expect(input).toHaveValue(arlo);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('restored-draft.png') });
   await input.fill('');
-  await page.reload();
+  await reloadApp(page);
   await expect(input).toBeEnabled();
   await expect(input).toHaveValue('');
 });
@@ -42,7 +43,7 @@ test('sending and signing out clear saved drafts without retaining submitted tex
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await input.fill('Send this once');
@@ -61,7 +62,7 @@ test('sending and signing out clear saved drafts without retaining submitted tex
       ),
     )
     .toBe(0);
-  await page.reload();
+  await reloadApp(page);
   await expect(input).toBeEnabled();
   await expect(input).toHaveValue('');
   await input.fill('Private draft to clear on sign out');
@@ -97,13 +98,13 @@ test('reloading before a send receipt restores an editable tracked draft', async
     }
   });
   try {
-    await page.goto('/');
+    await openApp(page);
     const input = page.getByLabel('Message', { exact: true });
     await expect(input).toBeEnabled();
     await input.fill('Keep this until Hermes confirms it');
     await page.getByRole('button', { name: 'Send message', exact: true }).click();
     await expect(input).toHaveValue('');
-    await page.reload();
+    await reloadApp(page);
     await expect(input).toHaveValue('Keep this until Hermes confirms it');
     await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeEnabled();
     await input.fill('Revised draft after reloading');
@@ -139,7 +140,7 @@ for (const revise of [false, true]) {
         await expect(page.getByLabel('Message', { exact: true })).toBeEditable();
       }
       try {
-        await page.goto('/');
+        await openApp(page);
         const input = page.getByLabel('Message', { exact: true });
         await expect(input).toBeEnabled();
         await input.fill('A submission awaiting its receipt');
@@ -176,20 +177,20 @@ test('a late send receipt preserves the newer draft in another browser tab', asy
   });
   const other = await context.newPage();
   try {
-    await page.goto('/');
+    await openApp(page);
     const input = page.getByLabel('Message', { exact: true });
     await expect(input).toBeEnabled();
     await input.fill('Submission from the first browser tab');
     await page.getByRole('button', { name: 'Send message', exact: true }).click();
     await expect.poll(() => held).toBe(true);
     await expect(page.getByRole('button', { name: 'Add attachment', exact: true })).toBeDisabled();
-    await other.goto('/');
+    await openApp(other);
     const otherInput = other.getByLabel('Message', { exact: true });
     await expect(otherInput).toBeEnabled();
     await otherInput.fill('A newer draft in the second browser tab');
     release();
     await expect(page.getByRole('button', { name: 'Add attachment', exact: true })).toBeEnabled();
-    await other.reload();
+    await reloadApp(other);
     await expect(otherInput).toHaveValue('A newer draft in the second browser tab');
   } finally {
     release();

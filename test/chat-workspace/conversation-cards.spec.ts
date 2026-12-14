@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installFixture, emit } from './fixtures';
+import { openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 type Request = {
@@ -110,7 +111,7 @@ for (const theme of ['dark', 'light'] as const)
     await installFixture(context);
     const requests: Request[] = [];
     const { decisions } = await journal(page, requests);
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByLabel('Message', { exact: true });
     await expect(field).toBeVisible();
     await field.fill('Keep this unfinished draft.');
@@ -165,7 +166,7 @@ for (const theme of ['dark', 'light'] as const)
       { id: 'first', fingerprint: 'exact-first', review_digest: 'fixture-review' },
       { id: 'second', fingerprint: 'exact-second' },
     ]);
-    await page.reload();
+    await reloadApp(page);
     await expect(field).toBeVisible();
     await expect(page.getByRole('log').locator('[data-request-id="first"]')).toContainText(
       'Approved',
@@ -183,7 +184,7 @@ test('Main notice opens the exact originating conversation without impersonating
 }) => {
   await installFixture(context);
   const { decisions } = await journal(page, [proposal('for-mica', 'mica')]);
-  await page.goto('/');
+  await openApp(page);
   await expect(dock(page)).toContainText('Mica is waiting for you');
   await expect(dock(page).getByRole('button', { name: 'Approve exact request' })).toHaveCount(0);
   await dock(page).getByRole('button', { name: 'View request', exact: true }).click();
@@ -202,7 +203,7 @@ test('missing list entries and malformed siblings cannot erase known pending dec
 }) => {
   await installFixture(context);
   const { control } = await journal(page, [proposal('one'), proposal('two')]);
-  await page.goto('/');
+  await openApp(page);
   await expect(dock(page)).toContainText('1 of 2');
   control.listed = false;
   await emit(page, 'requests.changed');
@@ -231,7 +232,7 @@ test('lost decisions stay in the input queue and status checks never replay appr
   const requests = [proposal('lost')];
   const { control, decisions } = await journal(page, requests);
   control.lost = true;
-  await page.goto('/');
+  await openApp(page);
   await dock(page).getByRole('button', { name: 'Approve exact request' }).click();
   await expect(dock(page).getByRole('button', { name: 'Check status', exact: true })).toBeEnabled();
   await expect(dock(page).getByRole('button', { name: 'Approve exact request' })).toHaveCount(0);
@@ -247,7 +248,7 @@ test('native approvals use the fixed queue, reject stale snapshots and leave rec
   context,
 }, info) => {
   const fixture = await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
   fixture.setApprovals([
     { request_id: 'one', command: 'Review the report' },
@@ -334,7 +335,7 @@ test('question drafts and secret forms survive queue switching, navigation and r
     }
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(dock(page)).toContainText('1 of 2');
   await dock(page).getByRole('radio', { name: 'Research', exact: true }).check();
   await dock(page)
@@ -405,7 +406,7 @@ for (const fault of ['corruptOld', 'failOld'] as const)
     await installFixture(context);
     const requests = [proposal('old')];
     const { control } = await journal(page, requests);
-    await page.goto('/');
+    await openApp(page);
     await expect(dock(page)).toBeVisible();
     await expect(dock(page)).not.toContainText('1 of 1');
     requests.push(proposal('new-ron'));
@@ -424,9 +425,9 @@ test('owner-created requests remain in the Main composer after reload', async ({
 }) => {
   await installFixture(context);
   await journal(page, [proposal('owner-request', 'owner')]);
-  await page.goto('/');
+  await openApp(page);
   await expect(dock(page).locator('[data-request-id="owner-request"]')).toBeVisible();
-  await page.reload();
+  await reloadApp(page);
   await expect(dock(page).locator('[data-request-id="owner-request"]')).toBeVisible();
 });
 
@@ -454,7 +455,7 @@ test('questions completed on another device leave an inactive receipt and releas
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(dock(page)).toContainText('Choose a project');
   pending = false;
   await emit(page, 'questions.changed');
@@ -487,7 +488,7 @@ test('legacy binding stays visible and requires acknowledgment of the currently 
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   const queue = dock(page),
     approve = queue.getByRole('button', { name: 'Approve exact request' });
   await expect(queue).toContainText('Current manager: alina');
@@ -515,7 +516,7 @@ test('an older native approval response cannot replace a newer queue snapshot', 
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
   let calls = 0,
     release = () => {};
@@ -577,7 +578,7 @@ test('a blocked approval can be minimized to chat, survives reconnect and reopen
     if (operation === 'chat.send') sends.push(params.text);
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const queue = dock(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(queue).toContainText('needs a fresh proposal');
@@ -618,7 +619,7 @@ test('minimizing a queue preserves each request and a new request still opens fo
   await installFixture(context);
   const requests = [proposal('one'), proposal('two')];
   const { decisions } = await journal(page, requests);
-  await page.goto('/');
+  await openApp(page);
   await expect(dock(page)).toContainText('1 of 2');
   await dock(page).getByRole('button', { name: 'Minimize request' }).click();
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
@@ -638,7 +639,7 @@ test('approving one of many requests keeps the rest approvable; dismissed and wi
   await installFixture(context);
   const requests = ['one', 'two', 'three', 'four'].map((id) => proposal(id));
   const { decisions } = await journal(page, requests);
-  await page.goto('/');
+  await openApp(page);
   const queue = dock(page);
   await expect(queue).toContainText('1 of 4');
   await queue.getByRole('button', { name: 'Approve exact request' }).click();

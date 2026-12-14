@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { installFixture, emit, history } from '../chat-workspace/fixtures';
 import { settledAction } from '../chat-workspace/composer-driver';
+import { openApp } from '../chat-workspace/app-driver';
 test.use({ serviceWorkers: 'block' });
 
 async function readable(field: Locator) {
@@ -30,7 +31,7 @@ test('composer focus uses readable text without disabling user zoom or overflowi
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await readable(input);
@@ -54,7 +55,7 @@ test('composer focus uses readable text without disabling user zoom or overflowi
 
 test('search and pebble fields keep the same mobile text minimum', async ({ page, context }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Toggle navigation', exact: true }).tap();
   await page.getByRole('button', { name: 'Search Pebble Crew', exact: true }).tap();
@@ -71,7 +72,7 @@ test('search and pebble fields keep the same mobile text minimum', async ({ page
 test('login fields use readable mobile text', async ({ page, context }) => {
   await installFixture(context);
   await context.route('**/api/auth/get-session', (route) => route.fulfill({ json: null }));
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await readable(page.getByLabel('Username', { exact: true }));
   await readable(page.getByLabel('Password', { exact: true }));
@@ -82,7 +83,7 @@ test('stream completion keeps the whole touch message row in place', async ({
   context,
 }, info) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   const reply = 'Your research is ready.';
@@ -143,7 +144,7 @@ test('visual keyboard resize and pan keep the composer visible and preserve the 
     });
   });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   await expect(input).toBeEnabled();
   await input.fill('Keep this draft\n'.repeat(8));

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
 import { expectPinRoleContrast } from '../chat-workspace/pinned-layout';
+import { openApp, reloadApp } from '../chat-workspace/app-driver';
 
 test.use({
   serviceWorkers: 'block',
@@ -58,7 +59,7 @@ test.beforeEach(async ({ page, context }) => {
     });
   });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await loaded(page);
 });
 
@@ -87,7 +88,7 @@ test('the first tap after a cold open focuses the editable message field', async
   await composer.tap();
   await expect(composer).toBeFocused();
   await composer.fill('First tap draft');
-  await page.reload();
+  await reloadApp(page);
   await loaded(page);
   await expect(composer).toHaveValue('First tap draft');
   await expect(composer).not.toBeFocused();
@@ -186,7 +187,7 @@ for (const theme of ['dark', 'light'])
     page,
   }, info) => {
     await page.evaluate((theme) => localStorage.setItem('pebble-crew.appearance', theme), theme);
-    await page.reload();
+    await reloadApp(page);
     await loaded(page);
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
     const navigation = page.getByRole('region', { name: 'navigation', exact: true });

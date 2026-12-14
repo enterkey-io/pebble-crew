@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { emit, installFixture } from './fixtures';
+import { enterSelectedChat, openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 for (const theme of ['dark', 'light']) {
@@ -22,7 +23,7 @@ for (const theme of ['dark', 'light']) {
       (value) => localStorage.setItem('pebble-crew.appearance', value),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.locator('.pc-chat-identity [data-status="attention"]')).toBeVisible();
     const gold = theme === 'dark' ? 'rgb(215, 171, 76)' : 'rgb(155, 107, 17)';
     const header = page.locator('.pc-chat-identity');
@@ -40,7 +41,7 @@ for (const theme of ['dark', 'light']) {
       path: info.outputPath(`gold-pin-${theme}.png`),
       animations: 'disabled',
     });
-    if (info.project.use.isMobile) await page.goBack();
+    if (info.project.use.isMobile) await enterSelectedChat(page);
     await header.click();
     await expect(page.locator('.pc-details-identity [data-status="attention"]')).toBeVisible();
     await page.screenshot({
@@ -79,7 +80,7 @@ for (const theme of ['dark', 'light']) {
       theme,
     );
     if (!info.project.use.isMobile) await page.setViewportSize({ width: 1440, height: 600 });
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     if (info.project.use.isMobile)
       await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

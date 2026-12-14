@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, names } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -28,7 +29,7 @@ for (const theme of ['light', 'dark']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     if (info.project.use.isMobile) {
       await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

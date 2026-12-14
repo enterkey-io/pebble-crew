@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
 import { focusOrgCard, touchChart } from './org-chart-driver';
 import AxeBuilder from '@axe-core/playwright';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -19,7 +20,7 @@ for (const theme of ['light', 'dark']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     if (info.project.use.isMobile)
       await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -175,7 +176,7 @@ test('org chart preserves unattached branches and edits through the shared profi
     fixture.state.bots.find((bot) => bot.profile === 'sage')!,
     { manager: null },
   );
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByLabel('Message', { exact: true }).fill('Keep this draft');
   const transcript = page.getByRole('log');
@@ -239,7 +240,7 @@ test('org card stays open on a refused save and preserves unsaved changes from a
       });
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (testInfo.project.name.includes('iphone') || testInfo.project.name.includes('android'))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -286,7 +287,7 @@ test('org chart has no management switch even when an older response contains a 
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile)
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
@@ -322,7 +323,7 @@ test('a refused agent change updates in the open chart without a workspace revis
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (testInfo.project.name.includes('iphone') || testInfo.project.name.includes('android'))
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();

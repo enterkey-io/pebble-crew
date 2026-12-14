@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installFixture, emit } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -60,7 +61,7 @@ test('request review fits phones, keeps fields readable and confirms the exact d
     }
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const indicator = page.getByRole('button', { name: '1 request to review', exact: true });
   await expect(indicator).toBeVisible();
@@ -172,7 +173,7 @@ test('pending requests use a quiet header icon and respect reduced motion', asyn
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const indicator = page.getByRole('button', { name: '1 request to review', exact: true });
   await expect(indicator).toBeVisible();
@@ -225,7 +226,7 @@ test('new pending approvals remain visible when optional receipt history fails',
       },
     });
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.locator('[data-request-id="pending-without-history"]')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Change tools and skills', exact: true }),
@@ -254,7 +255,7 @@ test('background request failures keep the composer, draft and focus until disco
     if (params.view === 'recent') receipts++;
     return route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await expect.poll(() => receipts).toBeGreaterThan(0);
@@ -328,7 +329,7 @@ test('request changes wait for one active scan and then discover the newest appr
       active--;
     }
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   hold = true;
   await emit(page, 'requests.changed');

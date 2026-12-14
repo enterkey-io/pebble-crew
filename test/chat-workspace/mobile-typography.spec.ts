@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -13,7 +14,7 @@ for (const theme of ['dark', 'light']) {
       (theme) => localStorage.setItem('pebble-crew.appearance', theme),
       theme,
     );
-    await page.goto('/');
+    await openApp(page);
     const phone = page.viewportSize()!.width < 768;
     const input = page.getByLabel('Message', { exact: true });
     await expect(input).toBeEnabled();

@@ -2,6 +2,7 @@ import { submitMessage } from '../composer';
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { connectionFixture, openConnections } from './connections-fixture';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -11,7 +12,7 @@ for (const outcome of ['accepted', 'failed', 'attachment-recovery'] as const) {
     context,
   }) => {
     await installFixture(context);
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByRole('textbox', { name: 'Message', exact: true });
     await expect(field).toBeEnabled();
     if (outcome === 'attachment-recovery') {
@@ -70,7 +71,7 @@ test('reconnecting keeps composer controls, typography, focus and the editable d
   context,
 }, info) => {
   await installFixture(context, { voice: true });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
   const attachment = page.getByRole('button', { name: 'Add attachment', exact: true });
   const send = page.getByRole('button', { name: 'Send message', exact: true });
@@ -251,7 +252,7 @@ test('an unconfirmed send removes the local chat bubble and restores the draft',
     await route.fulfill({ status: 500, json: { code: 'REQUEST_FAILED' } });
   });
   try {
-    await page.goto('/');
+    await openApp(page);
     const field = page.getByRole('textbox', { name: 'Message', exact: true });
     const draft = 'The message Hermes did not accept';
     await expect(field).toBeEnabled();

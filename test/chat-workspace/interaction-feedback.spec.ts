@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { emit, installFixture } from './fixtures';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -12,7 +13,7 @@ test('tooltips wait on first hover, stay warm between controls, and open on focu
   await installFixture(context, {
     messages: [{ row_id: 1, role: 'assistant', text: 'A message to copy.' }],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1000));
@@ -52,7 +53,7 @@ test('completion settles activity without moving the lane and stops its shimmer 
   await installFixture(context, {
     messages: [{ row_id: 1, role: 'assistant', text: 'Earlier message.' }],
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await emit(page, 'tool.start', { name: 'read_file' });
@@ -123,7 +124,7 @@ test('the composer action changes meaning immediately and crossfades only its gl
   context,
 }) => {
   await installFixture(context, { messages: [] });
-  await page.goto('/');
+  await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
   await field.focus();
@@ -182,7 +183,7 @@ test('switching conversations cannot display the former chat activity during fil
   isMobile,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await emit(page, 'tool.start', { name: 'terminal' });
@@ -212,7 +213,7 @@ test('reduced motion removes activity immediately and new runs never revive old 
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await installFixture(context, { messages: [] });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await emit(page, 'tool.start', { name: 'web_search' });
@@ -245,7 +246,7 @@ test('a held send gesture still sends once when a run starts and never turns int
     }
     await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   const input = page.getByLabel('Message', { exact: true });
   for (const gesture of ['pointer', 'Space']) {
     await input.fill(`Send with ${gesture}`);
@@ -278,7 +279,7 @@ test('a new run interrupts settlement and a failed stop restores its actual acti
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await emit(page, 'tool.start', { name: 'read_file' });
@@ -317,7 +318,7 @@ test('holding Enter after sending cannot repeatedly activate the new Stop action
     await route.fallback();
   });
   try {
-    await page.goto('/');
+    await openApp(page);
     await page.getByLabel('Message', { exact: true }).fill('A single message');
     await page.getByRole('button', { name: 'Send message', exact: true }).focus();
     await page.keyboard.down('Enter');
@@ -335,7 +336,7 @@ test('holding Enter after sending cannot repeatedly activate the new Stop action
 test('enabling reduced motion during a run removes its exit fade', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await expect(page.locator('.pc-activity')).toHaveCSS('opacity', '1');

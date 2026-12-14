@@ -1,13 +1,14 @@
 import { openSidebarMenu } from '../sidebar-menu';
 import { test, expect } from '@playwright/test';
 import { installFixture, emit, history } from './fixtures';
+import { openApp } from './app-driver';
 
 test('a reaction arriving during a streamed reply never projects partial native history twice', async ({
   page,
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   await emit(page, 'message.delta', { text: 'Still writing this reply.' });
@@ -57,7 +58,7 @@ test('native activity describes the work and a reply keeps its bubble and footer
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await emit(page, 'message.start');
   const activity = page.locator('.pc-activity');
@@ -120,7 +121,7 @@ test('an empty move submenu offers creation without a disabled placeholder', asy
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await openSidebarMenu(page, 'Mica');
   await page.getByRole('menuitem', { name: 'Move to section', exact: true }).hover();

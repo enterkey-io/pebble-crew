@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { backToDetails, detailsPageTitle, openDetailsPage } from './details-driver';
+import { openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -22,7 +23,7 @@ test('details shows an Edit pill and keeps the Library page through reconnect', 
     )
       fileErrors.push(response.status());
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
@@ -85,7 +86,7 @@ test('a failed file load offers retry without claiming the conversation has no f
       await route.fulfill({ status: 503, json: { code: 'REQUEST_FAILED' } });
     else await route.fallback();
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
@@ -108,7 +109,7 @@ test('Library still provides agent media when owner uploads are unavailable', as
     if (request.url().endsWith('/v1/rpc') && request.postDataJSON().operation === 'files.list')
       fileCalls++;
   });
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
@@ -155,7 +156,7 @@ test('keyboard focus follows a person into a details page and back to its row', 
   context,
 }) => {
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
@@ -175,7 +176,7 @@ test('on a phone, details are a full-screen page that slides over the chat witho
 }, info) => {
   test.skip(!info.project.use.isMobile, 'Wider screens dock details beside the chat');
   await installFixture(context);
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const log = page.getByRole('log');
   const width = (await log.boundingBox())!.width;

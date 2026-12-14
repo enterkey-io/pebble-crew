@@ -9,11 +9,12 @@ const profilePattern = /^[A-Za-z0-9_-]{1,64}$/;
 /** The chat a tapped alert asks for (`#chat=<profile>`), removed from the address. */
 export function consumeChatLink(
   location: Pick<Location, 'hash' | 'pathname' | 'search'>,
-  history: Pick<History, 'replaceState'>,
+  history: Pick<History, 'replaceState' | 'state'>,
 ) {
   if (!location.hash.startsWith('#chat=')) return '';
   const value = decodeURIComponent(location.hash.slice(6));
-  history.replaceState(null, '', location.pathname + location.search);
+  // Keep the entry's state: the page history may already have marked it.
+  history.replaceState(history.state, '', location.pathname + location.search);
   return profilePattern.test(value) ? value : '';
 }
 

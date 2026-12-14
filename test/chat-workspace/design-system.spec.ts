@@ -4,8 +4,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { installFixture, emit } from './fixtures';
 import type { Page } from '@playwright/test';
 import { openDetailsPage } from './details-driver';
+import { openApp, enterSelectedChat } from './app-driver';
 async function ready(page: Page) {
-  await page.goto('/');
+  await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 }
 async function settings(page: Page) {
@@ -269,7 +270,8 @@ test('small screens keep dialogs bounded, nested unsaved confirmation restores f
     .getByRole('alertdialog', { name: 'Discard changes?' })
     .getByRole('button', { name: 'Discard' })
     .click();
-  await page.goBack();
+  // Home is the phone's root page; its chat row returns to the chat.
+  await enterSelectedChat(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 });
@@ -353,7 +355,8 @@ test('mobile browser Back closes the top overlay and keeps the underlying app av
   await expect(page.getByRole('button', { name: /Show details/ })).toBeFocused();
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await expect(page.getByRole('region', { name: 'navigation' })).toBeVisible();
-  await page.goBack();
+  // Home is the root page, so Back has no overlay left to close; its chat row returns.
+  await enterSelectedChat(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 });
@@ -378,7 +381,7 @@ test('browser Back protects an unsaved Crew then closes only its confirmation', 
   await page.goBack();
   await expect(page.getByRole('alertdialog', { name: 'Discard changes?' })).toBeVisible();
   await page.getByRole('button', { name: 'Discard' }).click();
-  await page.goBack();
+  await enterSelectedChat(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 });
