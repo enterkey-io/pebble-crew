@@ -81,7 +81,6 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
         workspace = WorkspaceService(ops, WorkspaceStore(workspace_path()), primary=installed_primary())
     files = None
     if workspace:
-        from pathlib import Path
         from .attachments import AttachmentStore
         state_path = Path(workspace.store.db.execute('PRAGMA database_list').fetchone()[2])
         files = AttachmentStore(state_path.parent / 'files')
@@ -326,7 +325,7 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
         return JSONResponse({"error": "Operation unavailable or invalid. Refresh and check the connection.", "code": error.code if error.code in VOICE_ERROR_CODES | ATMEE_ERROR_CODES | PUSH_ERROR_CODES | {"CONVERSATION_CHANGED", "BOT_CHAT_MISSING", "LEASE_GONE", "STREAM_ACTIVE", "NATIVE_UNAVAILABLE", "CAPACITY", "UPDATE_REQUIRED", "UNSUPPORTED_COMMAND", "STALE_REVISION", "HANDLE_TAKEN", "INVALID_REPORTING", "MODEL_UNAVAILABLE", "REQUIRES_SETUP", "INVALID_PHOTO", "INVALID_PARAMETERS", "INVALID_ATTACHMENT", "ATTACHMENT_QUOTA"} else "INVALID_PARAMETERS"}, 409 if error.code == "STALE_REVISION" else 400)
 
     def record_failure(request, error):
-        # Owner-local diagnostics: the operation name and Hermes's error text only,
+        # Owner-local diagnostics: the operation name and Hermes's error code/text only,
         # never request parameters. Bounded so it cannot grow without limit.
         try:
             from hermes_constants import get_hermes_home
@@ -338,7 +337,9 @@ def create_app(token, origins, hosts, gateway=None, trust=None, workspace=None, 
             line = json.dumps({'time': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'path': request.url.path,
                                'operation': operation if isinstance(operation, str) else None,
                                'error': type(error).__name__, 'reason': getattr(error, 'reason', None), 'code': getattr(error, 'code', None),
-                               'message': str(error)[:300]})
+                               'message': str(error)[:300],
+                               'native_code': getattr(error, 'native_code', None),
+                               'native_message': getattr(error, 'native_message', None)})
             with open(path, 'a', encoding='utf-8') as stream:
                 stream.write(line + '\n')
         except Exception:
