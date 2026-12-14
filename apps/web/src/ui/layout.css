@@ -52,10 +52,22 @@
 .pc-swoosh[data-placement='rail'] {
   opacity: var(--swoosh-rail-strength);
 }
+.pc-swoosh[data-placement='banner'] {
+  opacity: var(--swoosh-rail-strength);
+}
 .pc-swoosh[data-placement='backdrop'] {
   opacity: var(--swoosh-backdrop-strength);
   animation-delay: calc(var(--swoosh-drift) / -2);
   mask-image: linear-gradient(to right, #000, transparent 90%);
+}
+/* Edit pebble's banner (DESIGN.md, Edit pebble): the rail swoosh behind the title. */
+.pc-editor-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 18px 16px 16px;
+  background: var(--rail);
 }
 .pc-rail-top {
   position: relative;
