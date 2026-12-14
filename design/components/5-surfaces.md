@@ -2,14 +2,14 @@
 
 ## Chat header pill {#chat-header}
 
-- **Source:** `apps/web/src/ui/ConversationIdentity.tsx`, `apps/web/src/App.tsx`
-- **Anatomy:** a floating glass pill with the avatar, "Name · Role" (or a group's faces and name) and a small chevron. The whole pill is the details button. On phone the navigation button sits on the left; on desktop the header actions sit on the right.
+- **Source:** `apps/web/src/ui/ConversationIdentity.tsx`, `apps/web/src/ui/HeaderBack.tsx`, `apps/web/src/App.tsx`
+- **Anatomy:** a floating glass pill with the avatar and "Name · Role" (or a group's faces and name) on one line that truncates at its end, so the name always shows first. The whole pill is the details button. On phone a round glass Back sits on the left (it widens into a pill with the number of other unread chats) and the small chevron is dropped; on desktop the pill keeps its chevron. Header actions (requests to review) sit on the right as round glass buttons.
 - **States:** default, pressed (opens details), working (the avatar breathes), and attention (a gold badge).
 - **Light and dark:** glass over the scrolling transcript.
 - **Phone and desktop:** centered on both.
 - **Motion:** press uses `snappy`. Opening details uses `smooth`.
 - **Do:** let content scroll under it; a fading blur (`background` at 82%, 12 px blur, 112 px tall) softens messages as they pass beneath the pill and buttons. Its accessible name is its visible text plus "Show details" or "Hide details".
-- **Don't:** add a header bar, a share button or a call button.
+- **Don't:** add a header bar or a Refresh button; reloading a chat is in the details ••• menu.
 
 ## Sheets {#sheets}
 
@@ -28,7 +28,7 @@
 - **Anatomy:** a column beside the chat holding the Pebble details page stack: the profile and grouped rows, and the Library, Routines and Computer pages they push, each with Back and Close.
 - **States:** closed, open, wide (an overlay on narrower windows), and a document open (the reader takes the panel).
 - **Light and dark:** `details` surface with a hairline divider.
-- **Phone and desktop:** desktop only. Phone uses the details sheet.
+- **Phone and desktop:** desktop and tablet. A phone shows the same content as a full-screen page that slides over the chat.
 - **Motion:** the width springs with `smooth`, and the chat reflows without jumping.
 - **Do:** keep the chat usable while it's open. Keep the open page when the panel closes and reopens for the same pebble. Show at most five routines, then a "Show all N" toggle.
 - **Don't:** open a second panel on the left.

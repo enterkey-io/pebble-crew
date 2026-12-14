@@ -28,10 +28,7 @@ test('a chat error floats below the header without covering its controls', async
   await expect(notice).toBeVisible();
   await expect(notice).toHaveCSS('backdrop-filter', 'blur(20px)');
   const area = await box(notice);
-  for (const control of [
-    page.locator('.pc-chat-identity'),
-    page.getByRole('button', { name: 'Refresh', exact: true }),
-  ])
+  for (const control of [page.locator('.pc-chat-identity')])
     expect(overlaps(area, await box(control))).toBe(false);
   expect(area.y).toBeGreaterThanOrEqual((await box(page.locator('.pc-chat-identity'))).y);
   // It sits above the top fade, so it reads at full strength.

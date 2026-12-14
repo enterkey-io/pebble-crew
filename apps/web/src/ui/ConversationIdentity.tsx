@@ -24,7 +24,12 @@ export function ConversationIdentity({
   onClick: () => void;
 }) {
   return (
-    <Item asChild variant="pill" size="pill" className="pc-chat-identity chat-title">
+    <Item
+      asChild
+      variant="pill"
+      size="pill"
+      className="pc-chat-identity chat-title max-md:min-h-11"
+    >
       <button
         type="button"
         aria-expanded={expanded}
@@ -33,12 +38,13 @@ export function ConversationIdentity({
         onClick={onClick}
       >
         {media && <ItemMedia className="self-center! translate-y-0!">{media}</ItemMedia>}
-        <ItemContent className="flex-row items-baseline gap-1.5 whitespace-nowrap">
-          <ItemTitle className="min-w-0 shrink">
+        {/* One line: the name keeps its full width and the role truncates at the end. */}
+        <ItemContent className="min-w-0 flex-row items-baseline gap-1.5 whitespace-nowrap">
+          <ItemTitle className="max-w-full shrink-0">
             <h1 className="truncate text-[length:var(--text-ui)] font-medium">{title}</h1>
           </ItemTitle>
           {description && (
-            <ItemDescription className="line-clamp-none min-w-0 truncate text-[length:var(--text-meta)]">
+            <ItemDescription className="line-clamp-none min-w-0 flex-1 truncate text-[length:var(--text-ui)] text-foreground">
               <span aria-hidden>· </span>
               {description}
             </ItemDescription>

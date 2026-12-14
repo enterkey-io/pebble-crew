@@ -32,6 +32,8 @@ const buttonVariants = cva(
         'icon-xs': "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-8',
         'icon-lg': 'size-10',
+        // Round floating header control: 44 px on phones (DESIGN.md, Glass).
+        'icon-float': 'size-9 max-md:size-11',
       },
     },
     defaultVariants: {

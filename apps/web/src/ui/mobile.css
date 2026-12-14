@@ -203,6 +203,13 @@ body:has(.pc-phone-pages[data-native-sidebar-scroll]) {
 .pc-phone-pages[data-native-sidebar-scroll] .pc-rail-scroll {
   overflow: visible;
 }
+/* The page scrolls the list, so pin the swoosh's frame to the screen (DESIGN.md, Swoosh). */
+.pc-phone-pages[data-native-sidebar-scroll] .pc-swoosh-frame {
+  position: sticky;
+  top: 0;
+  height: var(--app-viewport-height, 100lvh);
+  margin-bottom: calc(-1 * var(--app-viewport-height, 100lvh));
+}
 .pc-phone-pages[data-native-sidebar-scroll] .pc-rail-top {
   position: sticky;
   z-index: 10;

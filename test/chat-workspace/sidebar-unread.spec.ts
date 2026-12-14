@@ -94,10 +94,14 @@ for (const theme of ['dark', 'light']) {
       const below = page.getByRole('button', { name: /^\d+ unread messages below$/ });
       await exposed(below, page);
       await expect(above).toHaveCount(0);
+      // The list scrolls over the swoosh; the swoosh stays on screen (DESIGN.md, Swoosh).
+      const swoosh = page.locator('.pc-swoosh-frame').first();
+      const swooshTop = (await swoosh.boundingBox())!.y;
 
       await below.click();
       const middle = page.locator('[data-unread-target][data-unread-chat="pebble:identity-18"]');
       await centeredInList(middle);
+      expect((await swoosh.boundingBox())!.y).toBeCloseTo(swooshTop, 0);
       await exposed(above, page);
       await exposed(below, page);
       if (info.project.use.isMobile)

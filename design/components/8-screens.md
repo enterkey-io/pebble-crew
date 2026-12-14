@@ -13,14 +13,14 @@
 
 ## Pebble details {#pebble-details}
 
-- **Source:** `apps/web/src/chat/Inspector.tsx`, `apps/web/src/ui/DetailsDock.tsx`
-- **Anatomy:** a big avatar, "Name · Role" and an Edit pill, then grouped rows: Library, Routines, Computer, Tools & skills, Voice, Role & reporting, each showing its count or value. Library, Routines and Computer push a page with Back and Close (keyboard focus moves to Back, and returns to the row on the way back); Tools & skills, Voice and Role & reporting open Edit pebble on that tab. About follows the groups. A ••• button at the top left opens Make Main Pebble (when it isn't Main; opens Edit pebble on Role), Copy handle and Open Org chart.
+- **Source:** `apps/web/src/chat/Inspector.tsx`, `apps/web/src/ui/DetailsDock.tsx`, `apps/web/src/ui/ShareLinkButton.tsx`
+- **Anatomy:** round glass header buttons (Close on the left, a back chevron on phone; Share and ••• on the right), then a big avatar, "Name · Role" and an Edit pill, then grouped rows: Library, Routines, Computer, Tools & skills, Voice, Role & reporting, each showing its count or value. Library, Routines and Computer push a page with Back and Close (keyboard focus moves to Back, and returns to the row on the way back); Tools & skills, Voice and Role & reporting open Edit pebble on that tab. About follows the groups. Share opens the system share sheet with a link to the pebble's chat, or copies it and shows a check. ••• opens Make Main Pebble (when it isn't Main; opens Edit pebble on Role), Copy handle, Open Org chart and Reload messages.
 - **States:** loaded, loading values, Main pebble, and working.
 - **Light and dark:** as grouped list.
-- **Phone and desktop:** a sheet on phone, the right panel on desktop.
-- **Motion:** a pushed page slides in 24 px with `smooth` and fades with `overlay`.
+- **Phone and desktop:** on phone a full-screen page over the chat that paints under the status bar and home indicator, with its controls below them; the right panel on desktop.
+- **Motion:** on phone the page slides in from the right with `smooth` and back out the same way, and the chat under it keeps its width. A pushed page slides in 24 px with `smooth` and fades with `overlay`.
 - **Do:** show real counts.
-- **Don't:** add Share, Invite or per-pebble subscription rows.
+- **Don't:** add Invite or per-pebble subscription rows, or let the page unfold or squeeze the chat.
 
 ## Edit pebble {#edit-pebble}
 

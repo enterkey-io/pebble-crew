@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { installFixture, emit } from './fixtures';
 import { expectPinnedLayout } from './pinned-layout';
-import { openDetailsPage } from './details-driver';
+import { openDetailsPage, reloadMessages } from './details-driver';
 test('populated production workspace: layout, drafts, scroll, crew authors and routine controls', async ({
   page,
   context,
@@ -48,7 +48,7 @@ test('populated production workspace: layout, drafts, scroll, crew authors and r
     n.scrollTop = 0;
     n.dispatchEvent(new Event('scroll'));
   });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await reloadMessages(page);
   expect(await log.evaluate((n) => n.scrollTop)).toBe(0);
   await page.getByRole('button', { name: 'Research crew', exact: false }).click();
   await expect(log).toContainText('I have the notes ready.');
