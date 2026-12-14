@@ -51,7 +51,7 @@
   min-height: 0;
 }
 .pc-details .role-description {
-  margin-top: 28px;
+  margin-top: 4px;
   font-size: var(--text-meta);
 }
 .pc-details .role-description h3 {
@@ -74,6 +74,11 @@
   aspect-ratio: 4 / 3;
   margin-block: 8px;
   overflow: hidden;
+}
+/* The tile stays square: its loading bar overlays the bottom edge. */
+.library-tile > .loading-track {
+  position: absolute;
+  inset: auto 8px 0;
 }
 .message-image > .loading-track {
   position: absolute;

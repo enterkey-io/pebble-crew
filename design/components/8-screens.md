@@ -14,11 +14,11 @@
 ## Pebble details {#pebble-details}
 
 - **Source:** `apps/web/src/chat/Inspector.tsx`, `apps/web/src/ui/DetailsDock.tsx`
-- **Anatomy:** a big avatar, "Name · Role" and an Edit pill, then grouped rows: Library, Routines, Computer, Tools & skills, Voice, Role & reporting, each showing its count or value. A ••• menu holds Edit pebble, Library, Make Main Pebble, Copy handle and Open Org chart.
+- **Anatomy:** a big avatar, "Name · Role" and an Edit pill, then grouped rows: Library, Routines, Computer, Tools & skills, Voice, Role & reporting, each showing its count or value. Library, Routines and Computer push a page with Back and Close; Tools & skills, Voice and Role & reporting open Edit pebble on that tab. About follows the groups. A ••• menu (Make Main Pebble, Copy handle, Open Org chart) is not built yet.
 - **States:** loaded, loading values, Main pebble, and working.
 - **Light and dark:** as grouped list.
 - **Phone and desktop:** a sheet on phone, the right panel on desktop.
-- **Motion:** as sheets and the panel.
+- **Motion:** a pushed page slides in 24 px with `smooth` and fades with `overlay`.
 - **Do:** show real counts.
 - **Don't:** add Share, Invite or per-pebble subscription rows.
 

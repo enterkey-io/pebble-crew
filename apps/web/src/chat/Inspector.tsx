@@ -1,18 +1,48 @@
 import { useEffect, useState } from 'react';
-import { Tabs } from '../ui/primitives';
-import { Pencil, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { motion } from 'motion/react';
+import {
+  CalendarClock,
+  ChevronLeft,
+  GitFork,
+  Library,
+  Monitor,
+  Mic,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { IconButton } from '../components/ui/icon-button';
+import { Button } from '../components/ui/button';
 import { LoadingBar } from '../components/ui/loading-bar';
+import { GroupedList, GroupedRow } from '../ui/GroupedList';
+import { RoleLabel } from '../ui/RoleLabel';
+import { useTransitions } from '../ui/motion';
 import { RoutineList } from './RoutineList';
 import { FilesPanel } from './FilesPanel';
 import { ComputerPanel } from './ComputerPanel';
-import type { ReactNode } from 'react';
 import type { ChatBot } from './rail/avatars';
 import { PebbleAvatar, CrewAvatar } from './rail/avatars';
 import type { WorkspaceSnapshot as WorkspaceState } from '@hermes-client/protocol';
 import type { SessionClient } from '@hermes-client/protocol';
 import type { Row } from '../conversation';
 import type { PebblePresence } from '../ui/avatar-status';
+import type { EditTab } from '../PebbleEditor';
+export type { EditTab };
+
+type Page = 'root' | 'library' | 'routines' | 'computer';
+const titles: Record<Exclude<Page, 'root'>, string> = {
+  library: 'Library',
+  routines: 'Routines',
+  computer: 'Computer',
+};
+
+const routineOn = (r: Row) => r.enabled !== false && r.paused !== true && r.state !== 'paused';
+
+/**
+ * Pebble details (DESIGN.md, Pebble details): the identity, an Edit pill, then
+ * grouped rows that push Library, Routines and Computer pages or open the
+ * editor on the matching tab. The phone sheet and the desktop panel share it.
+ */
 export function Inspector({
   active = true,
   presence,
@@ -40,17 +70,18 @@ export function Inspector({
   children?: ReactNode;
   pending: string;
   onToggle: (r: Row) => void;
-  onEdit: () => void;
+  onEdit: (tab: EditTab) => void;
   onClose: () => void;
   sessionId?: string | undefined;
   filesVersion: number;
   target?: { tab: 'files' | 'routines'; id: string } | undefined;
 }) {
-  const [tab, setTab] = useState('routines'),
+  const [page, setPage] = useState<Page>('root'),
     [computer, setComputer] = useState(false);
+  const transitions = useTransitions();
   useEffect(() => {
     setComputer(false);
-    setTab((current) => (current === 'computer' ? 'routines' : current));
+    setPage('root');
   }, [client, bot?.profile]);
   useEffect(() => {
     if (!active) return;
@@ -66,108 +97,188 @@ export function Inspector({
       live = false;
     };
   }, [client, bot?.profile, active]);
+  // A search result opens its page directly.
   useEffect(() => {
-    if (target) setTab(target.tab);
+    if (target) setPage(target.tab === 'files' ? 'library' : 'routines');
   }, [target, bot?.profile]);
   useEffect(() => {
-    if (target?.tab === 'routines' && tab === 'routines')
+    if (target?.tab === 'routines' && page === 'routines')
       document
         .querySelector<HTMLElement>(`[data-routine-id="${CSS.escape(target.id)}"]`)
         ?.scrollIntoView({
           block: 'center',
-          behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+          behavior: transitions.reduced ? 'instant' : 'smooth',
         });
-  }, [target, tab, routines]);
+  }, [target, page, routines, transitions.reduced]);
   const identity = workspace?.bots.find((b) => b.profile === bot?.profile);
-  return (
-    <>
-      <header>
-        {identity && (
-          <IconButton
-            className="pc-details-edit"
-            label={`Edit ${identity.name}`}
-            icon={Pencil}
-            onClick={onEdit}
+  const main = !!identity && workspace?.orchestrator === identity.profile;
+  const manager = identity?.manager
+    ? workspace?.bots.find((b) => b.profile === identity.manager)
+    : undefined;
+  const on = routines.filter(routineOn).length;
+  const pageContent = (current: Exclude<Page, 'root'>) =>
+    !bot ? null : current === 'computer' ? (
+      <ComputerPanel client={client} profile={bot.profile} name={bot.name} />
+    ) : current === 'library' ? (
+      client.supportsAttachments || client.supportsGeneratedMedia ? (
+        sessionId ? (
+          <FilesPanel
+            active={active}
+            key={sessionId}
+            client={client}
+            sessionId={sessionId}
+            version={filesVersion}
+            focusId={target?.tab === 'files' ? target.id : undefined}
           />
-        )}
-        <IconButton className="details-close" label="Close details" icon={X} onClick={onClose} />
-      </header>
-      <div className="pc-details-identity identity-summary">
-        {bot ? (
-          <PebbleAvatar bot={bot} workspace={workspace} client={client} presence={presence} large />
-        ) : room ? (
-          <CrewAvatar room={room} workspace={workspace} client={client} />
-        ) : null}
-        <h2>{bot?.name ?? String(room?.name ?? 'Details')}</h2>
-        {identity?.role.title && <p>{identity.role.title}</p>}
-        {identity && <span className="handle">@{identity.handle}</span>}
-      </div>
-      <div className="inspector-body">
-        {children}
-        {bot && (
-          <>
-            <Tabs
-              tabs={[
-                { id: 'routines', label: 'Routines' },
-                { id: 'files', label: 'Library' },
-                ...(computer ? [{ id: 'computer', label: 'Computer' }] : []),
-              ]}
-              value={tab}
-              onChange={setTab}
-            >
-              {tab === 'computer' ? (
-                <ComputerPanel client={client} profile={bot.profile} name={bot.name} />
-              ) : tab === 'files' ? (
-                client.supportsAttachments || client.supportsGeneratedMedia ? (
-                  sessionId ? (
-                    <FilesPanel
-                      active={active}
-                      key={sessionId}
-                      client={client}
-                      sessionId={sessionId}
-                      version={filesVersion}
-                      focusId={target?.tab === 'files' ? target.id : undefined}
+        ) : (
+          <LoadingBar active label="Loading Library" />
+        )
+      ) : (
+        <p className="empty-note">Library isn’t available on this connection.</p>
+      )
+    ) : (
+      <RoutineList
+        key={bot.profile}
+        routines={routines}
+        focusId={target?.tab === 'routines' ? target.id : undefined}
+        pending={!!pending}
+        onToggle={onToggle}
+      />
+    );
+  return (
+    <motion.div
+      key={page}
+      className="pc-details-page"
+      initial={page === 'root' ? false : { opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ x: transitions.spring('smooth'), opacity: transitions.fade('overlay') }}
+    >
+      {page !== 'root' ? (
+        <>
+          <header className="pc-details-bar">
+            <IconButton
+              label="Back to details"
+              icon={ChevronLeft}
+              glyphSize="navigation"
+              onClick={() => setPage('root')}
+            />
+            <h2 className="pc-details-page-title">{titles[page]}</h2>
+            <IconButton
+              className="details-close"
+              label="Close details"
+              icon={X}
+              onClick={onClose}
+            />
+          </header>
+          <div className="inspector-body">{pageContent(page)}</div>
+        </>
+      ) : (
+        <>
+          <header className="pc-details-bar">
+            <IconButton
+              className="details-close"
+              label="Close details"
+              icon={X}
+              onClick={onClose}
+            />
+          </header>
+          <div className="pc-details-identity identity-summary">
+            {bot ? (
+              <PebbleAvatar
+                bot={bot}
+                workspace={workspace}
+                client={client}
+                presence={presence}
+                large
+              />
+            ) : room ? (
+              <CrewAvatar room={room} workspace={workspace} client={client} />
+            ) : null}
+            <h2 className="pc-list-name">
+              <strong>{bot?.name ?? String(room?.name ?? 'Details')}</strong>{' '}
+              {identity?.role.title && <RoleLabel>{identity.role.title}</RoleLabel>}
+            </h2>
+            {identity && (
+              <span className="handle">
+                {main ? 'Main Pebble · ' : ''}@{identity.handle}
+              </span>
+            )}
+            {identity && (
+              <Button
+                variant="secondary"
+                className="pc-details-edit rounded-full px-6"
+                aria-label={`Edit ${identity.name}`}
+                onClick={() => onEdit('identity')}
+              >
+                Edit
+              </Button>
+            )}
+          </div>
+          <div className="inspector-body">
+            {children}
+            {bot && (
+              <>
+                <GroupedList>
+                  <GroupedRow icon={Library} title="Library" onClick={() => setPage('library')} />
+                  {computer && (
+                    <GroupedRow
+                      icon={Monitor}
+                      title="Computer"
+                      onClick={() => setPage('computer')}
                     />
-                  ) : (
-                    <LoadingBar active label="Loading Library" />
-                  )
-                ) : (
-                  <p className="empty-note">Library isn’t available on this connection.</p>
-                )
-              ) : (
-                <RoutineList
-                  key={bot.profile}
-                  routines={routines}
-                  focusId={target?.tab === 'routines' ? target.id : undefined}
-                  pending={!!pending}
-                  onToggle={onToggle}
-                />
-              )}
-            </Tabs>
-          </>
-        )}
-        {identity?.role.description && (
-          <section className="role-description">
-            <h3>About</h3>
-            <p>{identity.role.description}</p>
-          </section>
-        )}
-        {room && Array.isArray(room.members) && (
-          <section className="role-description">
-            <h3>Members</h3>
-            {room.members.map((member, i) => {
-              const m =
-                typeof member === 'string'
-                  ? member
-                  : String(member.profile ?? member.profile_name ?? member.member_id ?? '');
-              const b = workspace?.bots.find(
-                (b) => b.profile === m || (m === 'hermes' && b.profile === 'default'),
-              );
-              return <p key={i}>{b?.name ?? m}</p>;
-            })}
-          </section>
-        )}
-      </div>
-    </>
+                  )}
+                </GroupedList>
+                <GroupedList label="Configure pebble">
+                  <GroupedRow
+                    icon={CalendarClock}
+                    title="Routines"
+                    value={routines.length ? `${on} on` : 'None'}
+                    onClick={() => setPage('routines')}
+                  />
+                  {identity && (
+                    <>
+                      <GroupedRow
+                        icon={Sparkles}
+                        title="Tools & skills"
+                        onClick={() => onEdit('tools')}
+                      />
+                      {client.supportsLiveVoice && (
+                        <GroupedRow icon={Mic} title="Voice" onClick={() => onEdit('voice')} />
+                      )}
+                      <GroupedRow
+                        icon={GitFork}
+                        title="Role & reporting"
+                        value={main || !manager ? 'Reports to you' : `Reports to ${manager.name}`}
+                        onClick={() => onEdit('role')}
+                      />
+                    </>
+                  )}
+                </GroupedList>
+              </>
+            )}
+            {identity?.role.description && (
+              <section className="role-description">
+                <h3>About</h3>
+                <p>{identity.role.description}</p>
+              </section>
+            )}
+            {room && Array.isArray(room.members) && (
+              <GroupedList label="Members">
+                {room.members.map((member, i) => {
+                  const m =
+                    typeof member === 'string'
+                      ? member
+                      : String(member.profile ?? member.profile_name ?? member.member_id ?? '');
+                  const b = workspace?.bots.find(
+                    (b) => b.profile === m || (m === 'hermes' && b.profile === 'default'),
+                  );
+                  return <GroupedRow key={i} title={b?.name ?? m} value={b?.role.title} />;
+                })}
+              </GroupedList>
+            )}
+          </div>
+        </>
+      )}
+    </motion.div>
   );
 }

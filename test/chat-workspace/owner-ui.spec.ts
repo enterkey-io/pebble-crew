@@ -2,6 +2,7 @@ import { openSidebarMenu } from '../sidebar-menu';
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import type { Page } from '@playwright/test';
+import { openDetailsPage } from './details-driver';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -134,7 +135,7 @@ test('only closed header chevron nudges; Files uses a delayed loading bar withou
     await route.fallback();
   });
   try {
-    await page.getByRole('tab', { name: 'Library', exact: true }).click();
+    await openDetailsPage(page, 'Library');
     await expect(page.getByRole('progressbar', { name: 'Loading Library' })).toBeVisible();
     await expect(page.locator('.details-panel')).not.toContainText(/Loading Library/);
     await page.screenshot({ animations: 'disabled', path: 'test-results/owner-files-loading.png' });

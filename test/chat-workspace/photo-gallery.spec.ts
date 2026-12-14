@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { installFixture } from './fixtures';
+import { openDetailsPage } from './details-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -182,7 +183,7 @@ test('Library shows square photo previews and opens a swipeable gallery', async 
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
-  await details.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   const tiles = details.getByRole('list', { name: 'Library items' }).getByRole('listitem');
   await expect(tiles).toHaveCount(3);
   // Square tiles; photos show a cropped preview, files show their name.

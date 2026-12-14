@@ -70,6 +70,7 @@ import { LiveTranscript } from './chat/LiveTranscript';
 import { LiveText } from './chat/live-text';
 import { Chat, ChatViewport } from './components/ai-elements/chat';
 import { Inspector } from './chat/Inspector';
+import type { EditTab } from './chat/Inspector';
 import { Icon } from './chat/Icon';
 import { Drawer } from './chat/Drawer';
 import { RequestReview } from './chat/RequestReview';
@@ -191,7 +192,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const callLive = useRef(false);
   callLive.current = voiceActive;
   const [voiceBarTarget, setVoiceBarTarget] = useState<HTMLDivElement | null>(null);
-  const [agentSettingsTab, setAgentSettingsTab] = useState<'identity' | 'voice'>('identity');
+  const [agentSettingsTab, setAgentSettingsTab] = useState<EditTab>('identity');
   const [voiceSettingsRequest, setVoiceSettingsRequest] = useState<VoiceSettingsRequest>();
   const [workspace, setWorkspace] = useState<WorkspaceState>();
   const [interfaceSettings, setInterfaceSettings] = useState(defaultInterfaceSettings);
@@ -2439,8 +2440,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       pending={routinePending}
       onToggle={(r) => void toggleRoutine(r)}
       onClose={() => toggleDetails(false)}
-      onEdit={() => {
-        setAgentSettingsTab('identity');
+      onEdit={(tab) => {
+        setAgentSettingsTab(tab);
         setEditProfile(selection?.kind === 'bot' ? selection.bot.profile : undefined);
         setSettingsTab('agents');
         setSettings(true);

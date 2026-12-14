@@ -355,7 +355,7 @@ function LibraryTile({
   }, [photo, visible, id]);
   const Icon = video ? Film : FileText;
   return (
-    <li ref={host} data-file-id={id} className="relative aspect-square">
+    <li ref={host} data-file-id={id} className="library-tile relative aspect-square">
       <button
         type="button"
         aria-label={viewable ? `View ${name}` : `Download ${name}`}

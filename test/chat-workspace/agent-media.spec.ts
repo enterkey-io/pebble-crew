@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { installFixture, emit } from './fixtures';
+import { backToDetails, openDetailsPage } from './details-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -170,7 +171,7 @@ test('Library includes older agent-shared photos and documents and reuses author
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
-  await details.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   await expect(details).toContainText('older-chart.png');
   await expect(details).toContainText('older-plan.md');
   expect(catalogs).toBe(2);
@@ -207,7 +208,7 @@ test('Library bounds the initial scan of a long text-only history and continues 
   expect(catalogs).toBe(0);
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
-  await details.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   await expect(
     details.getByRole('progressbar', { name: 'Loading Library', exact: true }),
   ).toHaveCount(0);
@@ -219,7 +220,8 @@ test('Library bounds the initial scan of a long text-only history and continues 
   ).toHaveCount(0);
   await expect.poll(() => catalogs).toBe(4);
   await expect(details.getByRole('button', { name: 'Load more', exact: true })).toBeEnabled();
-  await details.getByRole('tab', { name: 'Routines', exact: true }).click();
+  await backToDetails(page);
+  await openDetailsPage(page, 'Routines');
   await page.waitForTimeout(250);
   expect(catalogs).toBe(4);
   await expect(page.getByRole('alert')).toHaveCount(0);

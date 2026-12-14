@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { installFixture, emit } from './fixtures';
 import { expectPinnedLayout } from './pinned-layout';
+import { openDetailsPage } from './details-driver';
 test('populated production workspace: layout, drafts, scroll, crew authors and routine controls', async ({
   page,
   context,
@@ -58,6 +59,7 @@ test('populated production workspace: layout, drafts, scroll, crew authors and r
   await expect(input).toBeEnabled();
   await expect.poll(() => log.evaluate((n) => n.scrollTop)).toBe(0);
   await page.getByRole('button', { name: /Show details/ }).click();
+  await openDetailsPage(page, 'Routines');
   const toggle = page.getByRole('switch', { name: 'Pause Weekly research brief' });
   await toggle.click();
   await expect(page.getByRole('switch', { name: 'Resume Weekly research brief' })).toHaveAttribute(

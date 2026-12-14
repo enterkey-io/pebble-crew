@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installFixture, emit } from './fixtures';
 import type { Page } from '@playwright/test';
+import { openDetailsPage } from './details-driver';
 async function ready(page: Page) {
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
@@ -186,11 +187,11 @@ test('attachments are conversation bound, can be removed, send without text, and
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.locator('.attachment-chips')).toHaveCount(0);
   await page.getByRole('button', { name: /Show details/ }).click();
-  await page.getByRole('tab', { name: 'Library', exact: true }).click();
+  await openDetailsPage(page, 'Library');
   await expect(page.getByRole('list', { name: 'Library items' })).toContainText('notes.txt');
   const download = page.waitForEvent('download');
   await page
-    .getByRole('tabpanel', { name: 'Library', exact: true })
+    .locator('.details-panel')
     .getByRole('button', { name: 'Download notes.txt', exact: true })
     .click();
   expect((await download).suggestedFilename()).toBe('notes.txt');

@@ -1,4 +1,5 @@
 import { usePageTitle } from './ui/page-title';
+import type { EditTab } from './PebbleEditor';
 import { TabbedEditor } from './ui/EditorSurface';
 import { useRef, useState } from 'react';
 import type { SessionClient } from '@hermes-client/protocol';
@@ -33,7 +34,7 @@ export function WorkspaceSettings({
   onProactive?: (() => void) | undefined;
   interfaceSettings: InterfaceSettings;
   onInterfaceSettings: (settings: InterfaceSettings) => void;
-  initialAgentTab?: 'identity' | 'voice';
+  initialAgentTab?: EditTab;
   callActive?: boolean;
   voiceRequest?: import('./voice/decode').VoiceSettingsRequest | undefined;
   onVoiceReady?: ((profile: string) => void) | undefined;
