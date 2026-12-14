@@ -732,3 +732,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The component workbench's tab list scrolls sideways when its four tabs don't fit, so the page itself never scrolls sideways.
 - Why: The Foundations tab made the list 6 px wider than a 390 px iPhone, which failed the full suite's no-sideways-scroll checks in WebKit.
 - Evidence: The [foundation](../test/system-workbench/foundation.spec.ts) and [AI pattern](../test/system-workbench/ai.spec.ts) checks on the iPhone project.
+
+### UI-chat-notices Chat errors float below the header; approvals checks fail quietly
+
+- Date: 2026-12-14
+- Decision: A chat's error shows as a near-opaque glass notice centered just below the floating header pill. It sits above the top fade and is never under the pill, back or refresh buttons. It has a red icon, foreground text, its actions as small buttons and a dismiss button. A failing pending-approvals read no longer blocks opening a chat or restarts the connection. It shows a quiet status notice, "Can't check approval requests. Retrying.", and retries after 2, 5, 15 and 30 seconds, then every minute, until a read succeeds.
+- Why: Elliott's Release 1 review: the error sat under the name pill and its close button overlapped refresh. A standalone-gateway pebble whose approvals check failed blocked the whole chat with a red banner. Automated review also found the top fade covering the error.
+- Evidence: The [chat notice check](../test/chat-workspace/chat-notice.spec.ts) asserts no overlap with the pill or refresh, stacking above the fade, dismissal, and a usable chat with only the quiet notice while approvals fail, on desktop and phone. The [backoff unit tests](../apps/web/src/chat/approval-check.test.ts) cover delays, reset on success and conversation changes.

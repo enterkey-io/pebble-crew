@@ -101,11 +101,12 @@
 
 ## Toasts and alerts {#toasts}
 
-- **Source:** `apps/web/src/components/ui/sonner.tsx`, `apps/web/src/components/ui/alert.tsx`
+- **Source:** `apps/web/src/components/ui/sonner.tsx`, `apps/web/src/components/ui/alert.tsx`, `apps/web/src/chat/ChatNotice.tsx`
 - **Anatomy:** a glass toast with an icon, one short line and an optional action. Inline alerts are a `card` row with an icon and text.
 - **States:** info, success, error, with action, and dismissed.
 - **Light and dark:** glass. Icons take the status color, and text stays `foreground`.
 - **Phone and desktop:** top center on phone, below the safe area. Bottom right on desktop.
 - **Motion:** slides 8 px and fades with `smooth`. Auto-dismiss after a few seconds, except errors.
 - **Do:** say what happened in one line.
+- **Chat notices:** a chat's errors float as a glass notice just below the header pill, above the top fade, never under the pill or its buttons. An error has a red icon, its actions and a dismiss button. A quiet notice (grey icon, small muted text, no dismiss) reports something the app is already retrying, such as an approvals check, and never blocks the chat.
 - **Don't:** toast things the screen already shows.
