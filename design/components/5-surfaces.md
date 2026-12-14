@@ -24,13 +24,13 @@
 
 ## Right details panel {#details-panel}
 
-- **Source:** `apps/web/src/ui/DetailsDock.tsx`, `apps/web/src/chat/Inspector.tsx`
+- **Source:** `apps/web/src/ui/DetailsDock.tsx`, `apps/web/src/chat/Inspector.tsx`, `apps/web/src/chat/RoutineList.tsx`
 - **Anatomy:** a column beside the chat with the pebble's profile, then tab chips (Library, Routines, Computer, Voice) and grouped lists.
 - **States:** closed, open, wide (an overlay on narrower windows), and a document open (the reader takes the panel).
 - **Light and dark:** `details` surface with a hairline divider.
 - **Phone and desktop:** desktop only. Phone uses the details sheet.
 - **Motion:** the width springs with `smooth`, and the chat reflows without jumping.
-- **Do:** keep the chat usable while it's open.
+- **Do:** keep the chat usable while it's open. Show at most five routines, then a "Show all N" toggle, so About stays in reach.
 - **Don't:** open a second panel on the left.
 
 ## Dialogs and confirmations {#dialogs}

@@ -1,10 +1,9 @@
-import { Item, ItemContent, ItemTitle, ItemDescription } from '../components/ui/item';
 import { useEffect, useState } from 'react';
 import { Tabs } from '../ui/primitives';
 import { Pencil, X } from 'lucide-react';
 import { IconButton } from '../components/ui/icon-button';
 import { LoadingBar } from '../components/ui/loading-bar';
-import { Switch } from '../components/ui/switch';
+import { RoutineList } from './RoutineList';
 import { FilesPanel } from './FilesPanel';
 import { ComputerPanel } from './ComputerPanel';
 import type { ReactNode } from 'react';
@@ -136,34 +135,13 @@ export function Inspector({
                   <p className="empty-note">Library isn’t available on this connection.</p>
                 )
               ) : (
-                <div className="routine-list">
-                  {routines.map((r) => {
-                    const id = String(r.id ?? r.job_id ?? '');
-                    const enabled =
-                      r.enabled !== false && r.paused !== true && r.state !== 'paused';
-                    return (
-                      <Item
-                        className="pc-routine routine flex-nowrap px-0"
-                        key={id}
-                        data-routine-id={id}
-                      >
-                        <ItemContent>
-                          <ItemTitle>{String(r.name ?? 'Routine')}</ItemTitle>
-                          <ItemDescription className="text-xs">
-                            {String(r.schedule_display ?? r.schedule ?? '')}
-                          </ItemDescription>
-                        </ItemContent>
-                        <Switch
-                          checked={enabled}
-                          aria-label={`${enabled ? 'Pause' : 'Resume'} ${String(r.name ?? 'routine')}`}
-                          disabled={!!pending}
-                          onCheckedChange={() => onToggle(r)}
-                        />
-                      </Item>
-                    );
-                  })}
-                  {!routines.length && <p className="empty-note">No routines yet.</p>}
-                </div>
+                <RoutineList
+                  key={bot.profile}
+                  routines={routines}
+                  focusId={target?.tab === 'routines' ? target.id : undefined}
+                  pending={!!pending}
+                  onToggle={onToggle}
+                />
               )}
             </Tabs>
           </>

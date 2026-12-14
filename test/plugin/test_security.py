@@ -137,7 +137,11 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
                 raise NativeError.from_rpc({"code": 5032, "message": "agent build failed: synthetic"})
             return await Native.call(self.native, method, params)
         self.native.call = reject
-        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HERMES_HOME": home}):
+        import hermes_stub
+        # The plugin test env has no Hermes; give the log its owner home explicitly.
+        with tempfile.TemporaryDirectory() as home, \
+                patch.dict(os.environ, {"HERMES_HOME": home}), \
+                patch.dict(sys.modules, hermes_stub.missing_hermes(hermes_constants={'get_hermes_home': lambda: Path(home)})):
             response = await self.http.post("/v1/rpc", json={"operation": "chat.approvals",
                 "params": {"session_id": "live-alpha"}}, headers=headers)
             self.assertEqual(response.status_code, 502, response.text)

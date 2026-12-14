@@ -102,6 +102,10 @@ export async function installFixture(
     historyPage?: (params: Record<string, unknown>) => unknown | Promise<unknown>;
     /** Gives the first pebble a row read cursor at this message row. */
     readCursor?: number;
+    /** Replaces the first pebble's single routine. */
+    routines?: Record<string, unknown>[];
+    /** The first pebble's About text in the details panel. */
+    about?: string;
   } = {},
 ) {
   const messages = options.messages ?? history;
@@ -117,6 +121,7 @@ export async function installFixture(
     });
   });
   let state = fixtureState();
+  if (options.about) state.bots[0]!.role.description = options.about;
   if (options.readCursor !== undefined)
     Object.assign(state.bots[0]!, { cursor_type: 'row', read_cursor: options.readCursor });
   state.bots.push({
@@ -159,7 +164,7 @@ export async function installFixture(
   };
   let requests: Record<string, unknown>[] = [];
   let loseCreationReply = false;
-  let routines = [
+  let routines = options.routines ?? [
     {
       job_id: 'routine-1',
       name: 'Weekly research brief',
