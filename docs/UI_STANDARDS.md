@@ -865,3 +865,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: Completes UI-settings-groups. Account has Photo, Password and Signed-in devices groups; forms and the photo picker sit in a padded `GroupedContent` row. Devices is one "Connected devices" group: a Pebble Crew app row with Add a device, then each device with Revoke access. The Connections list and the Add connection catalog render their service rows inside a `GroupedList`, square and full-width. Every group label is an `h2` under the Settings title. Grouped rows separate with a hairline whatever they hold.
 - Why: Draft 2's approved settings screens; these three pages were the last ones on the old flat layout.
 - Evidence: The [connections](../test/chat-workspace/connections.spec.ts), [device settings](../test/chat-workspace/device-settings.spec.ts) and [account photo](../test/chat-workspace/account-photo.spec.ts) journeys pass on desktop and phone, including their axe checks; settled desktop and phone screenshots were checked.
+
+### UI-edit-pebble-banner Edit pebble has a swoosh banner and tab chips
+
+- Date: 2026-12-14
+- Decision: Edit pebble's title and @handle sit in a rounded `rail`-toned banner with a short `banner` swoosh (a new `swoosh-shape.banner` token, at the rail strength). Its tabs use a new `chips` variant of the shared tabs (`TabbedEditor tabStyle="chips"`): pills like the shared Chips, the active one in `primary`, keeping tab semantics. Settings keep underlined tabs.
+- Why: Draft 2's approved Edit pebble screen.
+- Evidence: The editor journeys (details navigation, role instructions, org chart, profile layout and recovery, disclosures, voice, page titles, design system) pass on desktop and phone with the tab roles unchanged; the settled desktop screenshot shows the active chip and the dim swoosh. The first pass lost the active fill to the dark-theme tab rule, so the chips variant now sets its dark state too.

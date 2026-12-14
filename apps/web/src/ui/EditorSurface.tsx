@@ -54,12 +54,15 @@ export function TabbedEditor({
   onChange,
   children,
   contentSized = false,
+  tabStyle = 'line',
   ...props
 }: Omit<ComponentProps<typeof EditorSurface>, 'navigation' | 'bodyClassName' | 'onChange'> & {
   tabs: readonly { id: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
   contentSized?: boolean;
+  /** Underlined tabs for settings; pill chips for an entity page (DESIGN.md, Edit pebble). */
+  tabStyle?: 'line' | 'chips';
 }) {
   return (
     <Tabs
@@ -71,7 +74,7 @@ export function TabbedEditor({
         {...props}
         bodyClassName="contents"
         navigation={
-          <TabsList variant="line">
+          <TabsList variant={tabStyle}>
             {tabs.map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id}>
                 {tab.label}

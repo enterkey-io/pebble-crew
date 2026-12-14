@@ -38,6 +38,7 @@ import {
   ReportingField,
 } from './ui/pebble-profile-fields';
 import { PageHeader, FormSection, Notice } from './ui/primitives';
+import { Swoosh } from './ui/Swoosh';
 import { DiscardChanges } from './ui/DiscardChanges';
 import { safeError } from '@hermes-client/core';
 /** The editor's tabs; pebble details rows open the matching one. */
@@ -224,8 +225,12 @@ export function PebbleEditor({
       <TabbedEditor
         className="entity-page"
         aria-label={`Edit ${bot.name}`}
+        tabStyle="chips"
         header={
-          <PageHeader title={`Edit ${bot.name}`} subtitle={`@${bot.handle}`} onClose={close} />
+          <div className="pc-editor-banner">
+            <Swoosh placement="banner" />
+            <PageHeader title={`Edit ${bot.name}`} subtitle={`@${bot.handle}`} onClose={close} />
+          </div>
         }
         tabs={[
           { id: 'identity', label: 'Profile' },

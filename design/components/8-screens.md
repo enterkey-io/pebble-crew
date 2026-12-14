@@ -24,8 +24,8 @@
 
 ## Edit pebble {#edit-pebble}
 
-- **Source:** `apps/web/src/PebbleEditor.tsx`, `apps/web/src/ui/EditorSurface.tsx`, `apps/web/src/ui/pebble-profile-fields.tsx`
-- **Anatomy:** a banner with the swoosh, the big avatar, tab chips (Profile, Role, Tools & skills, Voice), then form fields. Save is primary, and unsaved changes guard the exit.
+- **Source:** `apps/web/src/PebbleEditor.tsx`, `apps/web/src/ui/EditorSurface.tsx`, `apps/web/src/components/ui/tabs.tsx`, `apps/web/src/ui/Swoosh.tsx`, `apps/web/src/ui/pebble-profile-fields.tsx`
+- **Anatomy:** a banner (the `rail` tone with the short `banner` swoosh behind the title and @handle), tab chips (Profile, Role, Tools & skills, Voice: the shared tabs' `chips` variant), then the big avatar and form fields. Save is primary, and unsaved changes guard the exit.
 - **States:** clean, changed, saving, saved, conflict (changed elsewhere), and failed (fields kept).
 - **Light and dark:** the banner uses the rail swoosh at its normal strength.
 - **Phone and desktop:** a full page in place of the chat on desktop. A sheet sub-page on phone.

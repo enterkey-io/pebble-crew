@@ -31,6 +31,9 @@ const tabsListVariants = cva(
       variant: {
         default: 'bg-muted',
         line: 'h-10 w-full gap-4 rounded-none bg-transparent p-0',
+        // Pills like the shared Chips (DESIGN.md, Chips); scroll sideways on a phone.
+        chips:
+          'h-auto w-full justify-start gap-2 overflow-x-auto rounded-none bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-auto',
       },
     },
     defaultVariants: {
@@ -62,6 +65,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[background-color,color,box-shadow,opacity] duration-[var(--motion-hover)] group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         'group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:py-2 group-data-[variant=line]/tabs-list:shadow-none group-data-[variant=line]/tabs-list:after:bottom-0 group-data-[variant=line]/tabs-list:after:rounded-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent',
         'data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground',
+        'group-data-[variant=chips]/tabs-list:h-9 group-data-[variant=chips]/tabs-list:flex-none group-data-[variant=chips]/tabs-list:rounded-full group-data-[variant=chips]/tabs-list:border-0 group-data-[variant=chips]/tabs-list:bg-secondary group-data-[variant=chips]/tabs-list:px-3.5 group-data-[variant=chips]/tabs-list:text-[length:var(--text-ui)] group-data-[variant=chips]/tabs-list:text-foreground group-data-[variant=chips]/tabs-list:data-[state=active]:bg-primary group-data-[variant=chips]/tabs-list:data-[state=active]:text-primary-foreground group-data-[variant=chips]/tabs-list:data-[state=active]:shadow-none dark:group-data-[variant=chips]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=chips]/tabs-list:data-[state=active]:bg-primary dark:group-data-[variant=chips]/tabs-list:data-[state=active]:text-primary-foreground',
         'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100',
         className,
       )}
