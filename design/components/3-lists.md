@@ -69,7 +69,7 @@
 ## Settings groups {#settings-list}
 
 - **Source:** `apps/web/src/WorkspaceSettings.tsx`, `apps/web/src/GeneralSettings.tsx`, `apps/web/src/SidebarTitleSetting.tsx`, `apps/web/src/notifications/MessageAlertsSetting.tsx`, `apps/web/src/OwnerAccount.tsx`, `apps/web/src/DeviceSettings.tsx`, `apps/web/src/ui/GroupedList.tsx`
-- **Anatomy:** grouped lists. General has four groups: Appearance (Appearance, Chat bubbles), Sidebar (App title), Notifications (Message alerts) and Features (Tasks, Proactive help), each a shared `GroupedList` with an `h2` label. A row's title stays on one line, its description wraps, and its control keeps its size; a row holding a form gives the field the room. Account has Photo, Password and Signed-in devices groups (forms sit in a padded `GroupedContent`). Devices lists paired devices. Connections lists services.
+- **Anatomy:** grouped lists. General has four groups: Appearance (Appearance, Chat bubbles), Sidebar (App title), Notifications (Message alerts) and Features (Tasks, Proactive help), each a shared `GroupedList` with an `h2` label. A row's title stays on one line, its description wraps, and its control keeps its size; a value truncates before the title does, as on iOS; a row holding a form gives the field the room. Account has Photo, Password and Signed-in devices groups (forms sit in a padded `GroupedContent`). Devices lists paired devices. Connections lists services.
 - **States:** as grouped list, plus changes sync to other devices.
 - **Light and dark:** as grouped list.
 - **Phone and desktop:** a settings sheet with pushed pages on phone. A dialog with a sidebar of sections on desktop.

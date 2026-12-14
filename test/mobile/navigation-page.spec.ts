@@ -69,7 +69,7 @@ for (const theme of ['dark', 'light']) {
         width: node.getBoundingClientRect().width,
       })),
     );
-    expect(avatars[0]!.width).toBe(72);
+    expect(avatars[0]!.width).toBe(88);
     expect(avatars[1]!.x).toBeGreaterThan(avatars[0]!.x);
     expect(avatars[0]!.y).toBe(avatars[1]!.y);
     await expect(navigation.getByRole('button', { name: 'Personal', exact: true })).toBeVisible();

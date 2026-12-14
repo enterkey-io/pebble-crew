@@ -61,7 +61,7 @@
 - **Anatomy:** an avatar with "Name · Role" under it on one line (the role truncates first), the Main star badge, and a presence badge (unread, attention, active).
 - **States:** default, selected (a `surface-selected` tile, desktop only), pressed, dragging (lifted 1.03), unread, attention (gold), active (a breathing avatar), and the Main pebble.
 - **Light and dark:** a transparent tile, with `surface-selected` when chosen.
-- **Phone and desktop:** big (about 72 px avatars, three across) on the phone home screen. Compact on desktop.
+- **Phone and desktop:** big (about 88 px avatars, three across, like the reference) on the phone home screen. Compact on desktop.
 - **Motion:** press scales to `gesture.press-scale`. Reorder lifts and neighbors spring aside with `gentle`.
 - **Do:** limit pins to the people you talk to most.
 - **Don't:** add text badges or counts on pins. The dot is enough.

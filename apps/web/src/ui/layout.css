@@ -770,6 +770,14 @@
 .agent-avatar > svg.avatar {
   overflow: visible;
 }
+/* On the light page every drawn pebble keeps a hairline edge, so pale ones (Snow)
+   stay visible. The stroke sits behind the fill, so only its outer half shows. Kept
+   at one class of specificity so stacked crew faces keep their own separating edge. */
+:where(:root[data-theme='light'] .agent-avatar > svg.avatar) .avatar-silhouette {
+  stroke: var(--border);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
 .agent-avatar > img {
   position: absolute;
   inset: 0;
@@ -1442,7 +1450,7 @@ button.pc-group-row:focus-visible {
 .pc-group-row:has(> form) > .pc-group-text {
   flex: none;
 }
-.pc-group-row > :not(.pc-group-text, form) {
+.pc-group-row > :not(.pc-group-text, .pc-group-value, form) {
   flex-shrink: 0;
 }
 .pc-details-identity strong {
@@ -1460,8 +1468,9 @@ button.pc-group-row:focus-visible {
   color: var(--muted-foreground);
   font-size: var(--text-list-preview);
 }
+/* Like iOS, a value gives way before the title does: it shrinks far faster. */
 .pc-group-value {
-  flex: 0 1 auto;
+  flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

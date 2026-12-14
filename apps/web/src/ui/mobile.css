@@ -108,6 +108,10 @@
   max-inline-size: none;
   min-inline-size: 0;
 }
+/* Pins are the home screen's big faces, about a third of the width (reference). */
+.pc-mobile-navigation .pc-pin .agent-avatar {
+  --avatar-badge-size: 18px;
+}
 .pc-mobile-navigation .pc-list {
   margin: 12px 0 16px;
 }
