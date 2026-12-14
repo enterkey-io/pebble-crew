@@ -103,7 +103,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const actions = await openMessageMenu(page, agent);
     await actions.getByRole('menuitem', { name: 'Copy', exact: true }).click();
     expect(await page.evaluate(() => sessionStorage.getItem('mention-copy'))).toBe(source);
-    expect(await log.locator('[data-message-role="user"] p').textContent()).toBe(ownerText);
+    // Owner bubbles render Markdown too (UI standards): the code span keeps its
+    // literal @tina instead of becoming a mention.
+    expect(await log.locator('[data-message-role="user"] p').textContent()).toBe(
+      ownerText.replaceAll('`', ''),
+    );
+    await expect(log.locator('[data-message-role="user"] p code')).toHaveText('@tina');
     await expect(mention.first()).toHaveCSS('text-decoration-line', 'underline');
     await expect(mention.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(log.locator('a[href="https://example.test/@tina"]')).toHaveText(
