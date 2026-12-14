@@ -725,3 +725,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The chat stage draws a 112 px fading blur under the floating header (the page background at 82% with a 12 px blur, masked to transparent), so messages soften as they scroll beneath the pill, back and refresh buttons. The loading and sign-in pages share `EntryShell`, which puts the swoosh behind them at the sidebar's strength.
 - Why: The post-deploy check of Release 1 on iPhone found sharp text under the pill made the top busy, and the sign-in page was still plain black.
 - Evidence: The [chat header check](../test/chat-workspace/chat-header.spec.ts) asserts the fade's blur, mask and that it covers the pill; the [sign-in check](../test/chat-workspace/owner-login.spec.ts) asserts the swoosh; both run on desktop and phone.
+
+### UI-workbench-tabs-scroll Workbench tabs scroll on narrow phones
+
+- Date: 2026-12-14
+- Decision: The component workbench's tab list scrolls sideways when its four tabs don't fit, so the page itself never scrolls sideways.
+- Why: The Foundations tab made the list 6 px wider than a 390 px iPhone, which failed the full suite's no-sideways-scroll checks in WebKit.
+- Evidence: The [foundation](../test/system-workbench/foundation.spec.ts) and [AI pattern](../test/system-workbench/ai.spec.ts) checks on the iPhone project.
