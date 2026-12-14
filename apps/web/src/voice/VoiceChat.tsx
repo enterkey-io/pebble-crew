@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { ClientError } from '@hermes-client/core';
 import type { ReactNode } from 'react';
+import { useScreenWake } from '../ui/screen-wake';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { SessionClient, BridgeEvent } from '@hermes-client/protocol';
 
@@ -222,6 +223,8 @@ export const VoiceChat = forwardRef<
   useEffect(() => {
     if (mode === 'settings') void open();
   }, [mode, client, sessionId, settingsRequest]);
+  // A phone must not lock its screen in the middle of a call.
+  useScreenWake(state === 'starting' || state === 'live');
   useEffect(() => {
     onActiveChange?.(state !== 'idle');
     return () => onActiveChange?.(false);
