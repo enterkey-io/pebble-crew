@@ -37,7 +37,10 @@ export function useSheetDrag(node: HTMLElement | null, grabber: string) {
       const current = drag;
       if (current?.id !== event.pointerId) return;
       drag = undefined;
-      const close = commitsSwipe(current.progress, current.velocity.read());
+      // An interrupted drag (the system took the touch) never dismisses.
+      const close =
+        event.type === 'pointerup' &&
+        commitsSwipe(current.progress, current.velocity.read(performance.now()));
       if (close)
         // Radix closes the top layer on Escape and runs its guards first.
         node.ownerDocument.dispatchEvent(

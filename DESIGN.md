@@ -109,7 +109,7 @@ When you add or change a UI part, update its entry and example in the same chang
 - **Springs move things:** `snappy` for presses, toggles, chips and folding sidebar sections (rows fade in place while the sections below glide); `smooth` for opening chats, sheets and menus; `gentle` for list entry, reflow and the swoosh.
 - **Durations only fade and recolor:** `motion-hover` 120 ms, `motion-overlay` 160 ms, `motion-panel` 240 ms, `motion-slow` 360 ms. List rows stagger by `motion-stagger` (first 10 rows only).
 - Animate only transform and opacity, so motion holds 60 fps.
-- Gestures follow the finger and can be interrupted. Swipe-back commits past `gesture.swipe-commit-fraction` of the width or on a fast flick, and otherwise springs back. Sheets drag down to dismiss, with velocity.
+- Gestures follow the finger and can be interrupted. Swipe-back commits past `gesture.swipe-commit-fraction` of the width or on a fast flick, and otherwise springs back. Sheets drag down to dismiss, with velocity. Release speed is read when the finger lifts, so a pause before lifting cancels a flick.
 - **Sending:** your bubble rises out of the composer. Replies fade and rise once. Streaming text doesn't animate per word.
 - **Loading:** the shell fades in, pins scale up with a stagger, and rows rise 8 px. Nothing pops in.
 - **Reduce Motion:** movement becomes a short fade, and the swoosh stands still.

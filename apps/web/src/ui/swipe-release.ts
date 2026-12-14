@@ -27,17 +27,27 @@ export function releaseMs(progress: number, commit: boolean, reduced: boolean) {
   return Math.round(Math.max(durationMs.hover, durationMs.panel * remaining));
 }
 
-/** Release speed from the last moments of the drag, in page widths per second. */
+/** Only the last moments of a drag count toward its release speed. */
+const sampleMs = 100;
+
+/**
+ * Release speed from the last moments of the drag, in page widths per second.
+ * Read it at the release time: a finger that stopped before lifting held its
+ * position until then, so a fast drag followed by a pause springs back.
+ */
 export class SwipeVelocity {
   private samples: { time: number; progress: number }[] = [];
   add(time: number, progress: number) {
     this.samples.push({ time, progress });
-    while (this.samples.length > 2 && time - this.samples[0]!.time > 100) this.samples.shift();
+    while (this.samples.length > 2 && time - this.samples[0]!.time > sampleMs) this.samples.shift();
   }
-  read() {
-    const first = this.samples[0],
-      last = this.samples.at(-1);
-    if (!first || !last || last.time - first.time < 8) return 0;
-    return ((last.progress - first.progress) / (last.time - first.time)) * 1000;
+  read(now: number) {
+    const last = this.samples.at(-1);
+    if (!last) return 0;
+    const recent = this.samples.filter((sample) => now - sample.time <= sampleMs);
+    const first = recent[0] ?? last;
+    const span = Math.max(now, last.time) - first.time;
+    if (span < 8) return 0;
+    return ((last.progress - first.progress) / span) * 1000;
   }
 }

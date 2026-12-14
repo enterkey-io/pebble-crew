@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -85,6 +85,23 @@ export function Inspector({
   const [page, setPage] = useState<Page>('root'),
     [computer, setComputer] = useState(false);
   const transitions = useTransitions();
+  const pageNode = useRef<HTMLDivElement>(null);
+  // The page a person just left by Back or a row; focus follows them across.
+  const leaving = useRef<Page | null>(null);
+  const openPage = (next: Page) => {
+    leaving.current = page;
+    setPage(next);
+  };
+  useLayoutEffect(() => {
+    const from = leaving.current;
+    leaving.current = null;
+    if (!from || from === page) return;
+    const destination =
+      page === 'root'
+        ? pageNode.current?.querySelector<HTMLElement>(`[data-row-id="${from}"]`)
+        : pageNode.current?.querySelector<HTMLElement>('[data-details-back]');
+    destination?.focus();
+  }, [page]);
   useEffect(() => {
     setComputer(false);
     setPage('root');
@@ -154,6 +171,7 @@ export function Inspector({
   return (
     <motion.div
       key={page}
+      ref={pageNode}
       className="pc-details-page"
       initial={page === 'root' ? false : { opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
@@ -166,7 +184,8 @@ export function Inspector({
               label="Back to details"
               icon={ChevronLeft}
               glyphSize="navigation"
-              onClick={() => setPage('root')}
+              data-details-back=""
+              onClick={() => openPage('root')}
             />
             <h2 className="pc-details-page-title">{titles[page]}</h2>
             <IconButton
@@ -243,12 +262,18 @@ export function Inspector({
             {bot && (
               <>
                 <GroupedList>
-                  <GroupedRow icon={Library} title="Library" onClick={() => setPage('library')} />
+                  <GroupedRow
+                    icon={Library}
+                    title="Library"
+                    rowId="library"
+                    onClick={() => openPage('library')}
+                  />
                   {computer && (
                     <GroupedRow
                       icon={Monitor}
                       title="Computer"
-                      onClick={() => setPage('computer')}
+                      rowId="computer"
+                      onClick={() => openPage('computer')}
                     />
                   )}
                 </GroupedList>
@@ -257,7 +282,8 @@ export function Inspector({
                     icon={CalendarClock}
                     title="Routines"
                     value={routines.length ? `${on} on` : 'None'}
-                    onClick={() => setPage('routines')}
+                    rowId="routines"
+                    onClick={() => openPage('routines')}
                   />
                   {identity && (
                     <>

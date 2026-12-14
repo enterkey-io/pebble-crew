@@ -145,3 +145,22 @@ test('the details ••• menu copies the handle, opens the Org chart and offe
   await menu.getByRole('menuitem', { name: 'Open Org chart', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Org chart', exact: true })).toBeVisible();
 });
+
+test('keyboard focus follows a person into a details page and back to its row', async ({
+  page,
+  context,
+}) => {
+  await installFixture(context);
+  await page.goto('/');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: /Show details/ }).click();
+  const details = page.locator('.details-panel');
+  const row = details.getByRole('button', { name: /^Routines\b/ });
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(detailsPageTitle(page, 'Routines')).toBeVisible();
+  const back = details.getByRole('button', { name: 'Back to details', exact: true });
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(details.getByRole('button', { name: /^Routines\b/ })).toBeFocused();
+});

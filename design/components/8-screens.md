@@ -14,7 +14,7 @@
 ## Pebble details {#pebble-details}
 
 - **Source:** `apps/web/src/chat/Inspector.tsx`, `apps/web/src/ui/DetailsDock.tsx`
-- **Anatomy:** a big avatar, "Name · Role" and an Edit pill, then grouped rows: Library, Routines, Computer, Tools & skills, Voice, Role & reporting, each showing its count or value. Library, Routines and Computer push a page with Back and Close; Tools & skills, Voice and Role & reporting open Edit pebble on that tab. About follows the groups. A ••• button at the top left opens Make Main Pebble (when it isn't Main; opens Edit pebble on Role), Copy handle and Open Org chart.
+- **Anatomy:** a big avatar, "Name · Role" and an Edit pill, then grouped rows: Library, Routines, Computer, Tools & skills, Voice, Role & reporting, each showing its count or value. Library, Routines and Computer push a page with Back and Close (keyboard focus moves to Back, and returns to the row on the way back); Tools & skills, Voice and Role & reporting open Edit pebble on that tab. About follows the groups. A ••• button at the top left opens Make Main Pebble (when it isn't Main; opens Edit pebble on Role), Copy handle and Open Org chart.
 - **States:** loaded, loading values, Main pebble, and working.
 - **Light and dark:** as grouped list.
 - **Phone and desktop:** a sheet on phone, the right panel on desktop.
