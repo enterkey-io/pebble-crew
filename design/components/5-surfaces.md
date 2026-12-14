@@ -3,7 +3,7 @@
 ## Chat header pill {#chat-header}
 
 - **Source:** `apps/web/src/ui/ConversationIdentity.tsx`, `apps/web/src/ui/HeaderBack.tsx`, `apps/web/src/App.tsx`
-- **Anatomy:** a floating glass pill with the avatar and "Name · Role" (or a group's faces and name) on one line that truncates at its end, so the name always shows first. The whole pill is the details button. On phone a round glass Back sits on the left (it widens into a pill with the number of other unread chats) and the small chevron is dropped; on desktop the pill keeps its chevron. Header actions (requests to review) sit on the right as round glass buttons.
+- **Anatomy:** a floating glass pill with the avatar and "Name · Role" (or a group's faces and name) on one line that truncates at its end, so the name always shows first. The whole pill is the details button. On phone a round glass Back sits on the left (it widens into a pill with the number of other unread chats) and the small chevron is dropped; on desktop the pill keeps its chevron. Header actions sit on the right as round glass buttons: Call for a pebble with voice (outermost, disabled while a reply runs), with requests to review beside it.
 - **States:** default, pressed (opens details), working (the avatar breathes), and attention (a gold badge).
 - **Light and dark:** glass over the scrolling transcript.
 - **Phone and desktop:** centered on both.

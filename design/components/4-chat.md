@@ -58,11 +58,11 @@
 ## Composer {#composer}
 
 - **Source:** `apps/web/src/chat/ConversationInput.tsx`, `apps/web/src/components/ai-elements/prompt-input.tsx`, `apps/web/src/chat/ComposerAction.tsx`, `apps/web/src/voice/Dictation.tsx`
-- **Anatomy:** a glass pill. + on the left (photos, files, commands), the field in the middle, and then the mic for dictation and one action spot on the right. The action is the call button while the field is empty, a white Send circle as soon as you type (the mic stays beside it), and Stop while a pebble works. Attachments show as chips above the field, and the model picker sits beside +.
+- **Anatomy:** a glass pill. + on the left (photos, files, commands), the field in the middle, and then the mic for dictation and one action spot on the right. While the field is empty the action folds away and only the mic shows. As soon as you type it grows back as a white Send circle beside the mic, and it turns into Stop while a pebble works. Calls start from the chat header, not here. Attachments show as chips above the field, and the model picker sits beside +.
 - **States:** empty, typing, multi-line (grows to a limit), with attachments, uploading, dictating (live words), sending, working (Stop), offline (disabled, draft kept), and quoting.
 - **Light and dark:** `composer` fill with a `composer-border` hairline and glass blur.
 - **Phone and desktop:** above the keyboard and safe area on phone (16 px or more text). Centered under the transcript on desktop.
-- **Motion:** the call glyph morphs into the Send arrow: the old one fades over `motion-hover` while the new one scales up from 0.6 over `motion-overlay` on `ease-out`. Height changes spring with `smooth`.
+- **Motion:** the folded action grows to its full circle from 0.6 scale over `motion-overlay` on `ease-out`, and folds the same way. Send and Stop swap glyphs in place: the old one fades over `motion-hover` while the new one scales up from 0.6. Reduce Motion skips the fold. Height changes spring with `smooth`.
 - **Do:** keep the field and the action centers aligned.
 - **Don't:** add buttons to the right of the action spot.
 
@@ -96,5 +96,5 @@
 - **Light and dark:** glass. End is `destructive-solid`.
 - **Phone and desktop:** above the composer on both.
 - **Motion:** the bar slides down with `smooth`. The meter follows the audio directly and stays still under Reduce Motion.
-- **Do:** start calls from the composer.
-- **Don't:** add a call button to the chat header.
+- **Do:** start calls from the round Call button at the right of the chat header.
+- **Don't:** put a second call button in the composer.

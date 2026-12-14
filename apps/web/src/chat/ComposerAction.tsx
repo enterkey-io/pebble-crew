@@ -1,39 +1,37 @@
 import { Button } from '../components/ui/button';
 import { Icon } from './Icon';
 import { useRef } from 'react';
-import { AudioLines } from 'lucide-react';
 
+/**
+ * The composer's round action (DESIGN.md, Composer): Send while there is
+ * something to send, Stop while a reply runs. An empty composer folds it away
+ * (`idle`) and it grows back as you type; calls start from the chat header.
+ */
 export function ComposerAction({
   mode,
   disabled,
   onStop,
-  onVoice,
 }: {
-  mode: 'voice' | 'send' | 'stop' | 'stopping';
+  mode: 'idle' | 'send' | 'stop' | 'stopping';
   disabled: boolean;
   onStop: () => void;
-  onVoice: () => void;
 }) {
-  const sending = mode === 'send';
-  const action = mode === 'voice' ? 'voice' : sending ? 'send' : 'stop';
+  const idle = mode === 'idle';
+  const sending = idle || mode === 'send';
+  const action = sending ? 'send' : 'stop';
   const pressed = useRef<typeof action | null>(null);
   return (
     <Button
       type={sending ? 'submit' : 'button'}
       variant="secondary"
       size="icon"
-      className={`size-9 shrink-0 self-end rounded-full bg-foreground p-0 text-background hover:bg-foreground/90 pointer-coarse:size-11 ${action}-button`}
+      className={`size-9 shrink-0 self-end rounded-full bg-foreground p-0 text-background transition-[width,min-width,margin,opacity,scale] duration-[var(--motion-overlay)] ease-[var(--ease-out)] hover:bg-foreground/90 motion-reduce:transition-none pointer-coarse:size-11 data-idle:pointer-events-none data-idle:-ms-1.5 data-idle:w-0! data-idle:min-w-0! data-idle:scale-60 data-idle:overflow-hidden data-idle:opacity-0! ${action}-button`}
       data-action={action}
-      aria-label={
-        mode === 'voice'
-          ? 'Voice chat'
-          : sending
-            ? 'Send message'
-            : mode === 'stopping'
-              ? 'Stopping'
-              : 'Stop'
-      }
-      disabled={disabled}
+      data-idle={idle || undefined}
+      aria-label={sending ? 'Send message' : mode === 'stopping' ? 'Stopping' : 'Stop'}
+      aria-hidden={idle || undefined}
+      tabIndex={idle ? -1 : undefined}
+      disabled={disabled || idle}
       onPointerDown={() => (pressed.current = action)}
       onPointerCancel={() => (pressed.current = null)}
       onBlur={() => (pressed.current = null)}
@@ -53,14 +51,10 @@ export function ComposerAction({
           event.preventDefault();
           return;
         }
-        if (mode === 'voice') onVoice();
-        else if (!sending) onStop();
+        if (!sending) onStop();
       }}
     >
       <span className="pc-action-glyphs" aria-hidden="true">
-        <span data-glyph="voice">
-          <AudioLines />
-        </span>
         <span data-glyph="send">
           <Icon name="send" />
         </span>

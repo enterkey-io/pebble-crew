@@ -952,7 +952,8 @@
 @media (max-width: 767px) {
   /* Back, the name pill and Call, like the reference (DESIGN.md, Chat header). */
   /* Equal edge tracks, sized for the wider side, keep the pill centered while
-     it truncates; Back grows with an unread count, the right side with actions. */
+     it truncates; Back grows with an unread count, the right side holds Call
+     and, with requests to review, the request button beside it. */
   .pc-chat-header {
     --chat-header-edge: 44px;
     display: grid;

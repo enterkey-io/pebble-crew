@@ -175,7 +175,11 @@ test('streaming, stop, IME and reconnection preserve drafts without submitting t
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Stopping', exact: true })).toBeDisabled();
   await emit(page, 'message.complete', { status: 'interrupted' });
-  await expect(page.getByRole('button', { name: 'Send message' })).toBeAttached();
+  // With the run over and nothing drafted, the action folds back away.
+  await expect(page.locator('[data-slot="prompt-input"] [data-action="send"]')).toHaveAttribute(
+    'data-idle',
+    'true',
+  );
   fixture.state.bots[0]!.cursor = 29; // New native history exists before the new lease opens this chat.
   fixture.remove('quinn');
   await input.fill('Survives reconnect');

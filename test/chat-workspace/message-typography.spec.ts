@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
+import { settledAction } from './composer-driver';
 
 const text =
   'Body text uses the same size for every speaker.\n\n- Body text in a list.\n\n> Body text in a quote.\n\n| Column |\n| --- |\n| Body text in a table. |';
@@ -65,6 +66,7 @@ test('draft uses compact type without changing the sent message', async ({
   await field.fill(sample);
   const send = page.getByRole('button', { name: 'Send message', exact: true });
   await expect(send).toBeEnabled();
+  await settledAction(send);
   const type = (locator: typeof field) =>
     locator.evaluate((node) => {
       const { fontSize, lineHeight, fontFamily, fontWeight } = getComputedStyle(node);

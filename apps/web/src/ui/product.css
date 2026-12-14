@@ -118,7 +118,6 @@
     opacity var(--motion-hover) var(--ease-out),
     scale var(--motion-overlay) var(--ease-out);
 }
-.voice-button [data-glyph='voice'],
 .send-button [data-glyph='send'],
 .stop-button [data-glyph='stop'] {
   opacity: 1;
