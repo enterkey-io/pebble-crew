@@ -872,3 +872,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: Edit pebble's title and @handle sit in a rounded `rail`-toned banner with a short `banner` swoosh (a new `swoosh-shape.banner` token, at the rail strength). Its tabs use a new `chips` variant of the shared tabs (`TabbedEditor tabStyle="chips"`): pills like the shared Chips, the active one in `primary`, keeping tab semantics. Settings keep underlined tabs.
 - Why: Draft 2's approved Edit pebble screen.
 - Evidence: The editor journeys (details navigation, role instructions, org chart, profile layout and recovery, disclosures, voice, page titles, design system) pass on desktop and phone with the tab roles unchanged; the settled desktop screenshot shows the active chip and the dim swoosh. The first pass lost the active fill to the dark-theme tab rule, so the chips variant now sets its dark state too.
+
+### UI-sheet-drag Phone dialogs drag down to dismiss
+
+- Date: 2026-12-14
+- Decision: On touch screens, every dialog except the image viewer and the full-screen search sheet shows a grabber pill at its top (`dialog-grabber`, outside the close button's corner). Dragging it moves the panel with the finger (`useSheetDrag`); on release it closes past half its height or on a flick (the shared `commitsSwipe`), and springs back otherwise over `releaseMs`. Closing goes through Escape, so unsaved-change guards still ask first. Only the grabber starts a drag, so fields, lists and scrolling inside keep their touches.
+- Why: DESIGN.md, Motion: "Sheets drag down to dismiss, with velocity"; Elliott wants iOS-like gestures.
+- Evidence: The [sheet drag check](../test/mobile/sheet-drag.spec.ts) drives real touch input: a short slow drag springs back to the settled position, a long drag closes the dialog, and a drag on a field does nothing. It was red (the dialog stayed) with the close disabled.

@@ -35,11 +35,11 @@
 
 ## Dialogs and confirmations {#dialogs}
 
-- **Source:** `apps/web/src/components/ui/dialog.tsx`, `apps/web/src/components/ui/alert-dialog.tsx`, `apps/web/src/ui/DiscardChanges.tsx`
+- **Source:** `apps/web/src/components/ui/dialog.tsx`, `apps/web/src/components/ui/alert-dialog.tsx`, `apps/web/src/ui/DiscardChanges.tsx`, `apps/web/src/ui/sheet-drag.ts`
 - **Anatomy:** a centered `popover` panel with a title, short body and actions on the right (the safe action plus one primary or destructive). DiscardChanges is the only discard prompt.
 - **States:** open, busy, error, and closed (focus returns to the trigger).
 - **Light and dark:** `popover` on a dimmed backdrop.
-- **Phone and desktop:** compact dialogs on phone, never full screen for a confirmation.
+- **Phone and desktop:** compact dialogs on phone, never full screen for a confirmation. On touch, a grabber pill at the top drags the panel down: it follows the finger and closes past half its height or on a flick (through Escape, so unsaved-change guards still ask), else springs back. The image viewer and the full-screen search sheet have their own close.
 - **Motion:** scale from 0.96 and fade with `smooth`.
 - **Do:** name the exact thing being deleted.
 - **Don't:** ask to confirm reversible actions.
