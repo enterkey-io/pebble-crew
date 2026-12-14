@@ -44,6 +44,7 @@ test('a long name and role read as one line that truncates at its end, never the
   const fixture = await installFixture(context);
   fixture.state.bots[0]!.name = 'Sydney Montgomery';
   fixture.state.bots[0]!.role.title = 'Small Projects Product Manager for the Northern Region';
+  for (const bot of fixture.state.bots) bot.unread = false;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
@@ -80,4 +81,26 @@ test('on a phone, Back is a round glass button that counts the other unread chat
   await page.getByRole('button', { name: /^Mica .*Bot Chat$/ }).click();
   await expect(page.locator('.pc-chat-identity h1')).toHaveText('Mica');
   await expect(back).toHaveAttribute('data-unread', '1');
+});
+
+test('on a phone, a long title stays centered while it truncates, even beside an unread count', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(!info.project.use.isMobile, 'The chat header has Back only on phones');
+  const fixture = await installFixture(context);
+  fixture.state.bots[0]!.name = 'Sydney';
+  fixture.state.bots[0]!.role.title = 'Small Projects Product Manager for the Northern Region';
+  for (const bot of fixture.state.bots) bot.unread = ['mica', 'rowan'].includes(bot.profile);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+    const back = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+    await expect(back).toHaveAttribute('data-unread', '2');
+    const pill = (await page.locator('.pc-chat-identity').boundingBox())!;
+    const backBox = (await back.boundingBox())!;
+    expect(Math.abs(pill.x + pill.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+    expect(pill.x).toBeGreaterThanOrEqual(backBox.x + backBox.width);
+  }
 });
