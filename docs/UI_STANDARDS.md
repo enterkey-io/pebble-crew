@@ -858,3 +858,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: Pebble details' top bar has a ••• button (the shared `Menu`, named "More for {name}") opposite Close. It holds Make Main Pebble (enrolled, non-Main pebbles; opens Edit pebble on Role, where the confirmation lives), Copy handle ("@handle") and Open Org chart (closes details first).
 - Why: Draft 2's approved Pebble details screen; these actions had no entry point from a chat.
 - Evidence: The [details checks](../test/chat-workspace/details-navigation.spec.ts) open the menu, read the copied handle from the clipboard, reach Make Main Pebble in the editor and open the Org chart; the copy check was red when the handle lost its "@".
+
+### UI-settings-groups-all Account, Devices and Connections are grouped lists
+
+- Date: 2026-12-14
+- Decision: Completes UI-settings-groups. Account has Photo, Password and Signed-in devices groups; forms and the photo picker sit in a padded `GroupedContent` row. Devices is one "Connected devices" group: a Pebble Crew app row with Add a device, then each device with Revoke access. The Connections list and the Add connection catalog render their service rows inside a `GroupedList`, square and full-width. Every group label is an `h2` under the Settings title. Grouped rows separate with a hairline whatever they hold.
+- Why: Draft 2's approved settings screens; these three pages were the last ones on the old flat layout.
+- Evidence: The [connections](../test/chat-workspace/connections.spec.ts), [device settings](../test/chat-workspace/device-settings.spec.ts) and [account photo](../test/chat-workspace/account-photo.spec.ts) journeys pass on desktop and phone, including their axe checks; settled desktop and phone screenshots were checked.

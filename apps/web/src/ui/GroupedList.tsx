@@ -78,3 +78,8 @@ export function GroupedRow({
     </div>
   );
 }
+
+/** Free content inside a group, such as a form or a photo picker, padded like a row. */
+export function GroupedContent({ children }: { children: ReactNode }) {
+  return <div className="pc-group-content">{children}</div>;
+}

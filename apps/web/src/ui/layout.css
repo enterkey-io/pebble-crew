@@ -1328,8 +1328,11 @@
   color: var(--foreground);
   transition: background-color var(--motion-hover);
 }
-.pc-group-row + .pc-group-row {
+.pc-group-rows > * + * {
   border-top: 1px solid var(--border);
+}
+.pc-group-content {
+  padding: 16px;
 }
 button.pc-group-row:hover {
   background: var(--surface-hover);

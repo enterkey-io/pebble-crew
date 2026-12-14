@@ -35,9 +35,10 @@ export function ServiceRow({
       {children && <ItemActions>{children}</ItemActions>}
     </>
   );
-  const className = 'connection-row min-h-17 flex-nowrap rounded-xl text-left';
+  // Rows sit in a grouped list (DESIGN.md, Connections): square, hairline-separated.
+  const className = 'connection-row min-h-17 flex-nowrap rounded-none px-4 text-left';
   return onOpen ? (
-    <Item asChild className={`${className} transition-colors hover:bg-accent/50`}>
+    <Item asChild className={`${className} transition-colors hover:bg-[var(--surface-hover)]`}>
       <button type="button" data-connection-trigger={name} onClick={onOpen}>
         {content}
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
