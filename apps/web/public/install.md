@@ -72,15 +72,15 @@ installation.
 
 ## 3. Build the plugin from the tagged source
 
-Candidate: `v0.7.25-preview.74`. Pebble Crew publishes no release downloads; build the
+Candidate: `v0.7.25-preview.75`. Pebble Crew publishes no release downloads; build the
 combined plugin yourself from that tag of the
-[source](https://github.com/enterkey-io/pebble-crew/tree/v0.7.25-preview.74), on a build
+[source](https://github.com/enterkey-io/pebble-crew/tree/v0.7.25-preview.75), on a build
 machine with Node (see `.nvmrc`) and Python 3, never on the owner's Hermes host. If the
 tag does not exist, stop and report that the candidate is unavailable. Do not
 substitute `main`, an unreviewed branch or an API-only package.
 
 ```sh
-git clone --branch v0.7.25-preview.74 --depth 1 https://github.com/enterkey-io/pebble-crew.git pebble-crew-build
+git clone --branch v0.7.25-preview.75 --depth 1 https://github.com/enterkey-io/pebble-crew.git pebble-crew-build
 cd pebble-crew-build
 git describe --tags --exact-match   # must print the candidate tag
 npm ci --ignore-scripts
@@ -239,7 +239,7 @@ with `hermes bot-web setup-link` (use `--renew-setup` only if it expired).
 remaining seconds). Its output contains the private file path, never the secret.
 
 Event parsing and legacy access controls are specified in
-[the wire protocol](https://github.com/enterkey-io/pebble-crew/blob/v0.7.25-preview.74/docs/WIRE_PROTOCOL.md).
+[the wire protocol](https://github.com/enterkey-io/pebble-crew/blob/v0.7.25-preview.75/docs/WIRE_PROTOCOL.md).
 Never use global revocation for diagnostic cleanup: use DELETE `/v1/connect`
 with the probe's own lease. Global revocation now requires `hermes bot-web revoke
 --all` or the operator-only HTTP body `{"all":true}`.
@@ -447,5 +447,5 @@ successfully connected to Hermes. The device then appears in Devices and can be
 revoked independently. No second login or approval is needed.
 
 The native credential stays in device Keychain; its hash stays on the owner's host.
-Use [the device contract](https://github.com/enterkey-io/pebble-crew/blob/v0.7.25-preview.74/docs/NATIVE_DEVICE_ENROLLMENT.md) for protocol and acceptance
+Use [the device contract](https://github.com/enterkey-io/pebble-crew/blob/v0.7.25-preview.75/docs/NATIVE_DEVICE_ENROLLMENT.md) for protocol and acceptance
 details. Never paste an invitation or permanent device credential into chat or logs.
