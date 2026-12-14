@@ -22,6 +22,14 @@ test('the chat header is a centered glass pill the transcript scrolls under', as
   // The transcript starts at the top of the chat, under the floating header.
   const log = (await page.getByRole('log').boundingBox())!;
   expect(log.y).toBeLessThanOrEqual(box.y);
+  // Messages scrolling under the header fade and blur instead of staying sharp.
+  const scrim = await page.locator('.pc-chat-stage').evaluate((node) => {
+    const style = getComputedStyle(node, '::before');
+    return { blur: style.backdropFilter, mask: style.maskImage, height: parseFloat(style.height) };
+  });
+  expect(scrim.blur).toBe('blur(12px)');
+  expect(scrim.mask).toContain('linear-gradient');
+  expect(scrim.height).toBeGreaterThanOrEqual(box.y + box.height);
   await pill.click();
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
 });

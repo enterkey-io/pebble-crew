@@ -289,6 +289,18 @@
   flex-direction: column;
   min-height: 0;
 }
+/* Messages fade and blur as they scroll up under the floating header. */
+.pc-chat-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  height: 112px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--background) 82%, transparent);
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
 .pc-chat-header {
   position: absolute;
   inset: 0 0 auto;

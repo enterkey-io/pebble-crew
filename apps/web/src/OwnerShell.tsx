@@ -6,6 +6,7 @@ import { Button } from './components/ui/button';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useAppViewport } from './ui/viewport';
 import { StartupScreen } from './StartupScreen';
+import { EntryShell } from './ui/EntryShell';
 import { ownerRequest, OwnerRequestError } from './owner-request';
 import { OwnerPhotoProvider, sessionPhoto } from './OwnerPhoto';
 import { clearSavedDrafts } from './chat/drafts';
@@ -131,7 +132,7 @@ export function OwnerShell({
       </OwnerPhotoProvider>
     );
   return (
-    <main className="owner-entry">
+    <EntryShell>
       <div className="owner-card">
         <h1>
           {mode === 'setup'
@@ -220,6 +221,6 @@ export function OwnerShell({
           </>
         )}
       </div>
-    </main>
+    </EntryShell>
   );
 }

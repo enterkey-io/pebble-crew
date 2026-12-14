@@ -718,3 +718,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: The NEW divider waits until the loaded history contains the read boundary (a message at or before the read position, or no earlier page) and starts over for every conversation, including an empty one in between. A code-only message quotes its code, and an empty quote reads "Message". A failed send brings its quote back only if no newer quote was picked. In the message focus view, Tab and Shift+Tab wrap through the choices like the arrows. The Startup rule now describes the brand pebble from UI-startup-brand-pebble.
 - Why: Automated review found each case after the Release 1 PRs merged.
 - Evidence: [divider unit tests](../apps/web/src/chat/unread-divider.test.ts), [reply quote unit tests](../apps/web/src/chat/reply-quote.test.ts) and the [focus check](../test/chat-workspace/message-focus.spec.ts).
+
+### UI-chat-top-fade-entry-swoosh Fade messages under the header; sign-in gets the swoosh
+
+- Date: 2026-12-14
+- Decision: The chat stage draws a 112 px fading blur under the floating header (the page background at 82% with a 12 px blur, masked to transparent), so messages soften as they scroll beneath the pill, back and refresh buttons. The loading and sign-in pages share `EntryShell`, which puts the swoosh behind them at the sidebar's strength.
+- Why: The post-deploy check of Release 1 on iPhone found sharp text under the pill made the top busy, and the sign-in page was still plain black.
+- Evidence: The [chat header check](../test/chat-workspace/chat-header.spec.ts) asserts the fade's blur, mask and that it covers the pill; the [sign-in check](../test/chat-workspace/owner-login.spec.ts) asserts the swoosh; both run on desktop and phone.

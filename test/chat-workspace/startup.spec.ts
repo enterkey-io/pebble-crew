@@ -112,7 +112,7 @@ for (const theme of ['light', 'dark'] as const) {
       // The brand pebble shows from the first frame; it is not the Main Pebble.
       await expect(avatar).toHaveClass(/avatar-pebble/);
       await expect(page.locator('.startup-progress .loading-track')).toHaveCount(0);
-      await expect(page.locator('.startup-screen > .pc-swoosh')).toHaveAttribute(
+      await expect(page.locator('.startup-screen.pc-entry > .pc-swoosh')).toHaveAttribute(
         'aria-hidden',
         'true',
       );
