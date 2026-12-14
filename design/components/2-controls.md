@@ -3,7 +3,7 @@
 ## Buttons {#buttons}
 
 - **Source:** `apps/web/src/components/ui/button.tsx`, `apps/web/src/components/ui/icon-button.tsx`
-- **Anatomy:** a label or an icon, or an icon plus a label, in variants: primary (`primary` fill), secondary (`secondary`), ghost (no fill), destructive (`destructive-solid` for the final step) and round (a 34–40 px circle for Send, Approve and Deny).
+- **Anatomy:** a label or an icon, or an icon plus a label, in variants: primary (`primary` fill), secondary (`secondary`), ghost (no fill), destructive (`destructive-solid` for the final step) round (a 34–40 px circle for Send, Approve and Deny), and glass header buttons (`glass` variant at `icon-float` size: 36 px, 44 px on phones) for Back, Close, Share, ••• and Call in every floating header.
 - **States:** default, hover, pressed, focus-visible (a `ring` outline), disabled (reduced opacity, no pointer) and busy (a spinner replaces the icon, and the width stays the same).
 - **Light and dark:** primary is white on dark and black on light. Never purple.
 - **Phone and desktop:** at least 44 px targets on touch. Desktop can use 32 px.

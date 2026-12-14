@@ -139,7 +139,10 @@ export function WorkspacePanels({
           aria-hidden={documentExpanded || (phone ? !navigationOpen : undefined)}
           inert={documentExpanded || (phone && !navigationOpen)}
         >
-          <Swoosh placement="rail" />
+          {/* The frame pins the ribbon to the screen while the list scrolls over it. */}
+          <div className="pc-swoosh-frame" aria-hidden="true">
+            <Swoosh placement="rail" />
+          </div>
           {navigation}
         </aside>
       </ResizablePanel>

@@ -75,13 +75,14 @@ import { Icon } from './chat/Icon';
 import { Drawer } from './chat/Drawer';
 import { RequestReview } from './chat/RequestReview';
 import { DetailsDock } from './ui/DetailsDock';
+import { HeaderBack } from './ui/HeaderBack';
 import { VoiceCallEntry } from './voice/VoiceCallEntry';
 import { Dictation, builtInRecognition } from './voice/Dictation';
 import type { DictationHandle } from './voice/Dictation';
 import { VoiceChat } from './voice/VoiceChat';
 import type { VoiceChatHandle } from './voice/VoiceChat';
 import type { VoiceSettingsRequest } from './voice/decode';
-import { File, Image, Inbox, ArrowLeft, RefreshCw, Terminal } from 'lucide-react';
+import { File, Image, Inbox, Terminal } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { IconButton } from './components/ui/icon-button';
 import { Alert, AlertDescription } from './components/ui/alert';
@@ -550,6 +551,14 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           rooms,
         )
       : undefined,
+  );
+  // The chat header's Back shows how many other chats are waiting.
+  const otherUnread = unreadChats(
+    bots
+      .map((bot) => bot.profile)
+      .filter((profile) => selection?.kind !== 'bot' || selection.bot.profile !== profile),
+    avatarPresence,
+    rooms.filter((room) => selection?.kind !== 'room' || room.room_id !== selection.room.room_id),
   );
   const [removedDraft, setRemovedDraft] = useState('');
   const rosterLoader = useRef(new RosterLoader());
@@ -2451,6 +2460,14 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         toggleDetails(false);
         openOrgChart();
       }}
+      onReload={
+        selection?.kind === 'bot'
+          ? () => {
+              toggleDetails(false);
+              void refreshHistory(client, selection).catch(fail);
+            }
+          : undefined
+      }
       onEdit={(tab) => {
         setAgentSettingsTab(tab);
         setEditProfile(selection?.kind === 'bot' ? selection.bot.profile : undefined);
@@ -2943,13 +2960,10 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                         tabIndex={-1}
                         data-has-requests={requestCount > 0}
                       >
-                        <IconButton
-                          quiet
+                        <HeaderBack
                           className="md:hidden"
-                          glyphSize="navigation"
                           label="Toggle navigation"
-                          tooltip={false}
-                          icon={ArrowLeft}
+                          unread={otherUnread}
                           onClick={() => setNav(true)}
                         />
                         <ConversationIdentity
@@ -2983,7 +2997,9 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                         <div className="header-actions">
                           {requestCount > 0 && (
                             <IconButton
-                              quiet
+                              variant="glass"
+                              size="icon-float"
+                              glyphSize="navigation"
                               className="request-indicator"
                               label={`${requestCount} ${requestCount === 1 ? 'request' : 'requests'} to review`}
                               icon={Inbox}
@@ -3016,14 +3032,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                                   })
                                   .catch(fail);
                               }}
-                            />
-                          )}
-                          {selection?.kind === 'bot' && (
-                            <IconButton
-                              quiet
-                              label="Refresh"
-                              icon={RefreshCw}
-                              onClick={() => void refreshHistory(client, selection).catch(fail)}
                             />
                           )}
                         </div>

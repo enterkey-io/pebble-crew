@@ -36,3 +36,48 @@ test('the chat header is a centered glass pill the transcript scrolls under', as
   await pill.click();
   await expect(pill).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('a long name and role read as one line that truncates at its end, never the name first', async ({
+  page,
+  context,
+}) => {
+  const fixture = await installFixture(context);
+  fixture.state.bots[0]!.name = 'Sydney Montgomery';
+  fixture.state.bots[0]!.role.title = 'Small Projects Product Manager for the Northern Region';
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  const pill = page.locator('.pc-chat-identity');
+  const line = await pill.evaluate((node) => {
+    const name = node.querySelector('h1')!;
+    const role = node.querySelector<HTMLElement>('[data-slot="item-description"]')!;
+    return {
+      lines:
+        Math.abs(name.getBoundingClientRect().bottom - role.getBoundingClientRect().bottom) < 2,
+      truncated: role.scrollWidth > role.clientWidth,
+      nameShown: name.scrollWidth <= name.clientWidth,
+    };
+  });
+  expect(line).toEqual({ lines: true, truncated: true, nameShown: true });
+});
+
+test('on a phone, Back is a round glass button that counts the other unread chats', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(!info.project.use.isMobile, 'The chat header has Back only on phones');
+  const fixture = await installFixture(context);
+  for (const bot of fixture.state.bots) bot.unread = ['mica', 'rowan'].includes(bot.profile);
+  await page.goto('/');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  const back = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+  await expect(back).toHaveAttribute('data-unread', '2');
+  await expect(back).toHaveAttribute('aria-description', '2 unread chats');
+  await expect(back).toHaveCSS('backdrop-filter', 'blur(20px)');
+  expect((await back.boundingBox())!.height).toBe(44);
+  // The open chat never counts itself.
+  await back.click();
+  await page.getByRole('button', { name: /^Mica .*Bot Chat$/ }).click();
+  await expect(page.locator('.pc-chat-identity h1')).toHaveText('Mica');
+  await expect(back).toHaveAttribute('data-unread', '1');
+});

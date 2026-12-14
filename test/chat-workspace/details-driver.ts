@@ -21,3 +21,13 @@ export async function openDetailsPage(page: Page, name: DetailsPage) {
 export async function backToDetails(page: Page) {
   await detailsPanel(page).getByRole('button', { name: 'Back to details', exact: true }).click();
 }
+
+/** Reloads the open chat's messages through the details ••• menu, which closes details. */
+export async function reloadMessages(page: Page) {
+  await page.getByRole('button', { name: /Show details/ }).click();
+  await detailsPanel(page)
+    .getByRole('button', { name: /^More for / })
+    .click();
+  await page.getByRole('menuitem', { name: 'Reload messages', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Show details/ })).toBeVisible();
+}

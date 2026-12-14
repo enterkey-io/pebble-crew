@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { armHoldDrag, useHoldDrag } from './hold-drag';
 import { useLongPress } from './long-press';
-import { X, MoreHorizontal, PanelLeftOpen } from 'lucide-react';
+import { X, MoreHorizontal, ChevronLeft } from 'lucide-react';
 import { IconButton } from '../components/ui/icon-button';
 import { Button } from '../components/ui/button';
 import { Tabs as RootTabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs';
@@ -53,10 +53,12 @@ export function PageHeader({
     <header className="page-header">
       {onNavigate && (
         <IconButton
-          quiet
+          variant="glass"
+          size="icon-float"
+          glyphSize="navigation"
           className="md:hidden"
           label="Toggle navigation"
-          icon={PanelLeftOpen}
+          icon={ChevronLeft}
           onClick={onNavigate}
         />
       )}
@@ -64,7 +66,15 @@ export function PageHeader({
         <Typography as="h1">{title}</Typography>
         {subtitle && <p>{subtitle}</p>}
       </div>
-      <IconButton label={`Close ${title}`} icon={X} onClick={onClose} />
+      {/* Round glass controls, like every other floating header (DESIGN.md, Glass). */}
+      <IconButton
+        variant="glass"
+        size="icon-float"
+        glyphSize="navigation"
+        label={`Close ${title}`}
+        icon={X}
+        onClick={onClose}
+      />
     </header>
   );
 }
@@ -337,11 +347,9 @@ export function Menu({
             className={
               placement === 'composer'
                 ? 'rounded-full bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground'
-                : glass
-                  ? 'size-9 max-md:size-11'
-                  : undefined
+                : undefined
             }
-            size="icon-sm"
+            size={glass ? 'icon-float' : 'icon-sm'}
             aria-label={label}
             disabled={disabled}
           >

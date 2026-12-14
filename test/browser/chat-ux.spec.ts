@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { reloadMessages } from '../chat-workspace/details-driver';
 import { connect } from './helpers';
 
 const messages = [
@@ -85,7 +86,7 @@ test('chat renders safe rich responses and respects reading position when histor
     ...history,
     { role: 'assistant', text: 'New response while reading earlier history. '.repeat(20) },
   ];
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await reloadMessages(page);
   await expect(log).toContainText('New response while reading');
   expect(await log.evaluate((node) => node.scrollTop)).toBe(0);
   await page.screenshot({ path: 'artifacts/chat-rich-history.png' });
@@ -97,7 +98,7 @@ test('chat renders safe rich responses and respects reading position when histor
     ...history,
     { role: 'assistant', text: 'Another response follows automatically. '.repeat(10) },
   ];
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await reloadMessages(page);
   await expect(log).toContainText('Another response follows');
   await expect
     .poll(() => log.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop))

@@ -31,19 +31,28 @@
   transform-origin: 0 100%;
   animation: pc-swoosh-drift var(--swoosh-drift) ease-in-out infinite alternate;
 }
-/* A very slow drift keeps the ribbon alive without drawing the eye. */
+/* A slow drift you can see if you watch for a few seconds, never a flicker. */
 @keyframes pc-swoosh-drift {
   from {
-    transform: translate3d(0, 0, 0) rotate(0deg);
+    transform: translate3d(-3%, 2%, 0) rotate(1.5deg);
   }
   to {
-    transform: translate3d(2%, -3%, 0) rotate(-2deg);
+    transform: translate3d(4%, -5%, 0) rotate(-3deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .pc-swoosh {
     animation: none;
   }
+}
+/* The sidebar's swoosh sits in a frame that stays put while the list scrolls. */
+.pc-swoosh-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  flex: none;
+  overflow: hidden;
+  pointer-events: none;
 }
 .pc-swoosh path {
   fill: none;
@@ -469,6 +478,26 @@
   width: 26px;
   height: 28px;
 }
+/* Back to the list, widening to show other unread chats (ui/HeaderBack.tsx). */
+.pc-header-back[data-unread] {
+  width: auto;
+  gap: 2px;
+  padding-inline: 8px 12px;
+}
+.pc-header-back[data-unread]::after {
+  content: attr(data-unread);
+  text-align: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
 .pc-transcript {
   padding-top: 64px;
   scroll-padding-top: 64px;
@@ -622,6 +651,20 @@
   width: 320px;
   height: 100%;
 }
+/* On a phone, details are a page over the chat that covers the status bar and
+   home indicator zones, with its controls laid out below them (DESIGN.md, Safe areas). */
+.pc-details-slot[data-phone] {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  width: 100%;
+  box-shadow: -12px 0 32px rgb(0 0 0 / 0.18);
+}
+.pc-details-slot[data-phone] > .pc-details-fixed {
+  width: 100%;
+  padding-block: var(--app-safe-top) var(--app-bottom-inset);
+  background: var(--details);
+}
 .pc-details {
   background: var(--details);
   min-width: 0;
@@ -637,16 +680,19 @@
   flex-direction: column;
   min-height: 0;
 }
+/* Round glass controls float at the top, like the chat header (DESIGN.md, Pebble details). */
 .pc-details-bar {
-  height: 56px;
+  height: 64px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   margin-inline: -8px;
 }
-.pc-details-bar > .details-close {
+.pc-details-bar-end {
   margin-left: auto;
+  display: flex;
+  gap: 12px;
 }
 .pc-details-page-title {
   flex: 1;
@@ -904,18 +950,23 @@
   }
 }
 @media (max-width: 767px) {
+  /* Back, the name pill and Call, like the reference (DESIGN.md, Chat header). */
   .pc-chat-header {
-    --chat-header-edge: 44px;
     display: grid;
-    grid-template-columns: var(--chat-header-edge) minmax(0, 1fr) var(--chat-header-edge);
+    grid-template-columns: 1fr minmax(0, max-content) 1fr;
     padding: 0 16px;
-    gap: 8px;
+    gap: 10px;
   }
-  .pc-chat-header[data-has-requests='true'] {
-    --chat-header-edge: 96px;
+  .pc-chat-header > .pc-header-back {
+    justify-self: start;
   }
   .pc-chat-header .pc-chat-identity {
     justify-self: center;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  .pc-chat-header .pc-details-chevron {
+    display: none;
   }
   .pc-chat-header .header-actions {
     justify-self: end;

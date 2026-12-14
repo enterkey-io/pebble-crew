@@ -10,6 +10,7 @@ import {
   Monitor,
   Mic,
   Network,
+  RefreshCw,
   Sparkles,
   Star,
   X,
@@ -20,7 +21,9 @@ import { LoadingBar } from '../components/ui/loading-bar';
 import { GroupedList, GroupedRow } from '../ui/GroupedList';
 import { RoleLabel } from '../ui/RoleLabel';
 import { Menu } from '../ui/primitives';
-import { useTransitions } from '../ui/motion';
+import { useMedia, useTransitions } from '../ui/motion';
+import { ShareLinkButton } from '../ui/ShareLinkButton';
+import { pebbleChatUrl } from '../ui/share-link';
 import { RoutineList } from './RoutineList';
 import { FilesPanel } from './FilesPanel';
 import { ComputerPanel } from './ComputerPanel';
@@ -61,6 +64,7 @@ export function Inspector({
   onEdit,
   onClose,
   onOrgChart,
+  onReload,
   sessionId,
   filesVersion,
   target,
@@ -78,6 +82,8 @@ export function Inspector({
   onEdit: (tab: EditTab) => void;
   onClose: () => void;
   onOrgChart: () => void;
+  /** Reloads this chat's messages from Hermes, a recovery step kept off the header. */
+  onReload?: (() => void) | undefined;
   sessionId?: string | undefined;
   filesVersion: number;
   target?: { tab: 'files' | 'routines'; id: string } | undefined;
@@ -85,6 +91,7 @@ export function Inspector({
   const [page, setPage] = useState<Page>('root'),
     [computer, setComputer] = useState(false);
   const transitions = useTransitions();
+  const phone = useMedia('(max-width:767px)');
   const pageNode = useRef<HTMLDivElement>(null);
   // The page a person just left by Back or a row; focus follows them across.
   const leaving = useRef<Page | null>(null);
@@ -181,6 +188,8 @@ export function Inspector({
         <>
           <header className="pc-details-bar">
             <IconButton
+              variant="glass"
+              size="icon-float"
               label="Back to details"
               icon={ChevronLeft}
               glyphSize="navigation"
@@ -189,9 +198,12 @@ export function Inspector({
             />
             <h2 className="pc-details-page-title">{titles[page]}</h2>
             <IconButton
+              variant="glass"
+              size="icon-float"
               className="details-close"
               label="Close details"
               icon={X}
+              glyphSize="navigation"
               onClick={onClose}
             />
           </header>
@@ -200,30 +212,47 @@ export function Inspector({
       ) : (
         <>
           <header className="pc-details-bar">
-            {identity && (
-              <Menu
-                label={`More for ${identity.name}`}
-                placement="toolbar"
-                className="pc-details-more"
-                items={[
-                  ...(identity.enrolled && !main
-                    ? [{ label: 'Make Main Pebble', icon: Star, action: () => onEdit('role') }]
-                    : []),
-                  {
-                    label: 'Copy handle',
-                    icon: AtSign,
-                    action: () => void navigator.clipboard.writeText(`@${identity.handle}`),
-                  },
-                  { label: 'Open Org chart', icon: Network, action: onOrgChart },
-                ]}
-              />
-            )}
+            {/* On a phone details are a page, so this goes back to the chat. */}
             <IconButton
+              variant="glass"
+              size="icon-float"
               className="details-close"
               label="Close details"
-              icon={X}
+              icon={phone ? ChevronLeft : X}
+              glyphSize="navigation"
+              // A phone page focuses this first; a tooltip would also swallow Escape.
+              tooltip={!phone}
               onClick={onClose}
             />
+            {identity && (
+              <span className="pc-details-bar-end">
+                <ShareLinkButton
+                  label={`Share ${identity.name}`}
+                  title={identity.name}
+                  url={pebbleChatUrl(identity.profile)}
+                />
+                <Menu
+                  label={`More for ${identity.name}`}
+                  placement="toolbar"
+                  glass
+                  className="pc-details-more"
+                  items={[
+                    ...(identity.enrolled && !main
+                      ? [{ label: 'Make Main Pebble', icon: Star, action: () => onEdit('role') }]
+                      : []),
+                    {
+                      label: 'Copy handle',
+                      icon: AtSign,
+                      action: () => void navigator.clipboard.writeText(`@${identity.handle}`),
+                    },
+                    { label: 'Open Org chart', icon: Network, action: onOrgChart },
+                    ...(onReload
+                      ? [{ label: 'Reload messages', icon: RefreshCw, action: onReload }]
+                      : []),
+                  ]}
+                />
+              </span>
+            )}
           </header>
           <div className="pc-details-identity identity-summary">
             {bot ? (

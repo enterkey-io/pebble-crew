@@ -165,16 +165,18 @@ test('the phone header is centered and navigation glyphs are readable at every s
     const identity = page.locator('.pc-chat-identity');
     const box = (await identity.boundingBox())!;
     expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThanOrEqual(1);
-    // The pill is centered; its avatar and chevron sit inside it.
+    // The pill is centered with its avatar inside; like the reference, it has no chevron.
     const avatar = (await identity.locator('.agent-avatar').boundingBox())!;
-    const chevron = (await identity.locator('.pc-details-chevron').boundingBox())!;
     expect(avatar.x).toBeGreaterThanOrEqual(box.x);
-    expect(chevron.x + chevron.width).toBeLessThanOrEqual(box.x + box.width);
+    await expect(identity.locator('.pc-details-chevron')).toBeHidden();
+    // Back is a round 44 pt glass button, as tall as the pill.
     const back = page.getByRole('button', { name: 'Toggle navigation', exact: true });
     expect((await back.locator('svg').boundingBox())!.width).toBeGreaterThanOrEqual(22);
+    const backBox = (await back.boundingBox())!;
+    expect(backBox.height).toBe(44);
+    expect(Math.abs(backBox.height - box.height)).toBeLessThanOrEqual(1);
     await fullyExposed(back);
     await fullyExposed(identity);
-    await fullyExposed(page.getByRole('button', { name: 'Refresh', exact: true }));
   }
   await page.screenshot({ animations: 'disabled', path: info.outputPath('installed-header.png') });
 });

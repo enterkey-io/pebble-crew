@@ -39,7 +39,9 @@ Both themes are designed together. A change to one theme ships with its pair.
 
 - One ribbon sweeps down through the sidebar (`rail`) and continues faintly behind the conversation (`backdrop`). Its geometry is `swoosh-shape` in the tokens, and its colors and strength are the `swoosh-*` tokens.
 - It's decoration only. It's hidden from assistive technology, takes no input, and always sits below content.
-- It drifts very slowly (`swoosh-drift`, 120 s, alternating) and stands still under Reduce Motion.
+- It drifts slowly (`swoosh-drift`, 40 s, alternating) with enough travel that you can see it move if you watch for a few seconds, and stands still under Reduce Motion.
+- It stays put on screen. The sidebar list scrolls over it, even when the page itself scrolls (installed iPhone app).
+- Its thin second stripe stays visible next to the main one; the main stripe is narrow and soft, never a bold band.
 - Don't add new swooshes, gradients or purple accents anywhere else. Other surfaces, such as a pebble's banner or the app icon, reuse the same shape and colors.
 - In dark mode it must stay dim. If it competes with text, lower its strength token. Don't change the color.
 
@@ -60,6 +62,7 @@ Both themes are designed together. A change to one theme ships with its pair.
 ## 5. Glass and elevation
 
 - Floating controls are glass: the name pill, the details button, the composer, search, the + menu, the chips bar and the ⌘K palette. Glass means `glass` fill, a `glass-border` hairline, `shadow-glass`, and a 20 px backdrop blur.
+- Header controls are round glass buttons (`icon-float`: 36 px, 44 px on phones) with the icon in `foreground`: Back, Close, Share, ••• and Call. Every page header uses them, so the chat, pebble details, Settings and the Org chart share one look.
 - Glass floats over content that scrolls under it. Don't nest glass in glass.
 - Sheets and menus use `popover`. Only overlays get shadows, and cards in the page stay flat.
 
@@ -116,7 +119,7 @@ When you add or change a UI part, update its entry and example in the same chang
 
 ## 10. Layouts
 
-- **Phone:** the home screen has a centered wordmark, your photo (with the connection badge) at the top left and + at the top right. Below that come the pins, the chat sections with "Name · Role" rows (time and preview), and the floating search bar. A chat pushes in from the right with a floating name pill and the composer. Details, Settings and Search are sheets.
+- **Phone:** the home screen has a centered wordmark, your photo (with the connection badge) at the top left and + at the top right. Below that come the pins, the chat sections with "Name · Role" rows (time and preview), and the floating search bar. A chat pushes in from the right. Its header has a round Back button (it widens to show how many other chats are unread), the floating name pill, whose "Name · Role" is one line that truncates at its end, and Call on the right. Pebble details are a full-screen page that slides over the chat from the right, with round Back, Share and ••• buttons, and slides back out the same way; the chat underneath keeps its width. Settings and Search are sheets.
 - **Desktop:** its own layout, not a stretched phone.
   - A persistent sidebar holds compact pins, quiet section labels and two-line rows without times. Search and + are at the top, and you and your status are at the bottom.
   - The chat is in the center. Pebble details open in a right panel. Edit pebble is a full page.
@@ -127,6 +130,7 @@ When you add or change a UI part, update its entry and example in the same chang
 
 - On a phone, no control or floating overlay enters the status bar, the Dynamic Island or the home indicator area. Each keeps at least 8 px clear of the top safe-area edge and of the bottom one (`--app-safe-top`, `--app-bottom-inset`, from `env(safe-area-inset-*)` with `viewport-fit=cover`). This covers headers, the call bar, notices, the composer, the search dock and sheets.
 - Content may scroll under the system areas; controls never sit there. Touch targets are at least 44 px.
+- A full-screen page (such as pebble details) paints its own background under the status bar and home indicator, so nothing from the page beneath shows through there.
 
 ## 11. Do and don't
 

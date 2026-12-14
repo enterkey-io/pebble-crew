@@ -27,7 +27,7 @@ test('details shows an Edit pill and keeps the Library page through reconnect', 
   await page.getByRole('button', { name: /Show details/ }).click();
   const details = page.locator('.details-panel');
   if (page.viewportSize()!.width < 768)
-    await expect(details.getByRole('button', { name: 'More for Arlo', exact: true })).toBeFocused();
+    await expect(details.getByRole('button', { name: 'Close details', exact: true })).toBeFocused();
   const edit = details.getByRole('button', { name: 'Edit Arlo', exact: true });
   await expect(edit).toBeVisible();
   await expect(edit).toHaveText('Edit');
@@ -53,9 +53,12 @@ test('details shows an Edit pill and keeps the Library page through reconnect', 
   await dialog.getByRole('button', { name: 'Close Edit Arlo', exact: true }).click();
   await expect(edit).toBeVisible();
   await details.getByRole('button', { name: 'Close details', exact: true }).click();
-  await expect
-    .poll(async () => (await page.locator('.pc-details-slot').boundingBox())?.width ?? 1)
-    .toBeLessThan(0.5);
+  // Wider screens fold the dock away; a phone slides its details page off screen.
+  if (info.project.use.isMobile) await expect(page.locator('.pc-details-slot')).toBeHidden();
+  else
+    await expect
+      .poll(async () => (await page.locator('.pc-details-slot').boundingBox())?.width ?? 1)
+      .toBeLessThan(0.5);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const composer = page.locator('[data-slot="prompt-input"]').last();
   await expect.poll(async () => (await composer.boundingBox())?.height ?? 1000).toBeLessThan(85);
@@ -133,6 +136,7 @@ test('the details ••• menu copies the handle, opens the Org chart and offe
     'Make Main Pebble',
     'Copy handle',
     'Open Org chart',
+    'Reload messages',
   ]);
   await menu.getByRole('menuitem', { name: 'Copy handle', exact: true }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('@mica');
@@ -163,4 +167,56 @@ test('keyboard focus follows a person into a details page and back to its row', 
   await expect(back).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(details.getByRole('button', { name: /^Routines\b/ })).toBeFocused();
+});
+
+test('on a phone, details are a full-screen page that slides over the chat without squeezing it', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(!info.project.use.isMobile, 'Wider screens dock details beside the chat');
+  await installFixture(context);
+  await page.goto('/');
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  const log = page.getByRole('log');
+  const width = (await log.boundingBox())!.width;
+  const slot = page.locator('.pc-details-slot');
+  // Sample the chat width and the page position while it opens.
+  const opening = page.evaluate(async () => {
+    const samples: { log: number; x: number }[] = [];
+    const start = performance.now();
+    while (performance.now() - start < 500) {
+      await new Promise(requestAnimationFrame);
+      samples.push({
+        log: document.querySelector('[role=log]')!.getBoundingClientRect().width,
+        x: document.querySelector('.pc-details-slot')!.getBoundingClientRect().x,
+      });
+    }
+    return samples;
+  });
+  await page.getByRole('button', { name: /Show details/ }).click();
+  const samples = await opening;
+  expect(samples.every((sample) => Math.abs(sample.log - width) < 1)).toBe(true);
+  expect(samples.some((sample) => sample.x > 20)).toBe(true);
+  await expect.poll(async () => (await slot.boundingBox())!.x).toBe(0);
+  // It covers the whole screen, status bar and home indicator zones included.
+  const viewport = page.viewportSize()!;
+  expect(await slot.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+  // Round glass controls: Back on the left, Share and ••• on the right.
+  const details = page.locator('.details-panel');
+  const back = details.getByRole('button', { name: 'Close details', exact: true });
+  await expect(back).toBeFocused();
+  for (const control of [
+    back,
+    details.getByRole('button', { name: 'Share Arlo', exact: true }),
+    details.getByRole('button', { name: 'More for Arlo', exact: true }),
+  ]) {
+    await expect(control).toHaveCSS('backdrop-filter', 'blur(20px)');
+    expect((await control.boundingBox())!.height).toBe(44);
+  }
+  await back.click();
+  await expect
+    .poll(async () => (await slot.boundingBox())!.x)
+    .toBeGreaterThanOrEqual(viewport.width - 1);
+  await expect(slot).toBeHidden();
+  expect((await log.boundingBox())!.width).toBeCloseTo(width, 0);
 });

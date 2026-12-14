@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { animate, motion, useMotionValue, frame, cancelFrame } from 'motion/react';
+import { animate, motion, useMotionValue, useTransform, frame, cancelFrame } from 'motion/react';
 import { useMedia, useTransitions } from './motion';
 
 const widthKey = 'pebble-crew.document-width';
@@ -25,42 +25,86 @@ function rememberDocumentWidth(width?: number) {
   }
 }
 
-/** A single width drives both the main boundary and the adjacent panel. */
-export function DetailsDock({
-  open,
-  children,
-  onFrame,
-  document = false,
-  expanded = false,
-}: {
+type DockProps = {
   open: boolean;
   children: ReactNode;
   onFrame: () => void;
   document?: boolean;
   expanded?: boolean;
-}) {
-  const phone = useMedia('(max-width:767px)'),
-    wide = useMedia('(min-width:1400px)');
+};
+
+/**
+ * Pebble details and the document reader. On a phone they are a page that
+ * slides over the chat from the right (DESIGN.md, Pebble details); wider
+ * screens dock them beside the chat.
+ */
+export function DetailsDock(props: DockProps) {
+  const phone = useMedia('(max-width:767px)');
+  return phone ? <PhoneDetailsPage {...props} /> : <SideDock {...props} />;
+}
+
+/**
+ * A full-screen page over the chat, covering the status bar and home indicator
+ * zones with its own background. It slides in and back out sideways; the chat
+ * keeps its width, so nothing under it reflows.
+ */
+function PhoneDetailsPage({ open, children, document = false }: DockProps) {
+  const transitions = useTransitions();
+  const panel = useRef<HTMLElement>(null);
+  const offset = useMotionValue(open ? 0 : 100);
+  const x = useTransform(offset, (value) => `${value}%`);
+  const [shown, setShown] = useState(open);
+  useEffect(() => {
+    if (open) setShown(true);
+    const animation = animate(offset, open ? 0 : 100, {
+      ...transitions.spring('smooth'),
+      onComplete: () => {
+        if (!open) setShown(false);
+      },
+    });
+    return () => animation.stop();
+  }, [open, offset, transitions]);
+  useEffect(() => {
+    if (!open || document) return;
+    const frame = requestAnimationFrame(() => {
+      panel.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, document]);
+  return (
+    <motion.aside
+      ref={panel}
+      className="pc-details-slot"
+      data-phone=""
+      aria-label={document ? 'Document' : 'Conversation details'}
+      style={{ x, visibility: shown ? 'visible' : 'hidden' }}
+      inert={!open}
+      aria-hidden={!open}
+    >
+      <div id={document ? 'pebble-document-panel' : undefined} className="pc-details-fixed">
+        {children}
+      </div>
+    </motion.aside>
+  );
+}
+
+/** A single width drives both the main boundary and the adjacent panel. */
+function SideDock({ open, children, onFrame, document = false, expanded = false }: DockProps) {
+  const wide = useMedia('(min-width:1400px)');
   const [preferred, setPreferred] = useState(readDocumentWidth);
   const [available, setAvailable] = useState(() => window.innerWidth);
   const documentDefault = wide ? 560 : 400;
   const max = Math.min(maximumWidth, available - Math.min(360, Math.round(available * 0.45)));
   const min = Math.min(minimumWidth, max);
   const clamp = (size: number) => Math.min(max, Math.max(min, Math.round(size)));
-  const target = phone
-    ? window.innerWidth
-    : document
-      ? clamp(preferred ?? documentDefault)
-      : wide
-        ? 320
-        : 288;
+  const target = document ? clamp(preferred ?? documentDefault) : wide ? 320 : 288;
   const transitions = useTransitions();
   const width = useMotionValue(open ? target : 0);
   const panel = useRef<HTMLElement>(null);
   const drag = useRef<{ id: number; x: number; width: number } | null>(null);
   useLayoutEffect(() => {
     const container = panel.current?.parentElement;
-    if (!container || phone || !open || !document) return;
+    if (!container || !open || !document) return;
     const measure = () => setAvailable(container.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
@@ -69,7 +113,7 @@ export function DetailsDock({
       drag.current = null;
       observer.disconnect();
     };
-  }, [phone, open, document]);
+  }, [open, document]);
 
   function resize(size: number) {
     const next = clamp(size);
@@ -78,19 +122,6 @@ export function DetailsDock({
     return next;
   }
 
-  useEffect(() => {
-    if (open && phone && !document) {
-      const frame = requestAnimationFrame(() => {
-        const activeTab = panel.current?.querySelector<HTMLElement>(
-          '[role="tab"][data-state="active"]',
-        );
-        (activeTab ?? panel.current?.querySelector<HTMLElement>('button'))?.focus({
-          preventScroll: true,
-        });
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [open, phone, document]);
   useEffect(() => {
     const update = () => frame.postRender(onFrame);
     const stop = width.on('change', update);
@@ -113,7 +144,7 @@ export function DetailsDock({
       inert={!open}
       aria-hidden={!open}
     >
-      {open && document && !phone && !expanded && max > min && (
+      {open && document && !expanded && max > min && (
         <div
           role="separator"
           aria-label="Resize document viewer"

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { reloadMessages } from '../chat-workspace/details-driver';
 import { pair, connect } from './helpers';
 
 test('independently hosted app pairs with a separate real Hermes bridge without API-key entry', async ({
@@ -33,7 +34,7 @@ test('independently hosted app pairs with a separate real Hermes bridge without 
   await expect(page.getByRole('button', { name: 'Send message' })).toBeEnabled();
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByRole('log')).toContainText('Second native turn');
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await reloadMessages(page);
   expect(
     await page.evaluate(async () => ({
       local: localStorage.length,
