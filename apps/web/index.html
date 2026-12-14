@@ -19,6 +19,8 @@
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/pebble-512.png" />
   </head>
   <body>
+    <!-- The status band owns the status bar zone (ui/foundation.css, Safe areas). -->
+    <div class="pc-status-band" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

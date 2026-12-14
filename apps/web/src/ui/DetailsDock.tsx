@@ -81,7 +81,10 @@ function PhoneDetailsPage({ open, children, document = false }: DockProps) {
       inert={!open}
       aria-hidden={!open}
     >
-      <div id={document ? 'pebble-document-panel' : undefined} className="pc-details-fixed">
+      <div
+        id={document ? 'pebble-document-panel' : undefined}
+        className="pc-details-fixed safe-screen"
+      >
         {children}
       </div>
     </motion.aside>

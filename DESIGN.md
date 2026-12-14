@@ -128,9 +128,12 @@ When you add or change a UI part, update its entry and example in the same chang
 
 ### Safe areas
 
-- On a phone, no control or floating overlay enters the status bar, the Dynamic Island or the home indicator area. Each keeps at least 8 px clear of the top safe-area edge and of the bottom one (`--app-safe-top`, `--app-bottom-inset`, from `env(safe-area-inset-*)` with `viewport-fit=cover`). This covers headers, the call bar, notices, the composer, the search dock and sheets.
-- Content may scroll under the system areas; controls never sit there. Touch targets are at least 44 px.
-- A full-screen page (such as pebble details) paints its own background under the status bar and home indicator, so nothing from the page beneath shows through there.
+- **One place.** `ui/foundation.css` is the only code that reads the device insets. Every screen uses what it defines, and the UI contract check fails if a screen reads the top inset itself.
+- **The status band** owns the status bar zone. It is a static element at the top of `index.html`: an opaque, full-width strip as tall as the top inset (`--status-band-height`), painted in the color of the screen under it (`--status-surface`: the rail on the phone home, the page background elsewhere). iOS 26 blurs about 105 pt down from the top of an installed app unless a fixed, opaque, full-width box covers its top edge. The band is that box, so nothing at the top is ever blurred, and content scrolls under a solid strip.
+- **Screens** reserve both zones with the `safe-screen` utility (`safe-screen-top` and `safe-screen-bottom` for one side): the phone home and chat pages, pebble details, sheets and full-screen dialogs. A sticky bar sticks at `--status-band-height`.
+- **Overlays** sit above the band. A dimmed overlay dims the band with everything else, and a full-screen sheet paints the zone in its own color.
+- No control or floating overlay enters the status bar, the Dynamic Island or the home indicator area. Touch targets are at least 44 px.
+- The [safe-area check](test/chat-workspace/safe-area.spec.ts) walks every phone screen in light and dark: home, chat, pebble details and its pages, search, each Settings tab, the Org chart and Edit pebble.
 
 ## 11. Do and don't
 
