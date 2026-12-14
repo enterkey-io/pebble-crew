@@ -1,0 +1,80 @@
+# Release gate: build the combined plugin package once and verify that exact
+# archive with the installed-package acceptance (fresh install, upgrade from the
+# pinned previous release, restarts, update, rollback, failed activation; see
+# docs/UPDATES.md). The verified archive, its manifest, checksums and evidence
+# are uploaded together, so a deploy downloads and installs the bytes that
+# passed instead of rebuilding them on the owner's machine.
+#
+# Run on demand before a deploy: Actions > Release gate > Run workflow, or
+# `gh workflow run release-gate.yml --ref main`. Never deploys or touches an
+# owner host. Public repo: GitHub-hosted ubuntu-latest only. Never self-hosted.
+name: Release gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    # First run: 12 min in all, 9.7 min of it acceptance.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # Installed rollback checks the exact pre-contract integration source.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: enterkey-io/hermes-agent
+          ref: af0cd4df34c73e41bcfcfa46c4081d1d83bdc81a
+          path: native-hermes
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python -m venv "$RUNNER_TEMP/hermes-ui-env"
+          "$RUNNER_TEMP/hermes-ui-env/bin/pip" install uv -e './native-hermes[web]' -r test/plugin/requirements.txt
+          echo "$RUNNER_TEMP/hermes-ui-env/bin" >> "$GITHUB_PATH"
+          echo "HERMES_NATIVE_ROOT=$GITHUB_WORKSPACE/native-hermes" >> "$GITHUB_ENV"
+          echo "HERMES_NATIVE_PYTHON=$RUNNER_TEMP/hermes-ui-env/bin/python" >> "$GITHUB_ENV"
+      - run: npm run package
+      - run: node scripts/verify-release.mjs
+        env:
+          WORKSPACE_PLUGIN_ARCHIVE: ${{ github.workspace }}/artifacts/packages/workspace-plugin-preview.zip
+      - name: Record the verified source
+        run: |
+          printf '{"commit":"%s","ref":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_RUN_ID" \
+            > artifacts/packages/verified-source.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-release
+          path: |
+            artifacts/packages/workspace-plugin-preview.zip
+            artifacts/packages/workspace-manifest.json
+            artifacts/packages/SHA256SUMS
+            artifacts/packages/verified-source.json
+            artifacts/installed-package-acceptance.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: release-gate-failure
+          path: |
+            artifacts/installed-package-acceptance.json
+            artifacts/installed-plugin-failure.png
+          if-no-files-found: ignore
+          retention-days: 7

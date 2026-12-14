@@ -106,6 +106,13 @@ Before publishing a newly built combined package, set `HERMES_NATIVE_ROOT` and
 disposable home and rejects failed acceptance or a changed archive digest. It
 writes `artifacts/installed-package-acceptance.json`; it never publishes a release
 or changes an owner's installation. CI runs the same command after packaging.
+For a deploy, run the **Release gate** workflow on the commit to deploy
+(`gh workflow run release-gate.yml --ref main`). It packages once, runs this
+acceptance on that archive and uploads it as the `verified-release` artifact with
+its manifest, checksums, evidence and `verified-source.json`. Download that
+artifact (`gh run download <run> -n verified-release`), confirm the evidence says
+`"passed": true` and its `package_sha256` matches the archive, and install those
+bytes. Do not rebuild the package on the deploying machine.
 The historical Python-runtime rollback check needs repository history containing
 `b642ccef86511814223e9c4443fc48f639965b47`. It uses that exact Python payload with
 the candidate's web assets and dependencies; it does not certify the old web UI.

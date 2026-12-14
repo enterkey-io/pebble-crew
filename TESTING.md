@@ -31,7 +31,7 @@ No red evidence, no new test. Mutations stay local and are never committed.
 - UI standards: `npm run check:ui` in the check job, and the UI decision record in `ui-standards.yml`.
 - Secret scan of the tracked tree with gitleaks 8.30.1. Content digests and the RFC 6455 sample WebSocket nonce are allowlisted in `.gitleaks.toml`.
 - One e2e smoke per product: the sign-in gate plus one core write path (create a project or task and see it show up). The full e2e suite runs nightly or before a release on the Mac mini (self-hosted runner or Herdr cron, Alina's call), never as a scheduled GitHub Action.
-- Cancel superseded runs. No full re-run on main after merge: the PR run already tested that code, as long as the branch is up to date with main when it merges (require that, or the PR run tested a different tree). There is no deploy workflow. Release publishing stays a maintainer action.
+- Cancel superseded runs. No full re-run on main after merge: the PR run already tested that code, as long as the branch is up to date with main when it merges (require that, or the PR run tested a different tree). There is no deploy workflow. The on-demand Release gate workflow verifies the exact package a deploy installs (see docs/UPDATES.md); it never deploys. Release publishing stays a maintainer action.
 - A same-repository pull request squash-merges once `check`, `secret scan`, and `UI decision record` are green, the pull request is not a draft, it targets the default branch, it is up to date, and it is not labeled `hold`. Fork pull requests stay open. The auto-merge workflow on the default branch is the one that merges, so this starts after that workflow is on the default branch.
 
 ## Ongoing
