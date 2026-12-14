@@ -40,6 +40,43 @@
   --app-bottom-inset: 0px;
 }
 
+/* Safe areas (DESIGN.md, Safe areas). This is the one place that reads the device's
+   insets; every screen uses what is defined here instead.
+   - The status band, a static element at the top of index.html, owns the status bar
+     zone: an opaque, full-width strip in the colour of the screen under it. iOS 26
+     blurs about 105 pt down from the top of an installed app unless a fixed, opaque,
+     full-width box covers its top edge; the band is that box, so nothing blurs.
+   - Full-screen surfaces (phone pages, details, sheets, full-screen dialogs) reserve
+     the zones with the `safe-screen` utilities below. Overlays sit above the band
+     (z-index 50), so a dimmed overlay dims it too and a full-screen sheet paints its
+     own top. */
+:root {
+  /* Screens clear the band by this height; nothing else reads the top inset. */
+  --status-band-height: var(--app-safe-top);
+  --status-surface: var(--background);
+}
+:root:has(.pc-phone-pages[data-navigation-open='true']) {
+  --status-surface: var(--rail);
+}
+.pc-status-band {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: var(--status-band-height);
+  background: var(--status-surface);
+  pointer-events: none;
+}
+@utility safe-screen {
+  padding-top: var(--status-band-height);
+  padding-bottom: var(--app-bottom-inset);
+}
+@utility safe-screen-top {
+  padding-top: var(--status-band-height);
+}
+@utility safe-screen-bottom {
+  padding-bottom: var(--app-bottom-inset);
+}
+
 /* Neutral owner bubbles use the theme's bubble tokens instead of the avatar color. */
 :root[data-chat-bubbles='neutral'] {
   --owner-bubble-background: var(--bubble-owner);

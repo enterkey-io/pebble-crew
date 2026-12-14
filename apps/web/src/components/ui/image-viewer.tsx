@@ -397,7 +397,7 @@ export default function ImageViewerContent({
         </div>
       )}
       <IconButton
-        className={`absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] rounded-full bg-black/40 backdrop-blur-md ${controlClassName}`}
+        className={`absolute top-[calc(var(--status-band-height)+0.5rem)] right-[max(0.5rem,env(safe-area-inset-right))] rounded-full bg-black/40 backdrop-blur-md ${controlClassName}`}
         label={video ? 'Close video' : 'Close image'}
         icon={X}
         size="icon-lg"

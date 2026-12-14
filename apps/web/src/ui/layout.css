@@ -662,7 +662,6 @@
 }
 .pc-details-slot[data-phone] > .pc-details-fixed {
   width: 100%;
-  padding-block: var(--app-safe-top) var(--app-bottom-inset);
   background: var(--details);
 }
 .pc-details {
@@ -908,7 +907,7 @@
 /* Phone: a full sheet with the chips on top and the field at the bottom (DESIGN.md, Search). */
 @media (max-width: 767px) {
   .pc-search-command {
-    padding-top: calc(var(--app-safe-top, 0px) + 8px);
+    padding-top: calc(var(--status-band-height) + 8px);
   }
   .pc-search-filters {
     order: 1;

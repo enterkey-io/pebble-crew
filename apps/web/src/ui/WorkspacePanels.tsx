@@ -131,7 +131,12 @@ export function WorkspacePanels({
         groupResizeBehavior="preserve-pixel-size"
       >
         <aside
-          className={phone ? 'pc-mobile-navigation outline-none' : 'pc-rail sidebar'}
+          className={
+            phone
+              ? // When the page scrolls the list, its sticky header and footer clear the insets.
+                `pc-mobile-navigation outline-none ${nativeSidebarScroll ? '' : 'safe-screen'}`
+              : 'pc-rail sidebar'
+          }
           data-folded={folded || undefined}
           role={phone ? 'region' : 'complementary'}
           tabIndex={phone ? -1 : undefined}
@@ -158,7 +163,9 @@ export function WorkspacePanels({
       <ResizablePanel
         id="conversation-panel"
         minSize={phone ? 0 : 360}
-        className={phone ? 'pc-mobile-conversation' : 'relative isolate flex min-h-0 min-w-0'}
+        className={
+          phone ? 'pc-mobile-conversation safe-screen' : 'relative isolate flex min-h-0 min-w-0'
+        }
         style={{ overflow: 'clip' }}
         aria-hidden={phone ? navigationOpen : undefined}
         inert={phone && navigationOpen}

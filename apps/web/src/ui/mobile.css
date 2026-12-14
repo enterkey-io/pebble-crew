@@ -9,7 +9,6 @@
 .pc-mobile-conversation {
   position: absolute;
   inset: 0;
-  padding-block: var(--app-safe-top) var(--app-bottom-inset);
   isolation: isolate;
   display: flex;
   flex-direction: column;
@@ -195,7 +194,6 @@ body:has(.pc-phone-pages[data-native-sidebar-scroll]) {
   width: 100vw;
   flex: none;
   min-height: var(--app-viewport-height, 100dvh);
-  padding-block: 0;
 }
 .pc-phone-pages[data-native-sidebar-scroll] .pc-mobile-conversation {
   height: var(--app-viewport-height, 100dvh);
@@ -220,7 +218,7 @@ body:has(.pc-phone-pages[data-native-sidebar-scroll]) {
 }
 .pc-phone-pages[data-native-sidebar-scroll] .pc-rail-top {
   top: 0;
-  padding-top: var(--app-safe-top);
+  padding-top: var(--status-band-height);
 }
 .pc-phone-pages[data-native-sidebar-scroll] .pc-rail-footer {
   position: sticky;

@@ -106,6 +106,24 @@ for (const path of frontendFiles.filter(
     `${path}: use motion tokens from ui/motion.ts (spring, fade, useTransitions), not literal durations, easings or spring constants.`,
   );
 }
+// DESIGN.md, Safe areas: foundation.css is the one place that reads the top inset. Every
+// screen clears the status band with the safe-screen utilities or --status-band-height.
+const topInset = /--app-safe-top|safe-area-inset-top/;
+for (const path of frontendFiles.filter(
+  (path) =>
+    /\.(tsx?|css)$/.test(path) &&
+    !/\.test\.tsx?$/.test(path) &&
+    path !== 'apps/web/src/ui/foundation.css',
+)) {
+  requireRule(
+    !topInset.test(read(path)),
+    `${path}: clear the status bar with the safe-screen utilities or --status-band-height from ui/foundation.css, not the raw top inset.`,
+  );
+}
+requireRule(
+  read('apps/web/index.html').includes('class="pc-status-band"'),
+  'apps/web/index.html must carry the static status band that owns the status bar zone (DESIGN.md, Safe areas).',
+);
 const railParts = [
   'avatars',
   'roster',
