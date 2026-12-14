@@ -3,7 +3,7 @@ import { installFixture, emit } from './fixtures';
 
 test.use({ serviceWorkers: 'block' });
 for (const theme of ['dark', 'light']) {
-  test(`empty composer offers voice and typing changes the same circular action to Send in ${theme}`, async ({
+  test(`empty composer folds its action away, typing grows the same circle into Send, and calls start from the header in ${theme}`, async ({
     page,
     context,
   }, info) => {
@@ -44,10 +44,18 @@ for (const theme of ['dark', 'light']) {
         ? 'rgb(38, 37, 44) 0px 0px 0px 1px inset'
         : 'rgb(230, 229, 234) 0px 0px 0px 1px inset',
     );
-    const voice = page.getByRole('button', { name: 'Voice chat', exact: true });
+    // Calls start from the chat header now, like the reference (DESIGN.md, Chat header).
+    const voice = page
+      .locator('[data-slot="chat-header"]')
+      .getByRole('button', { name: 'Voice chat', exact: true });
     await expect(voice).toBeEnabled();
-    const action = await voice.elementHandle();
-    const bounds = (await voice.boundingBox())!;
+    const folded = page.locator('[data-slot="prompt-input"] [data-action]');
+    await expect(folded).toHaveAttribute('data-idle', 'true');
+    await expect(folded).toHaveAttribute('aria-hidden', 'true');
+    await expect(folded).toBeDisabled();
+    await expect.poll(async () => (await folded.boundingBox())?.width ?? 0).toBeLessThan(1);
+    await expect(frame.getByRole('button', { name: /Voice chat|Send message/ })).toHaveCount(0);
+    const action = await folded.elementHandle();
     const plus = page.getByRole('button', { name: 'Add attachment', exact: true });
     const readGeometry = async (primary: typeof plus) => {
       const [bar, attachment, action] = await Promise.all([
@@ -58,7 +66,7 @@ for (const theme of ['dark', 'light']) {
       const center = (box: { y: number; height: number }) => box.y + box.height / 2;
       return { bar: bar!, attachment: center(attachment!), action: center(action!) };
     };
-    const singleLine = await readGeometry(voice);
+    const singleLine = await readGeometry(plus);
     const expectFixedControls = async (primary: typeof plus) => {
       const current = await readGeometry(primary);
       const bottom = ({ y, height }: typeof singleLine.bar) => y + height;
@@ -93,7 +101,7 @@ for (const theme of ['dark', 'light']) {
       path: info.outputPath(`composer-voice-${theme}.png`),
       animations: 'disabled',
     });
-    await expectFixedControls(voice);
+    await expectFixedControls(plus);
     await frame.screenshot({
       path: info.outputPath(`composer-one-line-${theme}.png`),
       animations: 'disabled',
@@ -103,10 +111,15 @@ for (const theme of ['dark', 'light']) {
     const send = page.getByRole('button', { name: 'Send message', exact: true });
     await expect(send).toBeEnabled();
     expect(await send.evaluate((node, before) => node === before, action)).toBe(true);
-    expect(await send.boundingBox()).toEqual(bounds);
-    await expect(page.getByRole('button', { name: 'Voice chat', exact: true })).toHaveCount(0);
+    await expect(send).not.toHaveAttribute('data-idle');
+    await expect
+      .poll(async () => {
+        const box = (await send.boundingBox())!;
+        return Math.round(box.width) === Math.round(box.height) && box.width >= 36;
+      })
+      .toBe(true);
+    await expect(voice).toBeVisible();
     await expect(send.locator('[data-glyph="send"]')).toHaveCSS('opacity', '1');
-    await expect(send.locator('[data-glyph="voice"]')).toHaveCSS('opacity', '0');
     await page.screenshot({
       path: info.outputPath(`composer-send-${theme}.png`),
       animations: 'disabled',
@@ -115,7 +128,7 @@ for (const theme of ['dark', 'light']) {
     await field.fill('Send this message\nwith a second line\nand a third.');
     await expect
       .poll(async () => (await frame.boundingBox())!.height)
-      .toBeGreaterThan(bounds.height + 4);
+      .toBeGreaterThan(singleLine.bar.height + 4);
     await frame.screenshot({
       path: info.outputPath(`composer-multiline-${theme}.png`),
       animations: 'disabled',
@@ -128,8 +141,8 @@ for (const theme of ['dark', 'light']) {
     await expectFixedControls(send);
     await field.fill('   ');
     await field.blur();
-    await expect(voice).toBeEnabled();
-    await expectFixedControls(voice);
+    await expect(folded).toHaveAttribute('data-idle', 'true');
+    await expectFixedControls(plus);
     await voice.click();
     await expect(page.getByRole('dialog', { name: /Edit/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Use saved key', exact: true })).toBeVisible();

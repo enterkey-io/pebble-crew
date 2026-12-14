@@ -44,11 +44,9 @@ export function ConversationInput({
   running,
   stopping,
   uploads,
-  voice,
   onEdit,
   onSend,
   onStop,
-  onVoice,
   beforeAction,
   quote,
   onClearQuote,
@@ -66,11 +64,9 @@ export function ConversationInput({
   running: boolean;
   stopping: boolean;
   uploads: ReturnType<typeof useUploads>;
-  voice: boolean;
   onEdit: (value: string) => void;
   onSend: (command?: string) => void;
   onStop: () => void;
-  onVoice: () => void;
   beforeAction?: ReactNode;
   /** A reply quote shown above the field and sent with the message. */
   quote?: ReplyQuote | undefined;
@@ -99,7 +95,6 @@ export function ConversationInput({
   useComposerSize(field, value, conversation, active);
   const hasMessage = !!value.trim() || uploads.files.length > 0;
   const composing = focused || hasMessage;
-  const voiceAction = !running && !hasMessage && target?.kind === 'bot' && voice;
   return (
     <>
       {target?.kind === 'bot' && (
@@ -206,17 +201,16 @@ export function ConversationInput({
               ? stopping
                 ? 'stopping'
                 : 'stop'
-              : voiceAction
-                ? 'voice'
-                : 'send'
+              : hasMessage || running
+                ? 'send'
+                : 'idle'
           }
           disabled={
             running && !composing
               ? stopping || blocked
-              : !target || (!voiceAction && !hasMessage) || !uploads.ready || busy || blocked
+              : !target || !hasMessage || !uploads.ready || busy || blocked
           }
           onStop={onStop}
-          onVoice={onVoice}
         />
       </PromptInputFrame>
     </>

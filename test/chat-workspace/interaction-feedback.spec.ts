@@ -122,13 +122,17 @@ test('the composer action changes meaning immediately and crossfades only its gl
   page,
   context,
 }) => {
-  await installFixture(context, { messages: [], voice: true });
+  await installFixture(context, { messages: [] });
   await page.goto('/');
-  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-  await page.getByLabel('Message', { exact: true }).blur();
-  const send = page.getByRole('button', { name: 'Voice chat', exact: true });
-  await expect(send).toBeEnabled();
-  await send.focus();
+  const field = page.getByLabel('Message', { exact: true });
+  await expect(field).toBeEnabled();
+  await field.focus();
+  // While a reply runs, the focused composer offers Send; leaving it turns the
+  // same circle into Stop.
+  await emit(page, 'message.start');
+  const send = page.getByRole('button', { name: 'Send message', exact: true });
+  await expect(send).toBeVisible();
+  await send.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
   const button = (await send.elementHandle())!;
   const before = (await send.boundingBox())!;
   const frames = page.evaluate(async () => {
@@ -141,10 +145,9 @@ test('the composer action changes meaning immediately and crossfades only its gl
     }
     return opacity;
   });
-  await emit(page, 'message.start');
+  await field.blur();
   const stop = page.getByRole('button', { name: 'Stop', exact: true });
   await expect(stop).toBeEnabled();
-  expect(await button.evaluate((node) => node === document.activeElement)).toBe(true);
   expect(await stop.evaluate((node, original) => node === original, button)).toBe(true);
   const after = (await stop.boundingBox())!;
   expect(after).toEqual(before);
@@ -249,6 +252,8 @@ test('a held send gesture still sends once when a run starts and never turns int
     const previous = sends;
     const send = page.getByRole('button', { name: 'Send message', exact: true });
     await expect(send).toBeEnabled();
+    // Typing grows the action in; press where it settles.
+    await send.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
     await send.focus();
     if (gesture === 'pointer') {
       const bounds = (await send.boundingBox())!;
@@ -279,7 +284,7 @@ test('a new run interrupts settlement and a failed stop restores its actual acti
   await emit(page, 'tool.start', { name: 'read_file' });
   await expect(page.locator('.pc-activity')).toHaveCSS('opacity', '1');
   await emit(page, 'message.complete', { status: 'done' });
-  await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="prompt-input"] [data-action="send"]')).toBeAttached();
   await emit(page, 'message.start');
   await emit(page, 'tool.start', { name: 'terminal' });
   await expect(page.locator('.pc-activity')).toHaveText('Running a command');

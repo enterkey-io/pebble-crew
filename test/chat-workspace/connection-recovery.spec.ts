@@ -77,6 +77,8 @@ test('reconnecting keeps composer controls, typography, focus and the editable d
   await expect(field).toBeEnabled();
   await expect(attachment).toBeEnabled();
   await field.fill('Draft');
+  // Typing grows Send in beside the field; measure once it has settled.
+  await send.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
   const fieldNode = (await field.elementHandle())!;
   const attachmentNode = (await attachment.elementHandle())!;
   const actionNode = (await send.elementHandle())!;
@@ -127,7 +129,8 @@ test('reconnecting keeps composer controls, typography, focus and the editable d
     await expect(field).toBeEnabled();
     await expect(field).toBeFocused();
     await expect(attachment).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Voice chat', exact: true })).toHaveCount(0);
+    // The header's Call waits for the connection like every chat action.
+    await expect(page.getByRole('button', { name: 'Voice chat', exact: true })).toBeDisabled();
     await expect(send).toBeDisabled();
     await page.keyboard.type(' offline');
     await expect(field).toHaveValue('Draft offline');

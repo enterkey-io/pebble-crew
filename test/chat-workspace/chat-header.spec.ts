@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { installFixture } from './fixtures';
+import { emit, installFixture } from './fixtures';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -103,4 +103,34 @@ test('on a phone, a long title stays centered while it truncates, even beside an
     expect(Math.abs(pill.x + pill.width / 2 - width / 2)).toBeLessThanOrEqual(1);
     expect(pill.x).toBeGreaterThanOrEqual(backBox.x + backBox.width);
   }
+});
+
+test('Call is a round glass button at the right of the header and waits while a reply runs', async ({
+  page,
+  context,
+}, info) => {
+  await installFixture(context, { voice: true, messages: [] });
+  await page.goto('/');
+  const header = page.locator('[data-slot="chat-header"]');
+  const call = header.getByRole('button', { name: 'Voice chat', exact: true });
+  await expect(call).toBeEnabled();
+  await expect(
+    page.locator('[data-slot="prompt-input"]').getByRole('button', { name: 'Voice chat' }),
+  ).toHaveCount(0);
+  const [box, pill, bar] = await Promise.all([
+    call.boundingBox(),
+    header.locator('.pc-chat-identity').boundingBox(),
+    header.boundingBox(),
+  ]);
+  const size = info.project.use.isMobile ? 44 : 36;
+  expect(Math.round(box!.width)).toBe(size);
+  expect(Math.round(box!.height)).toBe(size);
+  expect(box!.x).toBeGreaterThan(pill!.x + pill!.width);
+  // Rightmost in the header, inside its padding.
+  expect(bar!.x + bar!.width - (box!.x + box!.width)).toBeLessThanOrEqual(24.5);
+  expect(await call.evaluate((node) => getComputedStyle(node).borderRadius)).not.toBe('0px');
+  await emit(page, 'message.start');
+  await expect(call).toBeDisabled();
+  await emit(page, 'message.complete', { status: 'done' });
+  await expect(call).toBeEnabled();
 });

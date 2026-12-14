@@ -1,6 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { installWorkFixture } from './work-fixture';
+import { settledAction } from './composer-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function navigation(page: Page, info: TestInfo) {
@@ -29,6 +30,7 @@ for (const theme of ['light', 'dark']) {
     await page.getByLabel('Message', { exact: true }).fill('A draft');
     const action = page.getByRole('button', { name: 'Send message', exact: true });
     await expect(action).toBeEnabled();
+    await settledAction(action);
     const geometry = await action.evaluate((node) => {
       const box = node.getBoundingClientRect(),
         style = getComputedStyle(node);

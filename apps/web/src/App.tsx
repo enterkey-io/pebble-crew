@@ -82,7 +82,7 @@ import type { DictationHandle } from './voice/Dictation';
 import { VoiceChat } from './voice/VoiceChat';
 import type { VoiceChatHandle } from './voice/VoiceChat';
 import type { VoiceSettingsRequest } from './voice/decode';
-import { File, Image, Inbox, Terminal } from 'lucide-react';
+import { File, Image, Inbox, Phone, Terminal } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { IconButton } from './components/ui/icon-button';
 import { Alert, AlertDescription } from './components/ui/alert';
@@ -3034,6 +3034,17 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                               }}
                             />
                           )}
+                          {selection?.kind === 'bot' && capabilities.voice && (
+                            <IconButton
+                              variant="glass"
+                              size="icon-float"
+                              label="Voice chat"
+                              icon={Phone}
+                              glyphSize="navigation"
+                              disabled={running || busy || actionBlocked}
+                              onClick={() => voicePanel.current?.open()}
+                            />
+                          )}
                         </div>
                       </header>
                       <ChatNotices>
@@ -3456,7 +3467,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                             running={running}
                             stopping={stopping}
                             uploads={uploads}
-                            voice={capabilities.voice}
                             onEdit={(value) => {
                               draftEdits.current++;
                               if (selected.current)
@@ -3464,7 +3474,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                             }}
                             onSend={(command) => void send(command)}
                             onStop={() => void stop()}
-                            onVoice={() => voicePanel.current?.open()}
                             quote={replyQuote}
                             onClearQuote={() => setReply(undefined)}
                             beforeAction={

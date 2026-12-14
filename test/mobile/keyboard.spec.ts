@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { installFixture, emit, history } from '../chat-workspace/fixtures';
+import { settledAction } from '../chat-workspace/composer-driver';
 test.use({ serviceWorkers: 'block' });
 
 async function readable(field: Locator) {
@@ -38,9 +39,9 @@ test('composer focus uses readable text without disabling user zoom or overflowi
   await input.tap();
   await input.fill('A mobile message');
   const field = (await input.boundingBox())!;
-  const send = (await page
-    .getByRole('button', { name: 'Send message', exact: true })
-    .boundingBox())!;
+  const send = (await (
+    await settledAction(page.getByRole('button', { name: 'Send message', exact: true }))
+  ).boundingBox())!;
   expect(send.width).toBeGreaterThanOrEqual(44);
   expect(send.height).toBeGreaterThanOrEqual(44);
   expect(Math.abs(field.y + field.height / 2 - (send.y + send.height / 2))).toBeLessThan(1);
