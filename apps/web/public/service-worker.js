@@ -46,24 +46,39 @@ globalThis.addEventListener('fetch', (event) => {
 });
 
 // Message alerts. The server sends only while no Pebble Crew window is in view.
-globalThis.addEventListener('push', (event) => {
+// They are declarative (web_push 8030): when this worker cannot run, Safari shows the
+// proposed notification and sets the badge itself. When it runs, it shows the same alert.
+function proposedAlert(event) {
   let message = {};
   try {
     message = event.data ? event.data.json() : {};
   } catch {
     message = {};
   }
-  const title = typeof message.title === 'string' && message.title ? message.title : 'Pebble Crew';
-  const body = typeof message.body === 'string' ? message.body : 'New message';
-  const profile = typeof message.profile === 'string' ? message.profile : '';
+  const proposed = message?.web_push === 8030 ? message.notification : undefined;
+  return proposed && typeof proposed === 'object' ? proposed : {};
+}
+globalThis.addEventListener('push', (event) => {
+  const alert = proposedAlert(event);
+  const title = typeof alert.title === 'string' && alert.title ? alert.title : 'Pebble Crew';
+  const body = typeof alert.body === 'string' ? alert.body : 'New message';
+  const profile = typeof alert.data?.profile === 'string' ? alert.data.profile : '';
+  const badge = Number.parseInt(alert.app_badge, 10);
+  const badging =
+    Number.isSafeInteger(badge) && badge > 0 && 'setAppBadge' in globalThis.navigator
+      ? globalThis.navigator.setAppBadge(badge).catch(() => undefined)
+      : Promise.resolve();
   event.waitUntil(
-    globalThis.registration.showNotification(title.slice(0, 80), {
-      body: body.slice(0, 240),
-      tag: typeof message.tag === 'string' ? message.tag : 'pebble',
-      icon: '/icons/pebble-192.png',
-      badge: '/icons/pebble-192.png',
-      data: { profile },
-    }),
+    Promise.all([
+      badging,
+      globalThis.registration.showNotification(title.slice(0, 80), {
+        body: body.slice(0, 240),
+        tag: typeof alert.tag === 'string' ? alert.tag : 'pebble',
+        icon: '/icons/pebble-192.png',
+        badge: '/icons/pebble-192.png',
+        data: { profile },
+      }),
+    ]),
   );
 });
 globalThis.addEventListener('notificationclick', (event) => {

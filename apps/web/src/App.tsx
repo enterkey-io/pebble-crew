@@ -138,6 +138,7 @@ import type { WorkspaceSnapshot as WorkspaceState, WorkspaceBot } from '@hermes-
 import type { Activity } from './avatar-lab/engine';
 import { avatarStatus } from './ui/avatar-status';
 import type { PebblePresence } from './ui/avatar-status';
+import { unreadChats, useAppBadge } from './notifications/app-badge';
 import { consumeChatLink, useMessageAlerts } from './notifications/use-message-alerts';
 
 type Row = Record<string, unknown>;
@@ -537,6 +538,15 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       avatarStatus({ state }) === 'active';
     avatarPresence[bot.profile] = { state, unread: Boolean(bot.unread) && !activeChat };
   }
+  useAppBadge(
+    workspace
+      ? unreadChats(
+          bots.map((bot) => bot.profile),
+          avatarPresence,
+          rooms,
+        )
+      : undefined,
+  );
   const [removedDraft, setRemovedDraft] = useState('');
   const rosterLoader = useRef(new RosterLoader());
   const workspaceRef = useRef(workspace);

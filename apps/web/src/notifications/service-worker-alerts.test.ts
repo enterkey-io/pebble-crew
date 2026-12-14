@@ -9,8 +9,10 @@ function worker(
   const handlers: Record<string, (event: unknown) => void> = {};
   const shown: { title: string; options: Record<string, unknown> }[] = [];
   const opened: string[] = [];
+  const badges: number[] = [];
   const saved: Record<string, string> = {};
   const scope = {
+    navigator: { setAppBadge: async (count: number) => badges.push(count) },
     location: { origin: 'https://crew.example.test' },
     addEventListener: (type: string, handler: (event: unknown) => void) =>
       (handlers[type] = handler),
@@ -38,19 +40,25 @@ function worker(
     handlers[type]!({ ...event, waitUntil: (promise: Promise<unknown>) => (work = promise) });
     await work;
   };
-  return { dispatch, shown, opened, saved };
+  return { dispatch, shown, opened, saved, badges };
 }
 
 describe('message alerts in the service worker', () => {
-  it('shows the Pebble and its reply', async () => {
-    const { dispatch, shown } = worker([]);
+  it('shows the declarative alert it receives and sets the app badge', async () => {
+    const { dispatch, shown, badges } = worker([]);
     await dispatch('push', {
       data: {
         json: () => ({
-          title: 'Arlo',
-          body: 'Three tasks are open.',
-          profile: 'arlo',
-          tag: 'arlo',
+          web_push: 8030,
+          mutable: true,
+          notification: {
+            title: 'Arlo',
+            body: 'Three tasks are open.',
+            tag: 'arlo',
+            navigate: 'https://crew.example.test/#chat=arlo',
+            data: { profile: 'arlo' },
+            app_badge: '3',
+          },
         }),
       },
     });
@@ -74,6 +82,8 @@ describe('message alerts in the service worker', () => {
       },
     });
     expect(shown[1]).toMatchObject({ title: 'Pebble Crew', options: { body: 'New message' } });
+    // Only a declarative alert's count reaches the badge.
+    expect(badges).toEqual([3]);
   });
 
   it('a tap opens that chat in a new window, or in the open app', async () => {
