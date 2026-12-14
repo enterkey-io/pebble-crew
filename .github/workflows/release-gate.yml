@@ -12,8 +12,6 @@ name: Release gate
 
 on:
   workflow_dispatch:
-  push: # TEMPORARY: prove the workflow before it reaches main; removed before merge.
-    branches: [claude/project-thread-carqis]
 
 permissions:
   contents: read
