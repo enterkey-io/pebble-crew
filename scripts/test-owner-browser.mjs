@@ -140,7 +140,15 @@ try {
         response.once('end', () =>
           response.statusCode === 200
             ? resolve()
-            : reject(new Error('Native installation preparation failed: ' + response.statusCode)),
+            : reject(
+                new Error(
+                  `Native installation preparation failed: ${response.statusCode}\n` +
+                    processes
+                      .map((p) => p.output())
+                      .join('\n')
+                      .slice(-3000),
+                ),
+              ),
         );
       },
     );
