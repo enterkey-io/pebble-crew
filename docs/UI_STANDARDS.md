@@ -66,8 +66,8 @@ photo-status dot. Photos use a square circular frame; every badge is centered
 halfway across its lower-right circumference. Pins, chat headers and other
 photo-avatar contexts use the same anchor.
 
-Unread navigation uses compact blue buttons at the top and bottom of the sidebar list
-when unread chats are outside the visible area. A button scrolls to the nearest
+Unread navigation uses compact pills ("3 unread ⌄", "1 needs you ⌄") at the top and bottom of the sidebar list
+when unread chats are outside the visible area; on a phone the lower one floats above the Search dock. A button scrolls to the nearest
 unread chat in that direction without opening it or marking it read. A visible
 pin or shortcut represents the same chat. Collapsed sections retain an unread
 dot on their heading. Keep the brand, account footer and iOS page scrolling intact.
@@ -816,3 +816,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: Search has kind chips (All, Pebbles, Messages, Crews, Files, Routines). An empty query lists your pebbles, then group chats. Device matches stay first; server results follow grouped by kind (Messages, Files, Routines), never repeating a pebble or crew already listed. On desktop the palette sits near the top, numbers the first nine pebbles ⌘1–9 and shows the keys in its footer. On a phone it is a full sheet: chips at the top, each result's kind on the right, and the field in a glass pill above the home indicator with a round close button. Shared `Chips` and the `palette` dialog size own the styling.
 - Why: Draft 2's approved search screens; the old dialog was a small centered box on both sizes with no filters.
 - Evidence: [Search sections](../apps/web/src/chat/search/sections.test.ts) unit tests (roster when empty, grouping without repeats, filters); the [search journey](../test/chat-workspace/search-pebbles-first.spec.ts) covers chips, ⌘2 and the phone sheet's geometry.
+
+### UI-unread-pill Offscreen unread chats show a counted pill
+
+- Date: 2026-12-14
+- Decision: The sidebar's offscreen signal is a rounded `popover` pill with the signal dot, a count and a chevron ("3 unread ⌄", "1 needs you ⌄"), replacing the filled blue "Unread messages" button. It counts distinct chats beyond the visible list in that direction; tapping still scrolls to the nearest one without opening it.
+- Why: Draft 2's phone home shows "N unread ⌄" floating above the search bar; a count says how much is waiting.
+- Evidence: The [sidebar unread](../test/chat-workspace/sidebar-unread.spec.ts) and [attention](../test/chat-workspace/attention-status.spec.ts) journeys find the pills by their counted names and check they stay between the header and the footer on desktop and phone.

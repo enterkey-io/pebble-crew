@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 type Direction = 'above' | 'below';
 type Signal = 'unread' | 'attention';
 type Destinations = Record<Signal, Record<Direction, HTMLElement | undefined>>;
+/** How many chats with each signal sit outside the visible list, by direction. */
+type Counts = Record<Signal, Record<Direction, number>>;
+const none = (): Counts => ({
+  unread: { above: 0, below: 0 },
+  attention: { above: 0, below: 0 },
+});
 
 export function useSidebarSignals({
   scroll,
@@ -22,10 +28,7 @@ export function useSidebarSignals({
     unread: { above: undefined, below: undefined },
     attention: { above: undefined, below: undefined },
   });
-  const [edges, setEdges] = useState({
-    unread: { above: false, below: false },
-    attention: { above: false, below: false },
-  });
+  const [edges, setEdges] = useState<Counts>(none);
   useEffect(() => {
     const list = scroll.current;
     const top = header.current;
@@ -41,6 +44,7 @@ export function useSidebarSignals({
         unread: { above: undefined, below: undefined },
         attention: { above: undefined, below: undefined },
       };
+      const next = none();
       for (const signal of ['unread', 'attention'] as const) {
         const visible = new Set<string>();
         const hidden: { key: string; element: HTMLElement; center: number }[] = [];
@@ -55,25 +59,29 @@ export function useSidebarSignals({
           if (center >= start && center <= end) visible.add(key);
           else hidden.push({ key, element, center });
         }
-        const next = destinations[signal];
+        const target = destinations[signal];
+        const counted = { above: new Set<string>(), below: new Set<string>() };
         let nearestAbove = -Infinity;
         let nearestBelow = Infinity;
         for (const item of hidden) {
           if (visible.has(item.key)) continue;
-          if (item.center < start && item.center > nearestAbove) {
-            nearestAbove = item.center;
-            next.above = item.element;
-          } else if (item.center > end && item.center < nearestBelow) {
-            nearestBelow = item.center;
-            next.below = item.element;
+          if (item.center < start) {
+            counted.above.add(item.key);
+            if (item.center > nearestAbove) {
+              nearestAbove = item.center;
+              target.above = item.element;
+            }
+          } else if (item.center > end) {
+            counted.below.add(item.key);
+            if (item.center < nearestBelow) {
+              nearestBelow = item.center;
+              target.below = item.element;
+            }
           }
         }
+        next[signal] = { above: counted.above.size, below: counted.below.size };
       }
       targets.current = destinations;
-      const next = {
-        unread: { above: !!destinations.unread.above, below: !!destinations.unread.below },
-        attention: { above: !!destinations.attention.above, below: !!destinations.attention.below },
-      };
       setEdges((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     };
     const schedule = () => {
@@ -125,33 +133,48 @@ export function useSidebarSignals({
     else list.scrollBy(options);
   }
   return {
-    unread: enabled ? edges.unread : { above: false, below: false },
-    attention: enabled ? edges.attention : { above: false, below: false },
+    unread: enabled ? edges.unread : { above: 0, below: 0 },
+    attention: enabled ? edges.attention : { above: 0, below: 0 },
     jump,
   };
 }
 
+/**
+ * A glass pill floating at the list's edge: "3 unread ⌄" (DESIGN.md, Unread pill).
+ * Tapping scrolls to the nearest such chat without opening it.
+ */
 export function SidebarSignalJump({
   kind,
   direction,
+  count,
   onClick,
 }: {
   kind: Signal;
   direction: Direction;
+  count: number;
   onClick: () => void;
 }) {
-  const Arrow = direction === 'above' ? ArrowUp : ArrowDown;
-  const label = kind === 'attention' ? 'Needs attention' : 'Unread messages';
+  const Chevron = direction === 'above' ? ChevronUp : ChevronDown;
+  const text =
+    kind === 'attention' ? `${count} need${count === 1 ? 's' : ''} you` : `${count} unread`;
   return (
     <div className={`pc-unread-jump pc-unread-jump-${direction}`}>
       <Button
+        variant="glass"
         size="sm"
-        className={`rounded-full shadow-sm ${kind === 'attention' ? 'bg-[var(--attention)] text-[var(--background)] hover:bg-[color-mix(in_srgb,var(--attention),var(--foreground)_10%)]' : 'bg-[color-mix(in_srgb,var(--unread),black_18%)] text-white hover:bg-[color-mix(in_srgb,var(--unread),black_28%)]'}`}
-        aria-label={`${label} ${direction}`}
+        className="h-9 gap-1.5 bg-popover px-3.5 hover:bg-popover"
         onClick={onClick}
       >
-        <Arrow aria-hidden="true" />
-        {label}
+        <span
+          className="status-dot size-2"
+          data-status={kind === 'attention' ? 'attention' : undefined}
+          aria-hidden="true"
+        />
+        {text}
+        <span className="sr-only">
+          {kind === 'attention' ? ` ${direction}` : ` messages ${direction}`}
+        </span>
+        <Chevron aria-hidden="true" />
       </Button>
     </div>
   );

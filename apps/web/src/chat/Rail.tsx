@@ -302,12 +302,14 @@ export function Rail({
           <SidebarSignalJump
             kind="attention"
             direction="above"
+            count={signals.attention.above}
             onClick={() => signals.jump('attention', 'above')}
           />
         ) : signals.unread.above ? (
           <SidebarSignalJump
             kind="unread"
             direction="above"
+            count={signals.unread.above}
             onClick={() => signals.jump('unread', 'above')}
           />
         ) : null}
@@ -398,12 +400,14 @@ export function Rail({
           <SidebarSignalJump
             kind="attention"
             direction="below"
+            count={signals.attention.below}
             onClick={() => signals.jump('attention', 'below')}
           />
         ) : signals.unread.below ? (
           <SidebarSignalJump
             kind="unread"
             direction="below"
+            count={signals.unread.below}
             onClick={() => signals.jump('unread', 'below')}
           />
         ) : null}

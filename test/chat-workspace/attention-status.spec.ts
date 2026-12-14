@@ -83,7 +83,7 @@ for (const theme of ['dark', 'light']) {
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
     if (info.project.use.isMobile)
       await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
-    const alert = page.getByRole('button', { name: 'Needs attention below', exact: true });
+    const alert = page.getByRole('button', { name: /^\d+ needs? you below$/ });
     await expect(alert).toBeVisible();
     await page.screenshot({
       path: info.outputPath(`gold-alert-${theme}.png`),

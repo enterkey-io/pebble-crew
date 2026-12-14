@@ -90,8 +90,8 @@ for (const theme of ['dark', 'light']) {
         );
       }
       if (installed) await expect(page.locator('[data-native-sidebar-scroll]')).toHaveCount(1);
-      const above = page.getByRole('button', { name: 'Unread messages above', exact: true });
-      const below = page.getByRole('button', { name: 'Unread messages below', exact: true });
+      const above = page.getByRole('button', { name: /^\d+ unread messages above$/ });
+      const below = page.getByRole('button', { name: /^\d+ unread messages below$/ });
       await exposed(below, page);
       await expect(above).toHaveCount(0);
 
@@ -178,7 +178,7 @@ test('a visible pin or shortcut suppresses offscreen alerts for the same unread 
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile)
     await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
-  const jumps = page.getByRole('button', { name: /^Unread messages (above|below)$/ });
+  const jumps = page.getByRole('button', { name: /^\d+ unread messages (above|below)$/ });
   await expect(page.locator('.pc-pin [aria-label="Unread messages"]')).toBeVisible();
   await expect(jumps).toHaveCount(0);
   await page
@@ -210,9 +210,7 @@ test('the pinned unread badge determines visibility even while its title is stil
     const badge = list.querySelector('.pc-pin .avatar-status')!.getBoundingClientRect();
     list.scrollTop = badge.bottom - list.getBoundingClientRect().top + 1;
   });
-  await expect(
-    page.getByRole('button', { name: 'Unread messages above', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^\d+ unread messages above$/ })).toBeVisible();
   const mica = page
     .locator('.pc-pin')
     .filter({ has: page.getByRole('button', { name: /^Mica .*Bot Chat$/ }) });

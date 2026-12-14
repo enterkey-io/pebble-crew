@@ -2,9 +2,9 @@
 
 ## Sidebar on phone {#sidebar-phone}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/chat/rail/SearchDock.tsx`, `apps/web/src/ui/OrganizationRail.tsx`, `apps/web/src/ui/mobile.css`
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/chat/rail/SearchDock.tsx`, `apps/web/src/ui/OrganizationRail.tsx`, `apps/web/src/ui/sidebar-unread.tsx`, `apps/web/src/ui/mobile.css`
 - **Anatomy:** The home screen, top to bottom: your photo (account button) on the left, the centered wordmark, + on the right. Then the Chat/Tasks switch when Tasks is on, the pins row, the sections with their rows, and the floating full-width search bar at the bottom. The swoosh sits behind it all.
-- **States:** default (no row or pin looks selected), scrolled (the header turns to glass), a reordering drag, empty (no pebbles yet: one row to create the first), and offline (the badge on your photo turns grey).
+- **States:** default (no row or pin looks selected), unread or attention offscreen (a "3 unread ⌄" pill floats above the search bar, or "⌃" below the header; tapping scrolls to the nearest one), scrolled (the header turns to glass), a reordering drag, empty (no pebbles yet: one row to create the first), and offline (the badge on your photo turns grey).
 - **Light and dark:** a black or cool-white page with the `rail` tone behind the list. The swoosh is dim in dark and a pale lavender in light.
 - **Phone and desktop:** phone only. Desktop uses the persistent sidebar.
 - **Motion:** opening a chat pushes it in from the right while home moves back 30% and dims. Swipe back follows the finger. Rows rise in with `motion-stagger` on first load.
