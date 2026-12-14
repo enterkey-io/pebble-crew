@@ -20,6 +20,9 @@ from bot_web.web_push import WebPush, allowed_endpoint, encrypt
 from bot_web.workspace import WorkspaceStore
 
 APPLE = 'https://web.push.apple.com/QGuQyavXutnMH8j6jiE6Gi'
+# No message text, and a tap opens Arlo's chat even when the service worker cannot run.
+ARLO = [{'title': 'Arlo', 'body': 'New message from Arlo', 'tag': 'arlo', 'lang': 'en', 'dir': 'ltr',
+         'navigate': 'https://crew.example.test/#chat=arlo', 'data': {'profile': 'arlo'}}]
 
 
 def b64(data):
@@ -103,12 +106,20 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
     def received(self):
         return [self.device.decrypt(req.data) for req in self.posts]
 
+    def shown(self):
+        """The notification each declarative push message proposes."""
+        messages = self.received()
+        self.assertTrue(all(message['web_push'] == 8030 and message['mutable'] for message in messages))
+        return [message['notification'] for message in messages]
+
     async def test_subscribing_confirms_with_a_first_alert_and_keeps_the_key(self):
         config = await self.push.invoke('push.config', {})
         self.assertEqual(len(base64.urlsafe_b64decode(config['public_key'] + '=')), 65)
         self.assertEqual((await self.push.invoke('push.subscribe', self.device.params()))['devices'], 1)
-        self.assertEqual(self.received(), [{'title': 'Pebble Crew', 'body': 'Alerts are on for new messages.',
-                                            'tag': 'pebble-alerts'}])
+        self.assertEqual(self.received(), [{'web_push': 8030, 'mutable': True, 'notification': {
+            'title': 'Pebble Crew', 'body': 'Alerts are on for new messages.', 'tag': 'pebble-alerts',
+            'lang': 'en', 'dir': 'ltr', 'navigate': 'https://crew.example.test/', 'data': {'profile': ''}},
+            'title': 'Pebble Crew', 'body': 'Alerts are on for new messages.', 'tag': 'pebble-alerts', 'profile': ''}])
         headers = dict(self.posts[0].header_items())
         self.assertEqual(headers['Content-encoding'], 'aes128gcm')
         self.assertNotIn('Topic', headers)  # Apple refused it with BadWebPushTopic.
@@ -145,9 +156,11 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         await self.push.reply({**reply, 'session_id': 'unknown'})
         await self.push.reply({**reply, 'payload': {'text': 'NO_REPLY'}})
         await self.push.reply({**reply, 'payload': {'text': '[PEBBLE_NO_REPLY]'}})
-        self.assertEqual(self.received(), [{'title': 'Arlo', 'body': 'New message from Arlo',
-                                            'profile': 'arlo', 'tag': 'arlo'}])
+        self.assertEqual(self.shown(), ARLO)
         self.assertNotIn('Three tasks', json.dumps(self.received()))
+        # A phone still running the previous service worker reads the top-level copy.
+        self.assertEqual({key: self.received()[0][key] for key in ('title', 'body', 'tag', 'profile')},
+                         {'title': 'Arlo', 'body': 'New message from Arlo', 'tag': 'arlo', 'profile': 'arlo'})
 
     async def test_messages_without_a_reply_event_alert_once_and_owner_messages_do_not(self):
         now = [1000.0]
@@ -164,8 +177,7 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         await check()
         self.assertEqual(self.posts, [])  # Waits one check for a reply event.
         await check()
-        self.assertEqual(self.received(), [{'title': 'Arlo', 'body': 'New message from Arlo',
-                                            'profile': 'arlo', 'tag': 'arlo'}])
+        self.assertEqual(self.shown(), ARLO)
         self.posts.clear()
         await check(600)
         self.push.owner_sent('live-arlo')
@@ -197,7 +209,7 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         await self.push.check_roster()
         now[0] += 30
         await self.push.check_roster()
-        self.assertEqual([alert['body'] for alert in self.received()], ['New message from Arlo'] * 2)
+        self.assertEqual([alert['body'] for alert in self.shown()], ['New message from Arlo'] * 2)
 
     async def test_a_window_in_view_on_one_device_holds_alerts_for_every_device(self):
         await self.push.invoke('push.subscribe', self.device.params())
@@ -216,6 +228,26 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         self.push.viewers['desktop'] = 0
         await self.push.reply(reply)
         self.assertEqual(len(self.posts), 2)
+
+    async def test_alerts_carry_the_unread_chat_count_for_the_app_badge(self):
+        counts = [3]
+
+        async def unread():
+            if isinstance(counts[0], Exception):
+                raise counts[0]
+            return counts[0]
+
+        self.push.unread = unread
+        await self.push.invoke('push.subscribe', self.device.params())
+        self.assertNotIn('app_badge', self.shown()[0])  # The sign-up note leaves the badge alone.
+        self.posts.clear()
+        reply = {'type': 'message.complete', 'session_id': 'live-arlo', 'payload': {'text': 'Done.'}}
+        await self.push.reply(reply)
+        counts[0] = 0  # The roster has not caught up with this reply yet.
+        await self.push.reply(reply)
+        counts[0] = RuntimeError('snapshot failed')
+        await self.push.reply(reply)
+        self.assertEqual([alert.get('app_badge') for alert in self.shown()], ['3', '1', None])
 
     async def test_one_signed_token_is_reused_for_an_hour(self):
         first = self.push._authorization(APPLE)
@@ -245,7 +277,7 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
             if self.posts:
                 break
         task.cancel()
-        self.assertEqual(self.received()[-1]['body'], 'New message from Arlo')
+        self.assertEqual(self.shown()[-1]['body'], 'New message from Arlo')
         self.assertEqual(len(self.native.listeners), 1)
 
 

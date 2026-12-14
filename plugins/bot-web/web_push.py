@@ -3,6 +3,10 @@
 The signing key and the list of devices stay in the workspace database. Each alert is
 encrypted for its device (RFC 8291), so the push service that delivers it cannot read it.
 An alert is sent only while no Pebble Crew window is in view.
+
+Alerts use the declarative Web Push format (web_push 8030), so Safari can show one and set
+the Home Screen badge even when it cannot start the service worker. It is mutable: the
+service worker still shows it when it runs, and other browsers read the same JSON there.
 """
 import asyncio
 import base64
@@ -63,9 +67,24 @@ def encrypt(payload, p256dh, auth, *, local=None, salt=None):
     return salt + struct.pack('!IB', 4096, len(sender)) + sender + body
 
 
+def alert(origin, title, body, *, tag, profile='', badge=None):
+    """One declarative push message (W3C Push API, declarative push message)."""
+    notification = {'title': title[:80], 'body': body[:240], 'tag': tag, 'lang': 'en', 'dir': 'ltr',
+                    'navigate': f'{origin}/#chat={profile}' if profile else f'{origin}/',
+                    'data': {'profile': profile}}
+    if badge is not None:
+        notification['app_badge'] = str(badge)
+    # The top-level copies serve service workers installed before this format; a phone
+    # keeps its old worker until the app is next opened. Declarative parsing ignores them.
+    return {'web_push': 8030, 'mutable': True, 'notification': notification,
+            'title': notification['title'], 'body': notification['body'], 'tag': tag, 'profile': profile}
+
+
 class WebPush:
-    def __init__(self, store, ops, native, origin):
+    def __init__(self, store, ops, native, origin, unread=None):
         self.store, self.ops, self.native, self.origin = store, ops, native, origin
+        # How many chats are unread, for the app badge; None leaves the badge alone.
+        self.unread = unread
         # Each open window reports separately; any one in view holds alerts for all devices.
         self.viewers = {}
         self.counts = {}
@@ -198,8 +217,8 @@ class WebPush:
                                       'p256dh=excluded.p256dh, auth=excluded.auth',
                                       (endpoint, params['p256dh'], params['auth'], int(time.time())))
             device = [(endpoint, params['p256dh'], params['auth'])]
-            sent = await self.send({'title': 'Pebble Crew', 'body': 'Alerts are on for new messages.',
-                                    'tag': 'pebble-alerts'}, device)
+            sent = await self.send(alert(self.origin, 'Pebble Crew', 'Alerts are on for new messages.',
+                                         tag='pebble-alerts'), device)
             if not sent:
                 with self.store.db:
                     self.store.db.execute('DELETE FROM push_devices WHERE endpoint=?', (endpoint,))
@@ -240,8 +259,20 @@ class WebPush:
         # Never put message text in an alert: Web Push encryption is fixed to P-256 ECDH and
         # AES-128 (RFC 8291) and payloads pass through Apple/Google push services. The app
         # reads the message itself over post-quantum TLS when opened.
-        name = await self._name(profile)
-        await self.send({'title': name, 'body': f'New message from {name}', 'profile': profile, 'tag': profile})
+        await self._alert(profile, await self._name(profile))
+
+    async def _badge(self):
+        if not self.unread:
+            return None
+        try:
+            # This chat is unread even if the roster has not caught up with it yet.
+            return max(1, int(await self.unread()))
+        except Exception:
+            return None  # The alert still goes out; the badge waits for the app.
+
+    async def _alert(self, profile, name):
+        await self.send(alert(self.origin, name, f'New message from {name}', tag=profile, profile=profile,
+                              badge=await self._badge()))
 
     async def check_roster(self):
         """Messages that arrived without a live reply event, such as scheduled check-ins.
@@ -262,8 +293,7 @@ class WebPush:
             del self.pending[profile]
             if self.active.get(profile, float('-inf')) >= since - QUIET_SECONDS or profile not in rows:
                 continue
-            name = rows[profile].get('name') or profile
-            await self.send({'title': name, 'body': f'New message from {name}', 'profile': profile, 'tag': profile})
+            await self._alert(profile, rows[profile].get('name') or profile)
 
     async def watch(self):
         events = asyncio.Queue(maxsize=500)
