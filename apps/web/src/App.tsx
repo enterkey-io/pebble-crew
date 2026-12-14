@@ -52,16 +52,18 @@ const WorkspaceSettings = lazy(() =>
 );
 
 import { useMedia, scrollToLatest } from './ui/motion';
+import { useSidebarFold } from './ui/sidebar-fold';
 import { roomMessages } from './conversation';
 import type { ChatMessage as Message } from './conversation';
 import { RosterLoader, rosterPollDelay } from './chat/roster';
 import { useUploads } from './chat/uploads';
 import type { SharedFile } from './chat/FilesPanel';
 import { fileSize } from './chat/FilesPanel';
-import { Rail, PebbleAvatar, CrewAvatar } from './chat/Rail';
+import { Rail } from './chat/Rail';
+import { PebbleAvatar, CrewAvatar } from './chat/rail/avatars';
 import { searchRoster, type RosterEntry } from './chat/search-roster';
 import { withReplyQuote, type ReplyQuote } from './chat/reply-quote';
-import type { ChatBot as Bot } from './chat/Rail';
+import type { ChatBot as Bot } from './chat/rail/avatars';
 import { useAgentExchanges } from './chat/AgentExchanges';
 import { messageMentions } from './chat/mentions';
 import { LiveTranscript } from './chat/LiveTranscript';
@@ -343,6 +345,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const [groupDeleteError, setGroupDeleteError] = useState('');
   const [nav, setNav] = useState(false);
   const phone = useMedia('(max-width: 767px)');
+  const sidebarFold = useSidebarFold(phone);
   const [details, setDetails] = useState(
     () => localStorage.getItem('pebblecrew.details') === 'open',
   );
@@ -2516,8 +2519,11 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   if (starting && client.supportsWorkspace)
     return <StartupScreen error={error} onRetry={owner ? retryConnection : disconnect} />;
 
+  // Tasks need the full sidebar; the avatar rail lists chats only.
+  const railFolded = sidebarFold.folded && area === 'chat';
   const rail = (
     <Rail
+      fold={phone ? undefined : { ...sidebarFold, folded: railFolded }}
       appTitle={interfaceSettings.appTitle}
       phone={phone}
       active={!phone || nav}
@@ -2788,6 +2794,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
             phone={phone}
             navigationOpen={nav}
             documentExpanded={documentPage}
+            folded={railFolded}
             onCloseNavigation={closeNav}
             onOpenNavigation={() => setNav(true)}
             edgeNavigation={

@@ -20,13 +20,13 @@ for (const theme of ['dark', 'light']) {
     await expect(page.locator('.pc-shell')).toHaveCSS('font-size', phone ? '15px' : '14px');
     await expect(page.locator('[data-slot="bubble-content"]').first()).toHaveCSS(
       'font-size',
-      phone ? '16px' : '14px',
+      phone ? '17px' : '14px',
     );
     await expect(page.locator('[data-slot="message-footer"]').first()).toHaveCSS(
       'font-size',
       phone ? '13px' : '12px',
     );
-    await expect(input).toHaveCSS('font-size', phone ? '16px' : '14px');
+    await expect(input).toHaveCSS('font-size', phone ? '17px' : '14px');
     await input.fill('A more readable message');
     await page.screenshot({
       animations: 'disabled',

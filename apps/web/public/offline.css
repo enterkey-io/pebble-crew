@@ -1,18 +1,37 @@
+/* Values mirror design/tokens.json (checked by apps/web/src/offline-page.test.ts). */
 :root {
-  color-scheme: dark;
-  background: #0c0c0e;
-  color: #eeeeef;
+  color-scheme: dark light;
+  --background: #000000;
+  --foreground: #f2f1f5;
+  --muted-foreground: #85838e;
+  --primary: #f2f1f5;
+  --primary-foreground: #0b0b0d;
+  background: var(--background);
+  color: var(--foreground);
   font:
     16px -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
 }
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: #fbfbfc;
+    --foreground: #111113;
+    --muted-foreground: #6b6a72;
+    --primary: #0b0b0d;
+    --primary-foreground: #ffffff;
+  }
+}
 body {
   margin: 0;
   min-height: 100dvh;
   display: grid;
   place-items: center;
+  /* Nothing sits under the status bar or the home indicator (DESIGN.md, Safe areas). */
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 16px)
+    calc(env(safe-area-inset-bottom, 0px) + 8px) calc(env(safe-area-inset-left, 0px) + 16px);
+  box-sizing: border-box;
 }
 main {
   text-align: center;
@@ -27,7 +46,7 @@ h1 {
   margin: 24px 0 12px;
 }
 p {
-  color: #a4a3ad;
+  color: var(--muted-foreground);
   margin: 0 0 28px;
 }
 a {
@@ -36,11 +55,11 @@ a {
   min-height: 44px;
   padding: 0 20px;
   border-radius: 24px;
-  background: #ececeb;
-  color: #1b1b1d;
+  background: var(--primary);
+  color: var(--primary-foreground);
   text-decoration: none;
 }
 a:focus-visible {
-  outline: 2px solid #b7b7bc;
+  outline: 2px solid var(--muted-foreground);
   outline-offset: 4px;
 }

@@ -47,7 +47,8 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
   variant?: 'default' | 'image';
-  size?: 'default' | 'editor' | 'content';
+  /** palette: the ⌘K palette on desktop, a full-screen sheet on a phone. */
+  size?: 'default' | 'editor' | 'content' | 'palette';
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -56,9 +57,12 @@ function DialogContent({
         data-slot="dialog-content"
         data-variant={variant}
         className={cn(
-          variant === 'image'
-            ? 'fixed inset-x-0 top-[var(--app-viewport-top,0px)] z-50 flex h-[var(--app-viewport-height,100dvh)] w-screen flex-col overflow-hidden border-0 bg-transparent p-0 text-white shadow-none duration-[var(--motion-overlay)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0'
-            : 'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[18px] border-0 bg-card p-6 shadow-[0_24px_90px_#0009] duration-[var(--motion-overlay)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 sm:max-w-lg max-md:top-[var(--app-usable-center)] max-md:max-h-[calc(var(--app-usable-height)-24px)] any-pointer-coarse:top-[var(--app-usable-center)] any-pointer-coarse:max-h-[calc(var(--app-usable-height)-24px)]',
+          size === 'palette'
+            ? // Its own frame: a top-anchored palette on desktop, a full-screen sheet on a phone.
+              'fixed top-[max(24px,12dvh)] left-[50%] z-50 flex max-h-[min(640px,calc(100dvh-max(48px,24dvh)))] w-[720px] max-w-[calc(100vw-32px)] translate-x-[-50%] flex-col gap-0 overflow-hidden rounded-[18px] border-0 bg-card p-0 shadow-[0_24px_90px_#0009] duration-[var(--motion-overlay)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 max-md:top-[var(--app-viewport-top,0px)] max-md:left-0 max-md:h-[var(--app-viewport-height,100dvh)] max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:rounded-none max-md:bg-background max-md:shadow-none'
+            : variant === 'image'
+              ? 'fixed inset-x-0 top-[var(--app-viewport-top,0px)] z-50 flex h-[var(--app-viewport-height,100dvh)] w-screen flex-col overflow-hidden border-0 bg-transparent p-0 text-white shadow-none duration-[var(--motion-overlay)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0'
+              : 'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[18px] border-0 bg-card p-6 shadow-[0_24px_90px_#0009] duration-[var(--motion-overlay)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 sm:max-w-lg max-md:top-[var(--app-usable-center)] max-md:max-h-[calc(var(--app-usable-height)-24px)] any-pointer-coarse:top-[var(--app-usable-center)] any-pointer-coarse:max-h-[calc(var(--app-usable-height)-24px)]',
           size === 'editor' &&
             'flex h-[min(640px,calc(100dvh-48px))] w-[640px] max-w-[calc(100vw-32px)] flex-col gap-0 overflow-clip p-0 sm:max-w-[640px] max-md:h-[calc(var(--app-usable-height)-32px)] any-pointer-coarse:h-[calc(var(--app-usable-height)-32px)]',
           size === 'content' &&

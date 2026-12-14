@@ -7,7 +7,7 @@ import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { IconButton } from '../components/ui/icon-button';
-import { PebbleAvatar } from '../chat/Rail';
+import { PebbleAvatar } from '../chat/rail/avatars';
 import { orgCard, organizationLayout } from './layout';
 
 type Diagram = ReturnType<typeof organizationLayout>;

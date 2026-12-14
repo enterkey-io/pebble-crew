@@ -57,6 +57,11 @@
   --text-chat: 14px;
   --text-field: 13px;
   --text-composer: 14px;
+  --text-list-title: 14px;
+  --text-list-preview: 13px;
+  --text-list-time: 12px;
+  --text-section: 13px;
+  --text-pin: 13px;
   --motion-hover: 120ms;
   --motion-overlay: 160ms;
   --motion-panel: 240ms;
@@ -119,7 +124,12 @@
     --text-caption: 13px;
     --text-meta: 14px;
     --text-ui: 15px;
-    --text-chat: 16px;
+    --text-chat: 17px;
     --text-composer: max(17px, 1rem);
+    --text-list-title: 17px;
+    --text-list-preview: 15px;
+    --text-list-time: 15px;
+    --text-section: 16px;
+    --text-pin: 15px;
   }
 }

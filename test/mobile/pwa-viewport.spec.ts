@@ -145,3 +145,52 @@ test('standalone chat and navigation leave space inside the iOS safe areas', asy
     path: info.outputPath('pwa-list-safe-areas.png'),
   });
 });
+
+/** Every visible control and floating overlay keeps 8 px clear of the status bar and the home indicator. */
+async function expectClearOfSystemAreas(page: Page, top: number, bottom: number) {
+  const offenders = await page.evaluate(
+    ({ top, bottom }) => {
+      const limitTop = top + 8,
+        limitBottom = innerHeight - bottom - 8;
+      const selector =
+        'button, a[href], input, textarea, [role="button"], [role="menuitem"], [role="tab"], [data-slot="voice-call-position"] > *, .pc-chat-notice';
+      return [...document.querySelectorAll<HTMLElement>(selector)]
+        .filter((node) => {
+          if (node.closest('[inert], [aria-hidden="true"], .sr-only')) return false;
+          const box = node.getBoundingClientRect();
+          if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight) return false;
+          const style = getComputedStyle(node);
+          if (style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+          // A scrolled list may pass under the floating chrome; only fixed chrome is measured.
+          if (node.closest('.pc-rail-scroll, .pc-transcript, [data-slot="conversation-content"]'))
+            return false;
+          return box.top < limitTop || box.bottom > limitBottom;
+        })
+        .map((node) => {
+          const box = node.getBoundingClientRect();
+          return `${node.getAttribute('aria-label') ?? node.textContent?.trim().slice(0, 30)} ${Math.round(box.top)}-${Math.round(box.bottom)}`;
+        });
+    },
+    { top, bottom },
+  );
+  expect(offenders).toEqual([]);
+}
+
+test('controls and overlays stay clear of the iOS status bar and home indicator', async ({
+  page,
+}, info) => {
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--app-safe-top', '59px');
+    document.documentElement.style.setProperty('--app-safe-bottom', '34px');
+    // A live call bar occupies the call slot above the chat.
+    const bar = document.createElement('div');
+    bar.style.cssText = 'height: 48px';
+    document.querySelector('[data-slot="voice-call-position"]')!.append(bar);
+  });
+  await expectClearOfSystemAreas(page, 59, 34);
+  await page.screenshot({ animations: 'disabled', path: info.outputPath('safe-chat.png') });
+  await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Your account', exact: true })).toBeVisible();
+  await expectClearOfSystemAreas(page, 59, 34);
+  await page.screenshot({ animations: 'disabled', path: info.outputPath('safe-list.png') });
+});

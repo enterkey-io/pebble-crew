@@ -2,9 +2,9 @@
 
 ## Sidebar on phone {#sidebar-phone}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/ui/OrganizationRail.tsx`, `apps/web/src/ui/mobile.css`
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/chat/rail/SearchDock.tsx`, `apps/web/src/ui/OrganizationRail.tsx`, `apps/web/src/ui/sidebar-unread.tsx`, `apps/web/src/ui/mobile.css`
 - **Anatomy:** The home screen, top to bottom: your photo (account button) on the left, the centered wordmark, + on the right. Then the Chat/Tasks switch when Tasks is on, the pins row, the sections with their rows, and the floating full-width search bar at the bottom. The swoosh sits behind it all.
-- **States:** default, scrolled (the header turns to glass), a reordering drag, empty (no pebbles yet: one row to create the first), and offline (the badge on your photo turns grey).
+- **States:** default (no row or pin looks selected), unread or attention offscreen (a "3 unread ⌄" pill floats above the search bar, or "⌃" below the header; tapping scrolls to the nearest one), scrolled (the header turns to glass), a reordering drag, empty (no pebbles yet: one row to create the first), and offline (the badge on your photo turns grey).
 - **Light and dark:** a black or cool-white page with the `rail` tone behind the list. The swoosh is dim in dark and a pale lavender in light.
 - **Phone and desktop:** phone only. Desktop uses the persistent sidebar.
 - **Motion:** opening a chat pushes it in from the right while home moves back 30% and dims. Swipe back follows the finger. Rows rise in with `motion-stagger` on first load.
@@ -13,29 +13,29 @@
 
 ## Sidebar on desktop {#sidebar-desktop}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/ui/WorkspacePanels.tsx`, `apps/web/src/ui/layout.css`
-- **Anatomy:** A persistent resizable column with the wordmark, search and + at the top, compact pins, quiet section labels, two-line rows (no times), and a footer with your photo, name and status line plus one icon button.
-- **States:** default, resized (280–960 px), collapsed into the narrow rail, and reordering.
+- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/chat/rail/AccountFooter.tsx`, `apps/web/src/ui/WorkspacePanels.tsx`, `apps/web/src/ui/sidebar-fold.ts`, `apps/web/src/ui/layout.css`
+- **Anatomy:** A persistent resizable column with the collapse button, the wordmark, and round glass search and + buttons at the top; compact pins, quiet section labels, two-line rows (no times, 56 px), and a footer with your photo, your name over "Hermes connected", and a glass Org chart button.
+- **States:** default, resized (280–960 px), folded into the narrow rail (automatic below 1024 px until you choose; your choice is remembered on the device), and reordering. Tasks always use the full sidebar.
 - **Light and dark:** the `rail` surface with the rail swoosh. Selection uses `surface-selected`, never purple.
 - **Phone and desktop:** desktop only (768 px and wider).
-- **Motion:** resizing is direct. Collapsing springs with `smooth`. Reflow after a reorder uses `gentle`.
+- **Motion:** resizing is direct. Folding swaps to the rail, which fades in over `motion-overlay`. Reflow after a reorder uses `gentle`.
 - **Do:** keep it visible while chatting. Its own layout, not a stretched phone.
 - **Don't:** show per-row times here, or role chips with fills.
 
 ## Narrow avatar rail {#sidebar-narrow}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`
-- **Anatomy:** a single column of avatars with status badges, thin section dividers, and + and search at the top.
+- **Source:** `apps/web/src/chat/rail/AvatarRail.tsx`, `apps/web/src/ui/rail-entries.ts`, `apps/web/src/ui/sidebar-fold.ts`
+- **Anatomy:** a 72 px column: pins, then each section's chats (same order as the full list) between thin dividers, each avatar with its badge. At the bottom: expand, search, + and your account.
 - **States:** default, hover (a tooltip with "Name · Role"), selected (`surface-selected` behind the avatar), unread and attention badges.
 - **Light and dark:** as the desktop sidebar.
 - **Phone and desktop:** desktop windows too narrow for the full sidebar.
-- **Motion:** it morphs from the full sidebar with a `smooth` spring. Labels fade out first.
+- **Motion:** the column fades in over `motion-overlay` when the sidebar folds; nothing moves under Reduce Motion.
 - **Do:** keep every pebble reachable.
 - **Don't:** hide unread or attention states.
 
 ## Sidebar header and + menu {#sidebar-header}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/SidebarTitleSetting.tsx`
+- **Source:** `apps/web/src/chat/rail/RailHeader.tsx`, `apps/web/src/SidebarTitleSetting.tsx`
 - **Anatomy:** the wordmark (the Sidebar title setting, in Caprasimo), a round glass + button that opens a menu (New pebble, New group chat, New section), and the account button.
 - **States:** default, pressed, menu open, and a custom title.
 - **Light and dark:** glass circle buttons. The wordmark is `foreground`.
@@ -46,7 +46,7 @@
 
 ## Account button and connection badge {#account-button}
 
-- **Source:** `apps/web/src/OwnerPhoto.tsx`, `apps/web/src/ui/StatusDot.tsx`, `apps/web/src/OwnerAccount.tsx`
+- **Source:** `apps/web/src/chat/rail/AccountMenu.tsx`, `apps/web/src/OwnerPhoto.tsx`, `apps/web/src/ui/StatusDot.tsx`, `apps/web/src/OwnerAccount.tsx`
 - **Anatomy:** your photo in a glass circle with a small status dot, which is the Hermes connection. The menu holds Org chart, Settings and Sign out, and Settings shows the connection label.
 - **States:** connected (`success`), reconnecting (muted, pulsing), offline (grey), and menu open.
 - **Light and dark:** the dot keeps a 2 px ring in the page color so it reads on any photo.
@@ -57,9 +57,9 @@
 
 ## Pins {#pins}
 
-- **Source:** `apps/web/src/ui/PebbleTile.tsx`, `apps/web/src/ui/OrganizationRail.tsx`
-- **Anatomy:** an avatar with "Name · Role" under it (two lines, truncated), the Main star badge, and a presence badge (unread, attention, active).
-- **States:** default, selected (a `surface-selected` tile), pressed, dragging (lifted 1.03), unread, attention (gold), active (a breathing avatar), and the Main pebble.
+- **Source:** `apps/web/src/chat/rail/PinnedPebbles.tsx`, `apps/web/src/ui/PebbleTile.tsx`, `apps/web/src/ui/OrganizationRail.tsx`
+- **Anatomy:** an avatar with "Name · Role" under it on one line (the role truncates first), the Main star badge, and a presence badge (unread, attention, active).
+- **States:** default, selected (a `surface-selected` tile, desktop only), pressed, dragging (lifted 1.03), unread, attention (gold), active (a breathing avatar), and the Main pebble.
 - **Light and dark:** a transparent tile, with `surface-selected` when chosen.
 - **Phone and desktop:** big (about 72 px avatars, three across) on the phone home screen. Compact on desktop.
 - **Motion:** press scales to `gesture.press-scale`. Reorder lifts and neighbors spring aside with `gentle`.
@@ -73,17 +73,17 @@
 - **States:** expanded, collapsed (with an unread summary dot), dragging (header lifted), insertion gap (a 40 px space), renaming (an inline field), and empty.
 - **Light and dark:** text only, with no fill or border.
 - **Phone and desktop:** the same on both. Touch reorders by holding, then moving the same finger.
-- **Motion:** folding fades the rows out over `motion-hover` (in over `motion-overlay`) while the space closes on the `smooth` spring, and the sections below move with the same spring. The chevron rotates. The insertion gap opens with `gentle`.
+- **Motion:** closing fades the rows in place over `motion-hover` while the sections below glide up on the `snappy` spring, starting on the tap frame; opening fades the rows in from 12 px above over `motion-overlay`. No height animation or clipping. The chevron rotates. The insertion gap opens with `gentle`.
 - **Do:** keep sections as organization only. They never change chat membership.
 - **Don't:** add grip handles or Move up/down items.
 
 ## Chat rows {#rows}
 
-- **Source:** `apps/web/src/ui/NavigationItem.tsx`, `apps/web/src/chat/Rail.tsx`, `apps/web/src/ui/CrewFaces.tsx`, `apps/web/src/chat/preview-text.ts`
+- **Source:** `apps/web/src/ui/NavigationItem.tsx`, `apps/web/src/ui/RoleLabel.tsx`, `apps/web/src/ui/list-time.ts`, `apps/web/src/ui/CrewFaces.tsx`, `apps/web/src/chat/preview-text.ts`
 - **Anatomy:** an avatar (or stacked faces with +N for a group), "Name · Role" on the first line, and a preview in `muted-foreground` on the second. On phone a time sits at the right, and an unread dot or attention mark follows it.
-- **States:** default, hover (`surface-hover`), pressed, selected (`surface-selected`), unread (a blue dot, bolder name), attention (gold), active (a working caption replaces the preview), shortcut (an arrow glyph), and dragging.
+- **States:** default, hover (`surface-hover`, pointer only), pressed, selected (`surface-selected`, desktop only), unread (a blue dot, bolder name), attention (gold), active (a working caption replaces the preview), shortcut (an arrow glyph), and dragging.
 - **Light and dark:** no borders. States are fills only.
-- **Phone and desktop:** phone rows show times. Desktop rows don't.
+- **Phone and desktop:** phone rows show times ("9:12 AM", "Yesterday", a weekday this week, then "Dec 4") and are 72 px tall with 44 px avatars. Desktop rows have no times. Nothing is selected on the phone list, because the list and the chat are never on screen together.
 - **Motion:** press highlights after `gesture.press-delay-ms`. Rows reflow with `gentle`.
 - **Do:** keep previews to one line, with Markdown stripped.
 - **Don't:** use filled role chips or colored row backgrounds.
@@ -101,7 +101,7 @@
 
 ## Chat and Tasks switch {#mode-switch}
 
-- **Source:** `apps/web/src/chat/Rail.tsx`, `apps/web/src/components/ui/toggle-group.tsx`
+- **Source:** `apps/web/src/chat/rail/RailHeader.tsx`, `apps/web/src/components/ui/toggle-group.tsx`
 - **Anatomy:** a two-segment glass control with Chat and Tasks.
 - **States:** Chat selected, Tasks selected, and hidden (Tasks is off in Settings).
 - **Light and dark:** the selected segment is `primary` on glass.

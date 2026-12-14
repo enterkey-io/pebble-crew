@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 
+// Phone suites re-run this file; WebKit routes skip service-worker requests.
+test.use({ serviceWorkers: 'block' });
+
 const routines = Array.from({ length: 12 }, (_, i) => ({
   job_id: `routine-${i + 1}`,
   name: `Routine ${i + 1}`,

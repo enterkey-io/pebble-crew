@@ -2,6 +2,9 @@ import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { longPress, touchOnly } from './message-focus-driver';
 
+// Phone suites re-run this file; WebKit routes skip service-worker requests.
+test.use({ serviceWorkers: 'block' });
+
 test('long-press or right-click lifts a message with reactions above and actions below', async ({
   page,
   context,

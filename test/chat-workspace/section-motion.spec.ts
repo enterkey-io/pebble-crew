@@ -75,11 +75,28 @@ test('a section heading stays still as closing finishes and rapid toggles remain
   await expect(input).toHaveValue('The sidebar is still responsive');
 });
 
-test('closing a section fades its rows first while the space folds quickly', async ({
+const twoSections = {
+  organization: {
+    revision: 0,
+    sections: [
+      ...research.organization.sections,
+      {
+        id: 'operations',
+        name: 'Operations',
+        collapsed: false,
+        items: [
+          { kind: 'pebble' as const, id: 'identity-12', placementId: 'ops-row', shortcut: false },
+        ],
+      },
+    ],
+  },
+};
+
+test('closing a section fades its rows in place while the sections below glide up', async ({
   page,
   context,
 }, info) => {
-  await installFixture(context, research);
+  await installFixture(context, twoSections);
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   if (info.project.use.isMobile)
@@ -87,29 +104,47 @@ test('closing a section fades its rows first while the space folds quickly', asy
   const region = page.getByRole('region', { name: 'Research', exact: true });
   const toggle = region.getByRole('button', { name: /^Research/ });
   await expect(toggle).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Operations', exact: true })).toBeVisible();
   const samples = region.evaluate(async (section) => {
-    const frames: { t: number; opacity: number; height: number }[] = [];
+    const next = document.querySelector<HTMLElement>(
+      '[aria-label="Operations"] .pc-section-header',
+    )!;
+    const frames: { t: number; next: number; opacity: number; height: number }[] = [];
     const start = performance.now();
+    let clicked = -1;
+    document.addEventListener('click', () => (clicked = performance.now() - start), {
+      once: true,
+      capture: true,
+    });
     while (performance.now() - start < 900) {
       const items = section.querySelector<HTMLElement>('.pc-section-items');
       frames.push({
         t: performance.now() - start,
+        next: next.getBoundingClientRect().top,
         opacity: items ? Number(getComputedStyle(items).opacity) : 0,
-        height: items?.getBoundingClientRect().height ?? 0,
+        height: items?.getBoundingClientRect().height ?? -1,
       });
       await new Promise(requestAnimationFrame);
     }
-    return frames;
+    return { frames, clicked };
   });
   await toggle.click();
-  const frames = await samples;
-  const full = frames[0]!.height;
-  // The rows are gone (faded) while most of their space is still closing,
-  // so the list never looks like a curtain wiping up over still rows.
+  const { frames, clicked } = await samples;
+  const from = frames[0]!.next,
+    to = frames.at(-1)!.next;
+  expect(from - to).toBeGreaterThan(100);
+  // No curtain: the closing rows keep their size and only fade.
+  const present = frames.filter((f) => f.height >= 0).map((f) => f.height);
+  expect(Math.max(...present) - Math.min(...present)).toBeLessThan(0.5);
+  // The sections below glide through several frames instead of jumping.
+  const moving = frames.filter((f) => f.next < from - 1 && f.next > to + 1);
+  expect(moving.length).toBeGreaterThanOrEqual(3);
+  // The rows are gone before the section below has covered most of the way.
   const faded = frames.find((f) => f.opacity < 0.05)!;
   expect(faded).toBeDefined();
-  expect(faded.height).toBeGreaterThan(full * 0.3);
-  // And the fold settles well under the old, slow spring.
-  const began = frames.find((f) => f.height < full - 0.5)!.t;
-  expect(frames.find((f) => f.height < 1)!.t - began).toBeLessThan(450);
+  expect(faded.next).toBeGreaterThan(to + (from - to) * 0.2);
+  // It answers the tap at once, and the fold settles quickly.
+  const began = frames.find((f) => f.next < from - 0.5)!.t;
+  expect(began - clicked).toBeLessThan(100);
+  expect(frames.find((f) => Math.abs(f.next - to) < 1)!.t - began).toBeLessThan(450);
 });

@@ -14,19 +14,32 @@ import { LoadingBar } from './components/ui/loading-bar';
 type PhotoState =
   | { kind: 'ready' | 'saving'; image: string | null }
   | { kind: 'error'; image: string | null; message: string };
-type AccountPhoto = { state: PhotoState; save: (file: File | null) => void };
-const PhotoContext = createContext<AccountPhoto | undefined>(undefined);
+/** The signed-in owner's photo and display name. */
+type OwnerAccount = { state: PhotoState; save: (file: File | null) => void; name: string | null };
+const PhotoContext = createContext<OwnerAccount | undefined>(undefined);
 export const useOwnerPhoto = () => useContext(PhotoContext);
+export const useOwnerName = () => useContext(PhotoContext)?.name ?? null;
 
-export function sessionPhoto(session: unknown) {
+function sessionUser(session: unknown): Record<string, unknown> | undefined {
   return session &&
     typeof session === 'object' &&
     'user' in session &&
     session.user &&
-    typeof session.user === 'object' &&
-    'image' in session.user
-    ? ownerPhotoValue(session.user.image)
-    : null;
+    typeof session.user === 'object'
+    ? (session.user as Record<string, unknown>)
+    : undefined;
+}
+
+/** The owner's chosen username spelling, as Better Auth stores it. */
+export function sessionName(session: unknown) {
+  const user = sessionUser(session);
+  const name = user?.displayUsername ?? user?.name;
+  return typeof name === 'string' && name.trim() ? name.trim() : null;
+}
+
+export function sessionPhoto(session: unknown) {
+  const user = sessionUser(session);
+  return user && 'image' in user ? ownerPhotoValue(user.image) : null;
 }
 
 export function PersonalAvatar({ large = false }: { large?: boolean }) {
@@ -81,10 +94,12 @@ export function PersonalPhotoControls() {
 
 export function OwnerPhotoProvider({
   image,
+  name = null,
   children,
   onUnauthorized,
 }: {
   image: string | null;
+  name?: string | null;
   children: ReactNode;
   onUnauthorized: () => void;
 }) {
@@ -129,7 +144,7 @@ export function OwnerPhotoProvider({
     }
   }
   return (
-    <PhotoContext.Provider value={{ state, save: (file) => void save(file) }}>
+    <PhotoContext.Provider value={{ state, save: (file) => void save(file), name }}>
       {children}
     </PhotoContext.Provider>
   );

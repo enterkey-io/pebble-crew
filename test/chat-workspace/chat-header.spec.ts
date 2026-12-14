@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 
+// Phone suites re-run this file; WebKit routes skip service-worker requests.
+test.use({ serviceWorkers: 'block' });
+
 test('the chat header is a centered glass pill the transcript scrolls under', async ({
   page,
   context,

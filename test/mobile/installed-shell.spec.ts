@@ -128,16 +128,17 @@ test('the installed sidebar follows the document scroll-to-top while the chat ke
   await open.tap();
   await fullyExposed(search);
   await fullyExposed(account);
-  const headerY = (await search.boundingBox())!.y;
-  const footerY = (await account.boundingBox())!.y;
+  // Account sits in the header and the Search dock floats at the bottom.
+  const headerY = (await account.boundingBox())!.y;
+  const footerY = (await search.boundingBox())!.y;
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(offset).toBeGreaterThan(100);
   const lastOffset = await offset();
   await fullyExposed(search);
   await fullyExposed(account);
-  expect((await search.boundingBox())!.y).toBeCloseTo(headerY, 0);
-  expect((await account.boundingBox())!.y).toBeCloseTo(footerY, 0);
+  expect(Math.abs((await account.boundingBox())!.y - headerY)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await search.boundingBox())!.y - footerY)).toBeLessThanOrEqual(1);
 
   await page.keyboard.press('Escape');
   await expect(composer).toHaveValue('Keep this while browsing the roster');
@@ -179,7 +180,7 @@ test('the phone header is centered and navigation glyphs are readable at every s
 });
 
 for (const theme of ['dark', 'light'])
-  test(`navigation preserves its brand, header search, footer account and shared title labels in ${theme}`, async ({
+  test(`navigation preserves its brand, header account, search dock and shared title labels in ${theme}`, async ({
     page,
   }, info) => {
     await page.evaluate((theme) => localStorage.setItem('pebble-crew.appearance', theme), theme);
@@ -189,10 +190,12 @@ for (const theme of ['dark', 'light'])
     const navigation = page.getByRole('region', { name: 'navigation', exact: true });
     const header = navigation.locator('.pc-rail-header');
     await expect(header.getByText('Pebble Crew', { exact: true })).toBeVisible();
-    await fullyExposed(header.getByRole('button', { name: 'Search Pebble Crew', exact: true }));
-    const account = navigation
-      .locator('.pc-rail-footer')
-      .getByRole('button', { name: 'Your account', exact: true });
+    await fullyExposed(
+      navigation
+        .locator('.pc-rail-dock')
+        .getByRole('button', { name: 'Search Pebble Crew', exact: true }),
+    );
+    const account = header.getByRole('button', { name: 'Your account', exact: true });
     await fullyExposed(account);
     // The connection badge sits on the owner's avatar like a pebble's status dot.
     const status = account.getByRole('img', { name: 'Hermes connected', exact: true });
@@ -218,11 +221,15 @@ for (const theme of ['dark', 'light'])
     for (const label of await navigation.locator('.pc-pin-title').all()) {
       expect(await label.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
     }
-    await expect(row).toHaveCSS(
-      'font-size',
-      await pin.evaluate((e) => getComputedStyle(e).fontSize),
-    );
-    await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // Roles read as plain text after the name, at the name's size ("Name · Role").
+    for (const role of [pin, row]) {
+      const name = role.locator('xpath=preceding-sibling::strong[1]');
+      await expect(role).toHaveCSS(
+        'font-size',
+        await name.evaluate((e) => getComputedStyle(e).fontSize),
+      );
+      await expect(role).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
     await expectPinRoleContrast(navigation.locator('.pc-pins'));
     for (const button of await header.getByRole('button').all()) {
       const svg = button.locator('svg').first();

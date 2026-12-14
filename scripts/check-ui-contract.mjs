@@ -106,7 +106,24 @@ for (const path of frontendFiles.filter(
     `${path}: use motion tokens from ui/motion.ts (spring, fade, useTransitions), not literal durations, easings or spring constants.`,
   );
 }
-const rail = read('apps/web/src/ui/OrganizationRail.tsx') + read('apps/web/src/chat/Rail.tsx');
+const railParts = [
+  'avatars',
+  'roster',
+  'AccountMenu',
+  'AccountFooter',
+  'AvatarRail',
+  'PinnedPebbles',
+  'RailHeader',
+  'SearchDock',
+  'TaskBoards',
+];
+const rail = [
+  'apps/web/src/ui/OrganizationRail.tsx',
+  'apps/web/src/chat/Rail.tsx',
+  ...railParts.map((part) => `apps/web/src/chat/rail/${part}.${part === 'roster' ? 'ts' : 'tsx'}`),
+]
+  .map(read)
+  .join('\n');
 requireRule(
   sourceContract(read('apps/web/src/ui/OrganizationRail.tsx')).renders(
     'DialogFooter',
@@ -123,7 +140,10 @@ requireRule(
   'Drag whole rows; do not reintroduce exposed handles, empty-section instructions, or reorder menu clutter.',
 );
 requireRule(
-  sourceContract(read('apps/web/src/chat/Rail.tsx')).renders('PebbleTile', '../ui/PebbleTile'),
+  sourceContract(read('apps/web/src/chat/rail/PinnedPebbles.tsx')).renders(
+    'PebbleTile',
+    '../../ui/PebbleTile',
+  ),
   'Pinned pebbles must use PebbleTile; default Button icon/layout rules cannot own avatar cards.',
 );
 for (const [path, source] of [

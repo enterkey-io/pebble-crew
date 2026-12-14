@@ -16,6 +16,7 @@ export function NavigationItem({
   label,
   description,
   action,
+  meta,
   className,
   density = 'normal',
   ...props
@@ -26,6 +27,8 @@ export function NavigationItem({
   label?: string;
   description?: ReactNode;
   action?: ReactNode;
+  /** Quiet text at the end of the title line, such as the last message time. */
+  meta?: ReactNode;
 }) {
   return (
     <Item
@@ -33,7 +36,7 @@ export function NavigationItem({
       size="xs"
       className={cn(
         'min-w-0 flex-nowrap gap-2.5 rounded-lg text-left hover:bg-muted/50 disabled:pointer-events-none disabled:opacity-50',
-        density === 'compact' ? 'min-h-11 py-1' : 'min-h-16 max-md:min-h-20',
+        density === 'compact' ? 'min-h-11 py-1' : 'min-h-13 max-md:min-h-18',
         className,
       )}
     >
@@ -44,12 +47,15 @@ export function NavigationItem({
           </ItemMedia>
         )}
         <ItemContent className="gap-1">
-          <ItemTitle className="w-full min-w-0 gap-1.5 max-md:text-base">
-            <strong className="min-w-0 max-w-full shrink-0 truncate font-medium">{title}</strong>{' '}
-            {label && <RoleLabel>{label}</RoleLabel>}
+          <ItemTitle className="pc-list-title w-full min-w-0 justify-between gap-2 text-[length:var(--text-list-title)] leading-[1.3]">
+            <span className="pc-list-name">
+              <strong className="min-w-0 max-w-full shrink-0 truncate font-medium">{title}</strong>{' '}
+              {label && <RoleLabel>{label}</RoleLabel>}
+            </span>
+            {meta && <span className="pc-list-time">{meta}</span>}
           </ItemTitle>{' '}
           {description && (
-            <ItemDescription className="line-clamp-1 text-xs max-md:text-[length:var(--text-meta)]">
+            <ItemDescription className="pc-list-preview line-clamp-1 text-[length:var(--text-list-preview)] group-data-[size=xs]/item:text-[length:var(--text-list-preview)]">
               {description}
             </ItemDescription>
           )}

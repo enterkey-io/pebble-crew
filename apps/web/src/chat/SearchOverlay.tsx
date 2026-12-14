@@ -1,7 +1,6 @@
-import { LoadingBar } from '../components/ui/loading-bar';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SessionClient } from '@hermes-client/protocol';
-import { Search, MessageSquare, Users, FileText, CalendarClock } from 'lucide-react';
+import { MessageSquare, Users, FileText, CalendarClock, Search, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../components/ui/dialog';
 import {
   Command,
@@ -10,72 +9,35 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandItem,
+  CommandShortcut,
 } from '../components/ui/command';
+import { IconButton } from '../components/ui/icon-button';
 import type { Row } from '../conversation';
-import { Button } from '../components/ui/button';
+import { Chips } from '../ui/Chips';
+import { RoleLabel } from '../ui/RoleLabel';
+import { useMedia } from '../ui/motion';
 import { useOverlayHistory } from '../ui/overlay-history';
 import { matchRoster, type RosterEntry } from './search-roster';
+import type { Hit } from './search/hits';
+import { useContentSearch } from './search/use-content-search';
+import { kindLabel, searchFilters, searchSections } from './search/sections';
+import type { SearchFilter } from './search/sections';
+import { SearchResultDialog, opensDirectly, useSearchResult } from './search/SearchResultDialog';
 
-type Hit = {
-  id: string;
-  kind: 'pebble' | 'message' | 'crew' | 'file' | 'routine';
-  title: string;
-  snippet: string;
-  profile?: string;
-  room?: Row;
-  item_id?: string;
-  bot_id?: string;
+const searchButton = '[aria-label="Search Pebble Crew"]';
+const icons = {
+  pebble: Search,
+  message: MessageSquare,
+  crew: Users,
+  file: FileText,
+  routine: CalendarClock,
 };
-function result(value: unknown): { hits: Hit[]; coverage: string } {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('hits' in value) ||
-    !Array.isArray(value.hits) ||
-    value.hits.length > 100 ||
-    !('coverage' in value) ||
-    typeof value.coverage !== 'string'
-  )
-    throw new Error('Invalid search response');
-  const hits = value.hits.map((row: unknown): Hit => {
-    if (
-      !row ||
-      typeof row !== 'object' ||
-      !('id' in row) ||
-      typeof row.id !== 'string' ||
-      !('kind' in row) ||
-      !['pebble', 'message', 'crew', 'file', 'routine'].includes(String(row.kind)) ||
-      !('title' in row) ||
-      typeof row.title !== 'string' ||
-      !('snippet' in row) ||
-      typeof row.snippet !== 'string'
-    )
-      throw new Error('Invalid search hit');
-    const kind =
-      row.kind === 'pebble'
-        ? 'pebble'
-        : row.kind === 'crew'
-          ? 'crew'
-          : row.kind === 'file'
-            ? 'file'
-            : row.kind === 'routine'
-              ? 'routine'
-              : 'message';
-    return {
-      id: row.id,
-      kind,
-      title: row.title,
-      snippet: row.snippet,
-      ...('item_id' in row && typeof row.item_id === 'string' ? { item_id: row.item_id } : {}),
-      ...('bot_id' in row && typeof row.bot_id === 'string' ? { bot_id: row.bot_id } : {}),
-      ...('profile' in row && typeof row.profile === 'string' ? { profile: row.profile } : {}),
-      ...('room' in row && row.room && typeof row.room === 'object'
-        ? { room: row.room as Row }
-        : {}),
-    };
-  });
-  return { hits, coverage: value.coverage };
-}
+
+/**
+ * Search (DESIGN.md, Search results): a ⌘K palette on desktop and a full sheet
+ * with the field at the bottom on a phone. Pebbles and crews match on the device;
+ * messages, files and routines come from the owner's server.
+ */
 export function SearchOverlay({
   open,
   onClose,
@@ -96,147 +58,49 @@ export function SearchOverlay({
   onBot: (profile: string, detail?: { tab: 'files' | 'routines'; id: string }) => void;
   onRoom: (room: Row) => void;
 }) {
-  const [query, setQuery] = useState(''),
-    [hits, setHits] = useState<Hit[]>([]),
-    [busy, setBusy] = useState(false),
-    [coverage, setCoverage] = useState(''),
-    [error, setError] = useState('');
-  const generation = useRef(0);
+  const phone = useMedia('(max-width: 767px)');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<SearchFilter>('all');
+  const { hits, busy, coverage, error } = useContentSearch(client, open, query);
+  const result = useSearchResult(client);
   const matches = useMemo(() => matchRoster(roster, query), [roster, query]);
-  // Content search may also return the pebbles and crews already shown above.
-  const content = useMemo(() => {
-    const shown = new Set(matches.map((entry) => `${entry.kind}:${entry.key}`));
-    return hits.filter(
-      (hit) =>
-        !(hit.kind === 'pebble' && hit.profile && shown.has(`pebble:${hit.profile}`)) &&
-        !(hit.kind === 'crew' && hit.room && shown.has(`crew:${String(hit.room.room_id)}`)),
-    );
-  }, [hits, matches]);
-  const [preview, setPreview] = useState<{
-    hit: Hit;
-    title: string;
-    text: string;
-    busy: boolean;
-  } | null>(null);
-  const previewGeneration = useRef(0);
-  function closePreview() {
-    previewGeneration.current++;
-    setPreview(null);
-  }
+  const sections = searchSections({ filter, query, matches, roster, hits });
+  // ⌘1–9 jump to the first nine pebbles listed.
+  const numbered = sections.find((s) => s.kind === 'roster' && s.heading === 'Pebbles');
+  const shortcuts = numbered?.kind === 'roster' ? numbered.entries.slice(0, 9) : [];
+  const searching = !!query.trim() && filter !== 'pebbles' && filter !== 'crews';
   useOverlayHistory(open, onClose);
-  useOverlayHistory(!!preview, closePreview);
-  async function select(hit: Hit) {
-    if (
-      (hit.room && (hit.kind !== 'message' || !hit.item_id)) ||
-      hit.kind === 'pebble' ||
-      !hit.item_id ||
-      (!hit.room && (!hit.bot_id || !hit.profile))
-    ) {
-      onClose();
-      if (hit.room) onRoom(hit.room);
-      else if (hit.profile) onBot(hit.profile);
-      return;
-    }
-    const ticket = ++previewGeneration.current;
-    setPreview({ hit, title: hit.title, text: '', busy: true });
-    onClose();
-    try {
-      const value = await client.invoke(
-        'search.context',
-        hit.room
-          ? {
-              kind: 'room-message',
-              room_id: hit.room.room_id,
-              created_at: String(hit.room.created_at),
-              item_id: hit.item_id,
-            }
-          : {
-              profile: hit.profile,
-              bot_id: hit.bot_id,
-              kind: hit.kind,
-              item_id: hit.item_id,
-              query,
-            },
-      );
-      if (ticket !== previewGeneration.current) return;
-      if (
-        !value ||
-        typeof value !== 'object' ||
-        !('title' in value) ||
-        typeof value.title !== 'string' ||
-        !('text' in value) ||
-        typeof value.text !== 'string'
-      )
-        throw new Error();
-      setPreview({ hit, title: value.title, text: value.text, busy: false });
-    } catch {
-      if (ticket === previewGeneration.current)
-        setPreview({
-          hit,
-          title: hit.title,
-          text: 'This result is no longer available. Search again to refresh it.',
-          busy: false,
-        });
-    }
-  }
   useEffect(() => {
     if (open) {
       setQuery('');
-      setHits([]);
-      setCoverage('');
-      setError('');
+      setFilter('all');
     }
   }, [open]);
   useEffect(() => {
-    const ticket = ++generation.current;
-    setHits([]);
-    setError('');
-    if (!open || !query.trim()) {
-      setBusy(false);
-      return;
-    }
-    setBusy(true);
-    const timer = setTimeout(() => {
-      void client
-        .invoke('search.query', { query: query.trim() })
-        .then((value) => {
-          if (generation.current !== ticket) return;
-          const data = result(value);
-          setHits(data.hits);
-          setCoverage(data.coverage);
-        })
-        .catch(() => {
-          if (generation.current === ticket)
-            setError('Search is unavailable. Try again in a moment.');
-        })
-        .finally(() => {
-          if (generation.current === ticket) setBusy(false);
-        });
-    }, 180);
-    return () => {
-      clearTimeout(timer);
-      generation.current++;
-    };
-  }, [query, open, client]);
-  useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (open) onClose();
-        else
-          document.querySelector<HTMLButtonElement>('[aria-label="Search Pebble Crew"]')?.click();
+        else document.querySelector<HTMLButtonElement>(searchButton)?.click();
       }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [open, onClose]);
-  const icons = {
-    pebble: Search,
-    message: MessageSquare,
-    crew: Users,
-    file: FileText,
-    routine: CalendarClock,
-  };
+  function openEntry(entry: RosterEntry) {
+    onClose();
+    onRoster(entry);
+  }
+  function select(hit: Hit) {
+    onClose();
+    if (opensDirectly(hit)) {
+      if (hit.room) onRoom(hit.room);
+      else if (hit.profile) onBot(hit.profile);
+      return;
+    }
+    void result.show(hit, query);
+  }
   return (
     <>
       <Dialog
@@ -246,140 +110,123 @@ export function SearchOverlay({
         }}
       >
         <DialogContent
-          className="pc-search gap-0 overflow-hidden p-0 sm:max-w-[640px]"
+          className="pc-search"
+          size="palette"
           showCloseButton={false}
+          onKeyDown={(event) => {
+            const index = Number(event.key) - 1;
+            if ((event.metaKey || event.ctrlKey) && index >= 0 && shortcuts[index]) {
+              event.preventDefault();
+              openEntry(shortcuts[index]);
+            }
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            document.querySelector<HTMLElement>('[aria-label="Search Pebble Crew"]')?.focus();
+            document.querySelector<HTMLElement>(searchButton)?.focus();
           }}
         >
           <DialogTitle className="sr-only">Search Pebble Crew</DialogTitle>
           <DialogDescription className="sr-only">
             Search on your own Hermes server.
           </DialogDescription>
-          <Command shouldFilter={false} className="bg-card">
-            <CommandInput
-              variant="search"
-              placeholder="Search Pebble Crew…"
-              value={query}
-              onValueChange={setQuery}
-            />
-            <CommandList className="max-h-[min(480px,60dvh)] px-3 pb-3">
-              {!query.trim() ? (
-                <p className="search-status">Pebbles, crews, messages, files and routines</p>
-              ) : (
-                <>
-                  {matches.length > 0 && (
-                    <CommandGroup heading="Pebbles">
-                      {matches.map((entry) => (
+          <Command shouldFilter={false} className="pc-search-command bg-transparent">
+            <div className="pc-search-field">
+              <CommandInput
+                variant="search"
+                placeholder={phone ? 'Search' : 'Search pebbles, chats, files and routines…'}
+                value={query}
+                onValueChange={setQuery}
+              />
+              <IconButton
+                className="pc-search-close hidden size-13 max-md:inline-flex"
+                variant="glass"
+                label="Close search"
+                icon={X}
+                tooltip={false}
+                onClick={onClose}
+              />
+            </div>
+            <div className="pc-search-filters">
+              <Chips label="Show" value={filter} options={searchFilters} onChange={setFilter} />
+            </div>
+            <CommandList className="pc-search-results max-h-none min-h-0 flex-1 px-3 pb-3">
+              {sections.map((section) =>
+                section.kind === 'roster' ? (
+                  <CommandGroup heading={section.heading} key={section.heading}>
+                    {section.entries.map((entry) => {
+                      const number = shortcuts.indexOf(entry) + 1;
+                      return (
                         <CommandItem
                           className="min-h-12 gap-3 rounded-lg px-3 py-2"
                           key={`${entry.kind}:${entry.key}`}
                           value={`${entry.kind}:${entry.key}`}
-                          onSelect={() => {
-                            onClose();
-                            onRoster(entry);
-                          }}
+                          onSelect={() => openEntry(entry)}
                         >
                           {rosterAvatar(entry)}
-                          <span>
-                            <strong>{entry.name}</strong>
-                            {entry.role && <small>{entry.role}</small>}
+                          <span className="pc-search-text pc-list-name">
+                            <strong>{entry.name}</strong>{' '}
+                            {entry.role && <RoleLabel>{entry.role}</RoleLabel>}
                           </span>
+                          <span className="pc-search-kind">
+                            {entry.kind === 'pebble' ? 'Pebble' : 'Crew'}
+                          </span>
+                          {number > 0 && <CommandShortcut>⌘{number}</CommandShortcut>}
                         </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  )}
-                  {busy ? (
-                    <p className="search-status" role="status">
-                      Searching…
-                    </p>
-                  ) : error ? (
-                    <p className="search-status error" role="alert">
-                      {error}
-                    </p>
-                  ) : content.length > 0 ? (
-                    <CommandGroup heading={matches.length > 0 ? 'More results' : undefined}>
-                      {content.map((hit) => {
-                        const Icon = icons[hit.kind];
-                        return (
-                          <CommandItem
-                            className="min-h-12 gap-3 rounded-lg px-3 py-2"
-                            key={hit.id}
-                            value={hit.id}
-                            onSelect={() => void select(hit)}
-                          >
+                      );
+                    })}
+                  </CommandGroup>
+                ) : (
+                  <CommandGroup heading={section.heading} key={section.heading}>
+                    {section.hits.map((hit) => {
+                      const Icon = icons[hit.kind];
+                      return (
+                        <CommandItem
+                          className="min-h-12 gap-3 rounded-lg px-3 py-2"
+                          key={hit.id}
+                          value={hit.id}
+                          onSelect={() => select(hit)}
+                        >
+                          <span className="pc-search-icon">
                             <Icon />
-                            <span>
-                              <strong>{hit.title}</strong>
-                              <small>{hit.snippet}</small>
-                            </span>
-                          </CommandItem>
-                        );
-                      })}
-                    </CommandGroup>
-                  ) : (
-                    matches.length === 0 && <CommandEmpty>No results</CommandEmpty>
-                  )}
-                </>
+                          </span>
+                          <span className="pc-search-text">
+                            <strong>{hit.title}</strong>
+                            {hit.snippet && <small>{hit.snippet}</small>}
+                          </span>
+                          <span className="pc-search-kind">{kindLabel[hit.kind]}</span>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                ),
+              )}
+              {searching && busy ? (
+                <p className="search-status" role="status">
+                  Searching…
+                </p>
+              ) : searching && error ? (
+                <p className="search-status error" role="alert">
+                  {error}
+                </p>
+              ) : (
+                !sections.length && <CommandEmpty>No results</CommandEmpty>
               )}
             </CommandList>
           </Command>
           <footer className="pc-search-footer">
-            <span>{query.trim() ? coverage : 'Search stays on your server'}</span>
-            <kbd>esc</kbd>
+            <span>{query.trim() && coverage ? coverage : 'Search stays on your server'}</span>
+            <span className="pc-search-keys" aria-hidden="true">
+              <kbd>↑↓</kbd> move · <kbd>↵</kbd> open · <kbd>esc</kbd>
+            </span>
           </footer>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={!!preview}
-        onOpenChange={(value) => {
-          if (!value) closePreview();
-        }}
-      >
-        <DialogContent
-          className="product-dialog search-result"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            document.querySelector<HTMLElement>('[aria-label="Search Pebble Crew"]')?.focus();
-          }}
-        >
-          <DialogTitle>{preview?.title}</DialogTitle>
-          <DialogDescription className="sr-only">Saved on your Hermes</DialogDescription>
-          <LoadingBar active={preview?.busy ?? false} label="Loading search result" />
-          <div className="search-result-text">{preview?.text}</div>
-          <div className="form-actions">
-            <Button variant="secondary" onClick={closePreview}>
-              Close
-            </Button>
-            <Button
-              disabled={preview?.busy}
-              onClick={() => {
-                const hit = preview?.hit;
-                if (!hit) return;
-                closePreview();
-                if (hit.room) {
-                  onRoom(hit.room);
-                  return;
-                }
-                if (hit.profile)
-                  onBot(
-                    hit.profile,
-                    (hit.kind === 'file' || hit.kind === 'routine') && hit.item_id
-                      ? { tab: hit.kind === 'file' ? 'files' : 'routines', id: hit.item_id }
-                      : undefined,
-                  );
-              }}
-            >
-              {preview?.hit.kind === 'file'
-                ? 'Open files'
-                : preview?.hit.kind === 'routine'
-                  ? 'Open routines'
-                  : 'Open conversation'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SearchResultDialog
+        preview={result.preview}
+        onClose={result.close}
+        onBot={onBot}
+        onRoom={onRoom}
+      />
     </>
   );
 }

@@ -315,6 +315,7 @@ export function Menu({
   children,
   items,
   className = '',
+  glass = false,
   disabled = false,
   placement,
 }: {
@@ -322,6 +323,8 @@ export function Menu({
   children?: ReactNode;
   items: MenuItem[];
   className?: string;
+  /** A round glass trigger for floating headers. */
+  glass?: boolean;
   disabled?: boolean;
   placement: 'row-actions' | 'toolbar' | 'composer' | 'account';
 }) {
@@ -330,11 +333,13 @@ export function Menu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant={placement === 'composer' ? 'secondary' : 'quiet'}
+            variant={glass ? 'glass' : placement === 'composer' ? 'secondary' : 'quiet'}
             className={
               placement === 'composer'
                 ? 'rounded-full bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground'
-                : undefined
+                : glass
+                  ? 'size-9 max-md:size-11'
+                  : undefined
             }
             size="icon-sm"
             aria-label={label}
