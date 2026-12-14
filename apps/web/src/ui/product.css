@@ -290,6 +290,7 @@
 }
 .startup-pebble .avatar-silhouette {
   fill: var(--foreground);
+  stroke: none;
 }
 .startup-pebble [data-avatar-part='face'] {
   fill: var(--background);
