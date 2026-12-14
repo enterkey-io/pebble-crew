@@ -128,6 +128,25 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
         response = await self.http.post("/v1/rpc", json={"operation": injected, "params": {}}, headers=headers)
         self.assertRegex(response.headers["server-timing"], r'^bridge;dur=\d+\.\d$')
 
+    async def test_native_rejection_reason_stays_in_the_owner_log(self):
+        import json, tempfile
+        headers = await self.connected()
+        await self.http.post("/v1/rpc", json={"operation": "bot.open", "params": {"profile": "alpha"}}, headers=headers)
+        async def reject(method, params):
+            if method == "approval.pending":
+                raise NativeError.from_rpc({"code": 5032, "message": "agent build failed: synthetic"})
+            return await Native.call(self.native, method, params)
+        self.native.call = reject
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"HERMES_HOME": home}):
+            response = await self.http.post("/v1/rpc", json={"operation": "chat.approvals",
+                "params": {"session_id": "live-alpha"}}, headers=headers)
+            self.assertEqual(response.status_code, 502, response.text)
+            log = (Path(home) / "logs" / "pebble-bridge-errors.log").read_text().splitlines()
+        self.assertNotIn("synthetic", response.text)
+        entry = json.loads(log[-1])
+        self.assertEqual((entry["operation"], entry["native_code"], entry["native_message"]),
+                         ("chat.approvals", 5032, "agent build failed: synthetic"))
+
     async def test_bounded_connection_count(self):
         for _ in range(8):
             await self.connected()
