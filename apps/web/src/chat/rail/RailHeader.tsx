@@ -1,14 +1,20 @@
 import { Plus, Search, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Menu } from '../../ui/primitives';
 import type { MenuItem } from '../../ui/primitives';
 import { IconButton } from '../../components/ui/icon-button';
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group';
 
-/** The wordmark, Search, the New menu and the Chat/Tasks switch. */
+/**
+ * The wordmark, the New menu and the Chat/Tasks switch. The desktop header also
+ * holds Search; the phone header leads with the account button instead and
+ * centers the wordmark, with Search docked at the bottom (DESIGN.md, Sidebar header).
+ */
 export function RailHeader({
   appTitle,
   online,
   newItems,
+  account,
   onSearch,
   onClose,
   area,
@@ -16,18 +22,20 @@ export function RailHeader({
   appTitle: string;
   online: boolean;
   newItems: MenuItem[];
-  onSearch: () => void;
+  account?: ReactNode;
+  onSearch?: (() => void) | undefined;
   onClose?: (() => void) | undefined;
   area?: { value: 'chat' | 'tasks'; onChange: (area: 'chat' | 'tasks') => void } | undefined;
 }) {
   return (
     <>
-      <div className="pc-rail-header rail-toolbar">
+      <div className="pc-rail-header rail-toolbar" data-layout={account ? 'phone' : 'desktop'}>
+        {account}
         <span className="pc-wordmark" title={appTitle}>
           {appTitle}
         </span>
-        <IconButton label="Search Pebble Crew" icon={Search} onClick={onSearch} />
-        <Menu label="New" placement="toolbar" disabled={!online} items={newItems}>
+        {onSearch && <IconButton label="Search Pebble Crew" icon={Search} onClick={onSearch} />}
+        <Menu label="New" placement="toolbar" disabled={!online} items={newItems} glass={!!account}>
           <Plus />
         </Menu>
         {onClose && (

@@ -419,13 +419,14 @@ for (const theme of ['dark', 'light'])
           };
         }),
       );
+    // Phone home keeps three pins across like the iOS reference; the narrow desktop rail wraps.
     await expect
       .poll(async () => new Set((await cardLayout()).map((card) => card.top)).size)
-      .toBe(2);
+      .toBe(phone ? 1 : 2);
     const cards = await cardLayout();
     expect(cards[0]!.top).toBe(cards[1]!.top);
-    expect(cards[2]!.top).toBeGreaterThan(cards[1]!.top);
-    expect(Math.min(...cards.map((card) => card.width))).toBeGreaterThanOrEqual(100);
+    if (!phone) expect(cards[2]!.top).toBeGreaterThan(cards[1]!.top);
+    expect(Math.min(...cards.map((card) => card.width))).toBeGreaterThanOrEqual(phone ? 90 : 100);
     expect(Math.min(...cards.map((card) => card.titleInset))).toBeGreaterThanOrEqual(7.5);
     expect(Math.max(...cards.map((card) => card.height))).toBeLessThan(150);
     expect(photoRequests).toBe(1);

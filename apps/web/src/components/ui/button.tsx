@@ -18,6 +18,9 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
         quiet: 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground',
+        // Floating glass control (DESIGN.md, Glass): round, over content.
+        glass:
+          'rounded-full border border-[var(--glass-border)] bg-[var(--glass)] text-foreground shadow-[var(--shadow-glass)] backdrop-blur-[20px] hover:bg-[var(--glass)]',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {

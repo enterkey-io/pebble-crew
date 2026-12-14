@@ -27,6 +27,7 @@ import { AccountMenu } from './rail/AccountMenu';
 import { PinnedPebbles } from './rail/PinnedPebbles';
 import { RailHeader } from './rail/RailHeader';
 import { TaskBoards } from './rail/TaskBoards';
+import { SearchDock } from './rail/SearchDock';
 
 /** The chat list: header, pinned pebbles, sections and the account footer. */
 export function Rail({
@@ -127,6 +128,19 @@ export function Rail({
       />
     ) : null;
   };
+  const account = (
+    <AccountMenu
+      online={online}
+      owner={owner}
+      showHidden={hidden}
+      onShowHidden={setHidden}
+      onOrgChart={onOrgChart}
+      onSettings={onSettings}
+      onLogout={onLogout}
+    />
+  );
+  // Both phone pages are never visible together, so nothing in the list looks selected.
+  const current = phone ? undefined : selected;
   const projects = tasksEnabled && client.supportsProjects;
   const newItems: MenuItem[] = [
     { label: 'New pebble', action: onAdd },
@@ -171,7 +185,8 @@ export function Rail({
           appTitle={appTitle}
           online={online}
           newItems={newItems}
-          onSearch={onSearch}
+          account={phone ? account : undefined}
+          onSearch={phone ? undefined : onSearch}
           onClose={phone ? undefined : onClose}
           area={projects ? { value: area, onChange: onArea } : undefined}
         />
@@ -199,7 +214,7 @@ export function Rail({
                 roster={roster}
                 organization={organization}
                 presence={presence}
-                selected={selected}
+                selected={current}
                 online={online}
                 pendingPins={pendingPins}
                 face={face}
@@ -232,7 +247,8 @@ export function Rail({
                         ]
                       : [];
                   })}
-                activeId={all.find((b) => b.profile === selected)?.id ?? selected ?? ''}
+                activeId={all.find((b) => b.profile === current)?.id ?? current ?? ''}
+                times={phone}
                 face={face}
                 onOpenPebble={(id) => {
                   const b = byId(id);
@@ -309,7 +325,7 @@ export function Rail({
           </LayoutGroup>
         )}
       </div>
-      <footer className="pc-rail-footer" ref={footer}>
+      <footer className={phone ? 'pc-rail-footer pc-rail-dock' : 'pc-rail-footer'} ref={footer}>
         {signals.attention.below ? (
           <SidebarSignalJump
             kind="attention"
@@ -323,15 +339,7 @@ export function Rail({
             onClick={() => signals.jump('unread', 'below')}
           />
         ) : null}
-        <AccountMenu
-          online={online}
-          owner={owner}
-          showHidden={hidden}
-          onShowHidden={setHidden}
-          onOrgChart={onOrgChart}
-          onSettings={onSettings}
-          onLogout={onLogout}
-        />
+        {phone ? <SearchDock onSearch={onSearch} /> : account}
       </footer>
       <OrganizationDialog
         editor={editor}

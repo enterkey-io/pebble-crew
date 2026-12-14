@@ -18,15 +18,17 @@ export function PebbleTile({
     <Button
       {...props}
       variant="ghost"
-      className="pc-pin-open [&_.avatar-shape]:h-15 [&_.agent-avatar]:w-14 grid h-full w-full min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[60px_20px_20px] content-start items-center justify-items-center gap-1 rounded-lg px-2 py-2 text-foreground hover:bg-transparent dark:hover:bg-transparent max-md:grid-rows-[76px_20px_20px] max-md:py-1 max-md:[&_.avatar-shape]:h-19 max-md:[&_.agent-avatar]:w-18"
+      className="pc-pin-open [&_.avatar-shape]:h-15 [&_.agent-avatar]:w-14 max-md:[&_.avatar-shape]:h-19 max-md:[&_.agent-avatar]:w-18 grid h-full w-full min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[60px_auto] max-md:grid-rows-[76px_auto] content-start items-center justify-items-center gap-2 rounded-lg px-2 py-2 text-foreground hover:bg-transparent dark:hover:bg-transparent"
     >
       {avatar}
-      <strong className="max-w-full truncate text-sm font-medium leading-5">{name}</strong>{' '}
-      {title && (
-        <RoleLabel aria-hidden="true" className="pc-pin-title">
-          {title}
-        </RoleLabel>
-      )}
+      <span className="pc-pin-caption">
+        <strong className="shrink-0 truncate font-normal">{name}</strong>{' '}
+        {title && (
+          <RoleLabel aria-hidden="true" className="pc-pin-title">
+            {title}
+          </RoleLabel>
+        )}
+      </span>
       {children}
     </Button>
   );

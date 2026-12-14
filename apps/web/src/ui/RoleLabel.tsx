@@ -1,16 +1,15 @@
 import type { ComponentProps } from 'react';
-import { Badge } from '../components/ui/badge';
 import { cn } from '../lib/utils';
 
-export function RoleLabel({ className, ...props }: Omit<ComponentProps<typeof Badge>, 'variant'>) {
+/**
+ * A pebble's role, set as quiet text after its name: "Arlo · Team lead"
+ * (DESIGN.md, Chat rows). The separator is drawn, so the text is the role alone.
+ */
+export function RoleLabel({ className, ...props }: ComponentProps<'span'>) {
   return (
-    <Badge
-      variant="secondary"
+    <span
       data-slot="role-label"
-      className={cn(
-        'block min-w-0 max-w-full shrink truncate rounded px-1 py-0 text-xs font-normal leading-5',
-        className,
-      )}
+      className={cn('pc-role-label block min-w-0 max-w-full shrink truncate', className)}
       {...props}
     />
   );

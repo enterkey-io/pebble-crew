@@ -44,25 +44,117 @@
 .pc-phone-pages[data-navigation-open='false'] .pc-mobile-conversation {
   transition-delay: 0s;
 }
+/* Phone home (DESIGN.md, Sidebar on phone): account, centered wordmark, New;
+   big pins; "Name · Role" rows with times; Search floats at the bottom. */
 .pc-mobile-navigation .pc-rail-header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   height: 72px;
   padding: 0 16px;
-  justify-content: space-between;
+}
+.pc-mobile-navigation .pc-rail-header .pc-wordmark {
+  margin: 0;
+  justify-self: center;
+  font-size: 22px;
+}
+.pc-mobile-navigation .pc-rail-header > .menu-anchor:first-child {
+  justify-self: start;
+}
+.pc-mobile-navigation .pc-rail-header > .menu-anchor:last-child {
+  justify-self: end;
+}
+.pc-mobile-navigation .pc-rail-header button {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+}
+.pc-mobile-navigation .account-avatar .personal-avatar {
+  width: 44px;
+  height: 44px;
+}
+.pc-mobile-navigation .pc-area-switch {
+  margin: 4px 16px 8px;
 }
 .pc-mobile-navigation .pc-rail-scroll {
-  padding: 8px 12px 20px;
+  padding: 8px 16px calc(96px + var(--app-bottom-inset));
 }
 .pc-mobile-navigation .pc-pins {
-  margin-bottom: 12px;
-  padding-block: 4px;
+  max-inline-size: none;
+  margin: 8px 0 20px;
+  gap: 0;
+}
+.pc-mobile-navigation .pc-pin {
+  flex-basis: calc(100% / 3);
+  max-inline-size: none;
+  min-inline-size: 0;
+}
+.pc-mobile-navigation .pc-list {
+  margin: 12px 0 16px;
+}
+.pc-mobile-navigation .pc-section-header {
+  padding: 0;
+  margin-bottom: 2px;
+}
+.pc-mobile-navigation .pc-row {
+  min-height: 72px;
+  border-radius: 14px;
+  padding-right: 0;
+}
+.pc-mobile-navigation .pc-row [data-slot='item'] {
+  min-height: 72px;
+  padding-inline: 0;
+  gap: 14px;
 }
 .pc-mobile-navigation .pc-row:not(.pc-crew-member) .pc-member-face > .agent-avatar {
-  width: 48px;
-  height: 52px;
+  width: 44px;
+  height: 48px;
 }
-.pc-mobile-navigation .pc-rail-footer {
-  min-height: 76px;
-  padding: 12px 16px 14px;
+.pc-mobile-navigation .pc-row:hover {
+  background: transparent;
+}
+/* A live call bar keeps 8 px clear of the status bar (DESIGN.md, Safe areas). */
+.pc-mobile-conversation [data-slot='voice-call-position']:not(:empty) {
+  padding-top: 8px;
+}
+/* Search floats over the bottom of the list, above the home indicator. */
+.pc-mobile-navigation .pc-rail-dock {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  justify-items: stretch;
+  gap: 10px;
+  padding: 24px 16px calc(14px + var(--app-bottom-inset));
+  background: linear-gradient(to bottom, transparent, var(--rail) 45%);
+  pointer-events: none;
+}
+.pc-mobile-navigation .pc-rail-dock > * {
+  pointer-events: auto;
+}
+.pc-mobile-navigation .pc-rail-dock > :not(.pc-search-dock) {
+  justify-self: center;
+}
+.pc-search-dock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  color: var(--muted-foreground);
+  font-size: 17px;
+  box-shadow: var(--shadow-glass);
+}
+.pc-search-dock svg {
+  width: 20px;
+  height: 20px;
+  color: var(--foreground);
 }
 /* Give the installed sidebar one vertical scroll owner: the viewport. */
 html:has(.pc-phone-pages[data-native-sidebar-scroll]),
@@ -90,18 +182,21 @@ body:has(.pc-phone-pages[data-native-sidebar-scroll]) {
 .pc-phone-pages[data-native-sidebar-scroll] .pc-rail-scroll {
   overflow: visible;
 }
-.pc-phone-pages[data-native-sidebar-scroll] :is(.pc-rail-top, .pc-rail-footer) {
+.pc-phone-pages[data-native-sidebar-scroll] .pc-rail-top {
   position: sticky;
   z-index: 10;
   background: var(--rail);
+}
+.pc-phone-pages[data-native-sidebar-scroll] .pc-rail-footer {
+  z-index: 10;
 }
 .pc-phone-pages[data-native-sidebar-scroll] .pc-rail-top {
   top: 0;
   padding-top: var(--app-safe-top);
 }
 .pc-phone-pages[data-native-sidebar-scroll] .pc-rail-footer {
+  position: sticky;
   bottom: 0;
-  min-height: calc(76px + var(--app-bottom-inset));
   padding-bottom: calc(14px + var(--app-bottom-inset));
 }
 
@@ -110,9 +205,4 @@ body:has(.pc-phone-pages[data-native-sidebar-scroll]) {
     width: 18px;
     height: 18px;
   }
-}
-
-.pc-mobile-navigation .pc-rail-footer .personal-avatar {
-  width: 36px;
-  height: 36px;
 }

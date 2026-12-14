@@ -5,7 +5,7 @@ import type { OrganizationState } from '../../apps/web/src/ui/organization';
 test.use({ serviceWorkers: 'block' });
 
 for (const theme of ['dark', 'light']) {
-  test(`mobile list is a full page with pinned pebbles, sections and header search in ${theme}`, async ({
+  test(`mobile list is a full page with pinned pebbles, sections and a bottom search dock in ${theme}`, async ({
     page,
     context,
   }, info) => {
@@ -51,8 +51,14 @@ for (const theme of ['dark', 'light']) {
     expect(bounds.width).toBe(page.viewportSize()!.width);
     await expect(page.getByRole('dialog', { name: 'navigation' })).toHaveCount(0);
     const search = navigation.getByRole('button', { name: 'Search Pebble Crew', exact: true });
+    // Account opens the header; Search floats full width at the bottom like the iOS reference.
     const searchBox = (await search.boundingBox())!;
-    expect(searchBox.y - bounds.y).toBeLessThan(100);
+    expect(bounds.y + bounds.height - (searchBox.y + searchBox.height)).toBeLessThan(80);
+    expect(searchBox.width).toBeGreaterThan(bounds.width * 0.85);
+    const accountBox = (await navigation
+      .getByRole('button', { name: 'Your account', exact: true })
+      .boundingBox())!;
+    expect(accountBox.y - bounds.y).toBeLessThan(100);
     const pins = navigation.locator('.pc-pins .pinned-tile');
     await expect(pins).toHaveCount(3);
     const avatars = await pins.locator('.agent-avatar').evaluateAll((nodes) =>
@@ -78,7 +84,9 @@ for (const theme of ['dark', 'light']) {
     });
     if (info.project.name === 'android-chromium') {
       await page.keyboard.press('Tab');
-      await expect(search).toBeFocused();
+      await expect(
+        navigation.getByRole('button', { name: 'Your account', exact: true }),
+      ).toBeFocused();
     }
     await account.click();
     await expect(page.getByRole('menu', { name: 'Your account', exact: true })).toBeVisible();

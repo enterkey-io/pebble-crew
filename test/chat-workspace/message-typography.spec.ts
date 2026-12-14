@@ -32,7 +32,7 @@ for (const theme of ['dark', 'light'])
     );
     await page.goto('/');
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-    const expected = page.viewportSize()!.width < 768 ? '16px' : '14px';
+    const expected = page.viewportSize()!.width < 768 ? '17px' : '14px';
     const body = page.locator(
       '[data-slot="bubble-content"] p, [data-slot="bubble-content"] li, [data-slot="bubble-content"] blockquote, [data-slot="bubble-content"] td',
     );
@@ -97,11 +97,11 @@ test('draft uses compact type without changing the sent message', async ({
   const narrow = page.viewportSize()!.width < 768;
   expect(sentType).toEqual({
     ...draftType,
-    fontSize: narrow ? '16px' : '14px',
-    lineHeight: narrow ? '26px' : '22.75px',
+    fontSize: narrow ? '17px' : '14px',
+    lineHeight: narrow ? '27.625px' : '22.75px',
   });
   expect(draftType.fontSize).toBe(sentType.fontSize);
-  expect(draftType.lineHeight).toBe(narrow ? '24px' : '21px');
+  expect(draftType.lineHeight).toBe(narrow ? '25.5px' : '21px');
   if (touch) {
     expect(parseFloat(draftType.fontSize)).toBeGreaterThanOrEqual(16);
     expect(Math.min(action.width, action.height)).toBeGreaterThanOrEqual(44);

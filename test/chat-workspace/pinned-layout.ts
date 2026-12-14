@@ -63,9 +63,11 @@ export async function expectPinnedLayout(pins: Locator) {
     expect(Math.abs(tile.centerOffset)).toBeLessThan(1);
     expect(tile.avatarTop).toBeGreaterThanOrEqual(0);
     expect(tile.avatarTop).toBeLessThanOrEqual(12);
-    expect(tile.heightRatio).toBeLessThanOrEqual(0.37);
+    // One caption line under the avatar keeps the face in the upper part of the tile.
+    expect(tile.heightRatio).toBeLessThanOrEqual(0.42);
     expect(tile.nameTop).toBeGreaterThanOrEqual(tile.avatarBottom);
-    expect(tile.titleTop).toBeGreaterThanOrEqual(tile.nameBottom);
+    // "Name · Role" share one line under the avatar.
+    expect(Math.abs(tile.titleTop - tile.nameTop)).toBeLessThan(4);
     expect(tile.titleBottom).toBeLessThanOrEqual(tile.cardBottom);
     expect(tile.menuCount).toBe(0);
   }
@@ -111,8 +113,8 @@ export async function expectPinRoleContrast(pins: Locator) {
     )
     .toBeGreaterThanOrEqual(4.5);
   for (const role of await roles.all()) {
-    await expect(role).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(role).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    // A role is quiet text after the name, never a filled chip (DESIGN.md, Type).
+    await expect(role).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(role).toHaveCSS('white-space', 'nowrap');
     await expect(role).toHaveCSS('text-overflow', 'ellipsis');
   }

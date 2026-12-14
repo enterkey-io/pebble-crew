@@ -146,8 +146,16 @@
   opacity: 0;
 }
 .pc-list {
+  position: relative;
   display: flow-root;
   margin: 16px 0 24px;
+}
+/* A closing section's rows leave the flow in the same frame, so the sections
+   below glide up on transforms while the rows fade where they were. */
+.pc-list[data-collapsed] > .pc-section-items {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
 }
 .pc-section-stack {
   display: flow-root;
@@ -450,9 +458,10 @@
   border-radius: 28px;
   transition: background-color var(--motion-hover);
 }
+/* Phone drafts match the sent bubble; short touch screens keep iOS's 16px no-zoom floor. */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
   .pc-composer {
-    --draft-font-size: max(16px, 1rem);
+    --draft-font-size: var(--text-composer);
   }
 }
 .pc-composer [data-slot='button'] {
@@ -783,8 +792,8 @@
   min-width: 0;
   text-align: left;
   color: var(--muted-foreground);
-  font-size: var(--text-caption);
-  font-weight: 550;
+  font-size: var(--text-section);
+  font-weight: 400;
   padding: 6px 4px;
   border-radius: 6px;
   transition: color var(--motion-hover);
@@ -1066,4 +1075,35 @@
     position: absolute;
     right: 24px;
   }
+}
+
+/* Chat rows and pins read "Name · Role" (DESIGN.md, Chat rows). */
+.pc-list-name,
+.pc-pin-caption {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+}
+/* The separator is drawn, not text, so names read cleanly to assistive tech. */
+.pc-role-label::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.3em;
+}
+.pc-list-time {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-list-time);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.pc-pin-caption {
+  font-size: var(--text-pin);
+  line-height: 1.3;
 }

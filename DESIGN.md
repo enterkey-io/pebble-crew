@@ -46,8 +46,8 @@ Both themes are designed together. A change to one theme ships with its pair.
 ## 3. Type
 
 - Use the system UI font (SF Pro on Apple). The wordmark is always Caprasimo, which the owner chose by hand. Every surface, including docs and mockups, loads the shipped `apps/web/src/assets/fonts/Caprasimo-Regular.ttf`, never a fallback serif. Don't change it.
-- The sizes are tokens: `text-caption` (times, role labels), `text-meta` (previews, secondary lines), `text-ui` (rows, menus, buttons), `text-chat` (messages), `text-field` and `text-composer`.
-- Phones use the larger sizes below 768 px. Inputs are never smaller than 16 px on touch, so iOS doesn't zoom.
+- The sizes are tokens: `text-caption`, `text-meta` (secondary lines), `text-ui` (menus, buttons), `text-chat` (messages), `text-field`, `text-composer`, and for the chat list `text-list-title` ("Name · Role"), `text-list-preview`, `text-list-time`, `text-section` and `text-pin`.
+- Phones use the larger sizes below 768 px, matching iOS: 17 px for list names and messages, 15 px for previews and times. Inputs are never smaller than 16 px on touch, so iOS doesn't zoom.
 - Names read as "Name · Role" in one line. A role is text, not a filled chip.
 
 ## 4. Shape and spacing
@@ -105,7 +105,7 @@ When you add or change a UI part, update its entry and example in the same chang
 ## 9. Motion
 
 - **Engine:** the `motion` library. Spring and timing values come only from the tokens (`spring.*`, `motion-*`, `ease-out`). Don't add one-off timings.
-- **Springs move things:** `snappy` for presses, toggles and chips; `smooth` for opening chats, sheets, menus and folding sidebar sections (rows fade first); `gentle` for list entry, reflow and the swoosh.
+- **Springs move things:** `snappy` for presses, toggles, chips and folding sidebar sections (rows fade in place while the sections below glide); `smooth` for opening chats, sheets and menus; `gentle` for list entry, reflow and the swoosh.
 - **Durations only fade and recolor:** `motion-hover` 120 ms, `motion-overlay` 160 ms, `motion-panel` 240 ms, `motion-slow` 360 ms. List rows stagger by `motion-stagger` (first 10 rows only).
 - Animate only transform and opacity, so motion holds 60 fps.
 - Gestures follow the finger and can be interrupted. Swipe-back commits past `gesture.swipe-commit-fraction` of the width or on a fast flick, and otherwise springs back. Sheets drag down to dismiss, with velocity.
@@ -121,6 +121,11 @@ When you add or change a UI part, update its entry and example in the same chang
   - The chat is in the center. Pebble details open in a right panel. Edit pebble is a full page.
   - A narrow window folds the sidebar into an avatar rail.
 - The [reference page](docs/design/index.html#screens) shows the approved screens for both.
+
+### Safe areas
+
+- On a phone, no control or floating overlay enters the status bar, the Dynamic Island or the home indicator area. Each keeps at least 8 px clear of the top safe-area edge and of the bottom one (`--app-safe-top`, `--app-bottom-inset`, from `env(safe-area-inset-*)` with `viewport-fit=cover`). This covers headers, the call bar, notices, the composer, the search dock and sheets.
+- Content may scroll under the system areas; controls never sit there. Touch targets are at least 44 px.
 
 ## 11. Do and don't
 

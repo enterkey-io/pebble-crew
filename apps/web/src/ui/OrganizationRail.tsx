@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, startTransition, useEffect, useRef, useState } from 'react';
 import type { Dispatch, DragEvent, ReactNode, SetStateAction } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown, CornerUpRight, Plus, Trash2 } from 'lucide-react';
@@ -24,6 +24,7 @@ import type { MenuItem } from './primitives';
 import { DiscardChanges } from './DiscardChanges';
 import { useOverlayHistory } from './overlay-history';
 import { HoldDragContext } from './hold-drag';
+import { activityDate, listTime } from './list-time';
 import { useMedia, useTransitions } from './motion';
 import { railTarget } from './rail-drop';
 import { railSourceProps, railTargetProps, useRailDrag } from './rail-drag';
@@ -133,6 +134,7 @@ export function OrganizationRail({
   onPin,
   actions,
   openLabel,
+  times = false,
 }: {
   org: Organization;
   onChange: ChangeOrganization;
@@ -148,9 +150,30 @@ export function OrganizationRail({
   onPin: (id: string) => void;
   actions: (id: string, children: ReactNode, placementId?: string) => ReactNode;
   openLabel?: (pebble: RailPebble) => string;
+  /** Show each row's last activity time (the phone list). */
+  times?: boolean;
 }) {
+  const now = new Date();
+  const time = (activity: number | undefined) => {
+    const date = times ? activityDate(activity) : undefined;
+    return date ? listTime(date, now) : undefined;
+  };
   const transitions = useTransitions(),
     fineDrag = useMedia('(any-pointer: fine)');
+  // A fold answers the tap in this component's next frame. Saving the layout
+  // re-renders the whole app, so it runs as a transition behind the animation.
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  useEffect(() => setFolds({}), [org]);
+  const isCollapsed = (section: { id: string; collapsed: boolean }) =>
+    folds[section.id] ?? section.collapsed;
+  function toggleSection(id: string, collapsed: boolean) {
+    setFolds((current) => ({ ...current, [id]: collapsed }));
+    startTransition(() =>
+      onChange((current) => ({
+        sections: current.sections.map((s) => (s.id === id ? { ...s, collapsed } : s)),
+      })),
+    );
+  }
   const pinned = pebbles.filter((p) => p.pinned).map((p) => p.id);
   const drag = useRailDrag({
     org,
@@ -161,9 +184,10 @@ export function OrganizationRail({
   });
   const { dragging, target } = drag;
   const move = transitions.spring('gentle');
-  // A section folds like an iOS list: rows fade first while the space closes
-  // on the `smooth` spring, and the sections below move with it.
-  const fold = transitions.spring('smooth');
+  // A section folds like an iOS list: its rows leave the layout at once and fade
+  // in place while the sections below glide up on the `snappy` spring. Only
+  // transforms and opacity animate, so no frame reflows the list.
+  const fold = transitions.spring('snappy');
   /** Native drag from a mouse or trackpad. Touch drags start from a hold (see hold-drag). */
   function sourceEvents(item: RailDrag) {
     return {
@@ -318,6 +342,7 @@ export function OrganizationRail({
             media={face(item.id)}
             title={pebble.name}
             label={pebble.title}
+            meta={time(pebble.activity)}
             description={<span aria-hidden="true">{pebble.preview}</span>}
             onClick={() => onOpenPebble(item.id)}
             aria-label={openLabel?.(pebble) ?? `Open ${pebble.name} ${pebble.title}`}
@@ -326,6 +351,7 @@ export function OrganizationRail({
           <NavigationItem
             media={groupFace(item.id, item.readKey)}
             title={group?.name ?? 'Group chat'}
+            meta={time(group?.activity)}
             description={group?.preview ?? 'Unavailable'}
             disabled={!group}
             onClick={() => onOpenGroup(item.id, item.readKey)}
@@ -394,7 +420,8 @@ export function OrganizationRail({
         }}
       >
         {org.sections.map((section) => {
-          const collapsedAttention = section.collapsed
+          const collapsed = isCollapsed(section);
+          const collapsedAttention = collapsed
             ? section.items.flatMap((item) =>
                 item.kind === 'pebble' &&
                 pebbles.some((p) => p.id === item.id && p.attention && (!p.pinned || item.shortcut))
@@ -402,7 +429,7 @@ export function OrganizationRail({
                   : [],
               )
             : [];
-          const collapsedUnread = section.collapsed
+          const collapsedUnread = collapsed
             ? [...new Set(section.items.flatMap((item) => unreadKey(item) ?? []))]
             : [];
           return isSystemSection(section.id) ? (
@@ -425,6 +452,7 @@ export function OrganizationRail({
                 transition={fold}
                 key={section.id}
                 className="pc-list"
+                data-collapsed={collapsed || undefined}
                 aria-label={section.name}
                 data-section-dragging={
                   (dragging?.kind === 'section' && dragging.id === section.id) || undefined
@@ -456,20 +484,14 @@ export function OrganizationRail({
                     <Button
                       variant="quiet"
                       className="pc-section-toggle justify-start"
-                      aria-expanded={!section.collapsed}
-                      onClick={() =>
-                        onChange((current) => ({
-                          sections: current.sections.map((s) =>
-                            s.id === section.id ? { ...s, collapsed: !s.collapsed } : s,
-                          ),
-                        }))
-                      }
+                      aria-expanded={!collapsed}
+                      onClick={() => toggleSection(section.id, !collapsed)}
                     >
+                      <span>{section.name}</span>
                       <ChevronDown
                         className="size-4 pointer-coarse:size-5"
-                        data-collapsed={section.collapsed}
+                        data-collapsed={collapsed}
                       />
-                      <span>{section.name}</span>
                       {!!(collapsedUnread.length || collapsedAttention.length) && (
                         <span className="pc-section-unread">
                           <StatusDot kind={collapsedAttention.length ? 'attention' : 'unread'} />
@@ -485,20 +507,19 @@ export function OrganizationRail({
                   </div>
                 </ContextActions>
                 <AnimatePresence initial={false}>
-                  {!section.collapsed && (
+                  {!collapsed && (
                     <motion.div
-                      initial={{ height: 0, opacity: 0 }}
+                      initial={{ opacity: 0, y: -12 }}
                       animate={{
-                        height: 'auto',
                         opacity: 1,
-                        transition: { height: fold, opacity: transitions.fade('overlay') },
+                        y: 0,
+                        transition: { y: fold, opacity: transitions.fade('overlay') },
                       }}
                       exit={{
-                        height: 0,
                         opacity: 0,
-                        transition: { height: fold, opacity: transitions.fade('hover') },
+                        y: -12,
+                        transition: { y: fold, opacity: transitions.fade('hover') },
                       }}
-                      style={{ overflow: 'hidden' }}
                       className="pc-section-items"
                     >
                       {orderedRows(section)}
