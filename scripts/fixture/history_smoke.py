@@ -66,8 +66,10 @@ async def verify(home):
                     assert event.get('payload', {}).get('status') != 'error'
                     break
         current = await ops.invoke('chat.history', {'session_id': sid})
-        sent = next(m for m in current['messages'] if m.get('row_id') == receipt['user_row_id'])
-        uid = sent.get('message_uid')
+        # Older Hermes receipts carry no row address; there is nothing to re-find.
+        sent = next((m for m in current['messages'] if m.get('row_id') == receipt.get('user_row_id')), None)
+        assert sent is not None or 'user_row_id' not in receipt, receipt
+        uid = sent and sent.get('message_uid')
         if uid:
             assert receipt.get('user_message_uid') == uid
             from native_store_fixture import store as native_store
@@ -76,7 +78,7 @@ async def verify(home):
             rewritten = await ops.invoke('chat.history', {'session_id': sid})
             matches = [row for row in rewritten['messages'] if row.get('message_uid') == uid]
             assert len(matches) == 1 and matches[0]['row_id'] != sent['row_id']
-        print(json.dumps({'native_rewrite': 'pass' if uid else 'legacy row-address fallback'}), flush=True)
+        print(json.dumps({'native_rewrite': 'pass' if uid else 'legacy row-address fallback' if sent else 'legacy receipt without row id'}), flush=True)
     finally:
         await native.stop()
 

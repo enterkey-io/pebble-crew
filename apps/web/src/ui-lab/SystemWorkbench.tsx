@@ -143,7 +143,7 @@ export default function SystemWorkbench() {
         </span>
       </header>
       <Tabs defaultValue="general" className="min-h-0 flex-1 gap-0">
-        <TabsList variant="line" className="mx-5 mb-3 w-auto! sm:mx-8">
+        <TabsList variant="line" className="mx-5 mb-3 w-auto! overflow-x-auto sm:mx-8">
           <TabsTrigger value="foundations">Foundations</TabsTrigger>
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="ai">AI elements</TabsTrigger>
