@@ -4,7 +4,7 @@ import { LoadingBar } from './components/ui/loading-bar';
 import { Button } from './components/ui/button';
 import { Dialog, DialogContent } from './components/ui/dialog';
 import { DevicePairing, type DeviceInvitation } from './DevicePairing';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from './components/ui/item';
+import { GroupedList, GroupedRow } from './ui/GroupedList';
 import { Notice } from './ui/primitives';
 import { ownerRequest } from './owner-request';
 
@@ -118,39 +118,34 @@ export function DeviceSettings() {
     }
   }
   return (
-    <section aria-label="Devices" className="space-y-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-base font-semibold">Connected devices</h2>
-          <p className="text-sm text-muted-foreground">
-            Connect the Pebble Crew app on your phone or computer.
-          </p>
-        </div>
-        <Button onClick={() => void add()} disabled={busy || loading}>
-          Add a device
-        </Button>
-      </div>
+    <section aria-label="Devices" className="pc-settings-groups">
+      <GroupedList label="Connected devices" level={2}>
+        <GroupedRow
+          title="Pebble Crew app"
+          description="Connect the Pebble Crew app on your phone or computer."
+          control={
+            <Button onClick={() => void add()} disabled={busy || loading}>
+              Add a device
+            </Button>
+          }
+        />
+        {!loading && !error && !rows.length && <GroupedRow title="No native apps connected yet." />}
+        {rows.map((row) => (
+          <GroupedRow
+            key={row.id}
+            title={row.name}
+            description={`Last connected ${new Date(row.lastSeen).toLocaleString()}`}
+            control={
+              <Button variant="outline" disabled={busy} onClick={() => void revoke(row.id)}>
+                Revoke access
+              </Button>
+            }
+          />
+        ))}
+      </GroupedList>
       <LoadingBar active={loading} label="Loading devices" />
       {error && <Notice error>{error}</Notice>}
       {notice && <Notice>{notice}</Notice>}
-      {!loading && !error && !rows.length && (
-        <p className="text-sm text-muted-foreground">No native apps connected yet.</p>
-      )}
-      {rows.map((row) => (
-        <Item key={row.id} className="px-0">
-          <ItemContent>
-            <ItemTitle>{row.name}</ItemTitle>
-            <ItemDescription>
-              Last connected {new Date(row.lastSeen).toLocaleString()}
-            </ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <Button variant="outline" disabled={busy} onClick={() => void revoke(row.id)}>
-              Revoke access
-            </Button>
-          </ItemActions>
-        </Item>
-      ))}
       <Dialog
         open={open}
         onOpenChange={(value) => {

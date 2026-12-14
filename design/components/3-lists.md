@@ -68,8 +68,8 @@
 
 ## Settings groups {#settings-list}
 
-- **Source:** `apps/web/src/WorkspaceSettings.tsx`, `apps/web/src/GeneralSettings.tsx`, `apps/web/src/SidebarTitleSetting.tsx`, `apps/web/src/notifications/MessageAlertsSetting.tsx`, `apps/web/src/OwnerAccount.tsx`, `apps/web/src/DeviceSettings.tsx`
-- **Anatomy:** grouped lists. General has four groups: Appearance (Appearance, Chat bubbles), Sidebar (App title), Notifications (Message alerts) and Features (Tasks, Proactive help), each a shared `GroupedList` with an `h2` label. A row's title stays on one line, its description wraps, and its control keeps its size; a row holding a form gives the field the room. Account has your photo, name and sign-in. Devices lists paired devices. Connections lists services.
+- **Source:** `apps/web/src/WorkspaceSettings.tsx`, `apps/web/src/GeneralSettings.tsx`, `apps/web/src/SidebarTitleSetting.tsx`, `apps/web/src/notifications/MessageAlertsSetting.tsx`, `apps/web/src/OwnerAccount.tsx`, `apps/web/src/DeviceSettings.tsx`, `apps/web/src/ui/GroupedList.tsx`
+- **Anatomy:** grouped lists. General has four groups: Appearance (Appearance, Chat bubbles), Sidebar (App title), Notifications (Message alerts) and Features (Tasks, Proactive help), each a shared `GroupedList` with an `h2` label. A row's title stays on one line, its description wraps, and its control keeps its size; a row holding a form gives the field the room. Account has Photo, Password and Signed-in devices groups (forms sit in a padded `GroupedContent`). Devices lists paired devices. Connections lists services.
 - **States:** as grouped list, plus changes sync to other devices.
 - **Light and dark:** as grouped list.
 - **Phone and desktop:** a settings sheet with pushed pages on phone. A dialog with a sidebar of sections on desktop.
@@ -80,7 +80,7 @@
 ## Connections {#connections-list}
 
 - **Source:** `apps/web/src/connections/ConnectionsPanel.tsx`, `apps/web/src/connections/ServiceRow.tsx`, `apps/web/src/connections/ConnectionDetail.tsx`
-- **Anatomy:** a search field, then service rows (a logo, the name, a status line: Connected, Needs sign-in, Key saved) that push a detail page with tools and sign-in or key entry.
+- **Anatomy:** a search field, then service rows (a logo, the name, a status line: Connected, Needs sign-in, Key saved) that push a detail page with tools and sign-in or key entry. The list and the Add connection catalog are grouped lists (square rows inside one rounded group).
 - **States:** connected, needs sign-in, signing in, key saved, key failed (with receipt), unavailable, and unsaved tool edits.
 - **Light and dark:** as grouped list. Status words in `success` or `attention`.
 - **Phone and desktop:** pushed pages on phone, a two-pane view on desktop.
@@ -91,7 +91,7 @@
 ## Devices {#devices-list}
 
 - **Source:** `apps/web/src/DeviceSettings.tsx`, `apps/web/src/DevicePairing.tsx`
-- **Anatomy:** device rows (an icon, the name, last seen) plus Pair a device, which shows a code or QR.
+- **Anatomy:** one "Connected devices" group: a Pebble Crew app row with Add a device (which shows a code or QR), then a row per device (the name, last connected, Revoke access).
 - **States:** this device, other device, pairing, paired, and removing (confirm).
 - **Light and dark:** as grouped list.
 - **Phone and desktop:** the same.

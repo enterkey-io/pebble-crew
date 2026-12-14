@@ -6,6 +6,7 @@ import type { WorkspaceBot } from '@hermes-client/protocol';
 import { Button } from '../components/ui/button';
 import { InputGroup, InputGroupInput, InputGroupAddon } from '../components/ui/input-group';
 import { ServiceRow } from './ServiceRow';
+import { GroupedList } from '../ui/GroupedList';
 import { LoadingBar } from '../components/ui/loading-bar';
 import {
   Select,
@@ -193,23 +194,27 @@ export function ConnectionsPanel({
             </Notice>
           )}
           {list.kind === 'ready' && (
-            <div className="connection-list">
+            <>
               {!list.value.length && <p className="connections-empty">No connections</p>}
-              {list.value.map((connection) => (
-                <ServiceRow
-                  key={connection.name}
-                  name={connection.name}
-                  description={
-                    !connection.enabled
-                      ? 'Disabled'
-                      : connection.needsSignIn
-                        ? 'Sign-in needed'
-                        : 'Configured'
-                  }
-                  onOpen={() => show({ kind: 'detail', connection }, connection.name)}
-                />
-              ))}
-            </div>
+              {!!list.value.length && (
+                <GroupedList className="connection-list">
+                  {list.value.map((connection) => (
+                    <ServiceRow
+                      key={connection.name}
+                      name={connection.name}
+                      description={
+                        !connection.enabled
+                          ? 'Disabled'
+                          : connection.needsSignIn
+                            ? 'Sign-in needed'
+                            : 'Configured'
+                      }
+                      onOpen={() => show({ kind: 'detail', connection }, connection.name)}
+                    />
+                  ))}
+                </GroupedList>
+              )}
+            </>
           )}
         </>
       )}
@@ -253,7 +258,7 @@ export function ConnectionsPanel({
             </Notice>
           )}
           {catalog.kind === 'ready' && (
-            <div className="connection-catalog">
+            <GroupedList className="connection-catalog">
               {catalog.value
                 .filter((s) =>
                   `${s.name} ${s.description}`.toLowerCase().includes(query.toLowerCase()),
@@ -294,7 +299,7 @@ export function ConnectionsPanel({
                   {query ? 'No matching services' : 'No services available'}
                 </p>
               )}
-            </div>
+            </GroupedList>
           )}
         </>
       )}
