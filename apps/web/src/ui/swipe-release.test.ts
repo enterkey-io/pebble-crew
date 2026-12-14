@@ -28,6 +28,17 @@ test('velocity reads the last 100 ms of the drag', () => {
   velocity.add(200, 0.05);
   velocity.add(250, 0.1);
   velocity.add(300, 0.2);
-  expect(velocity.read()).toBeCloseTo(1.5, 5);
-  expect(new SwipeVelocity().read()).toBe(0);
+  expect(velocity.read(300)).toBeCloseTo(1.5, 5);
+  expect(new SwipeVelocity().read(0)).toBe(0);
+});
+
+test('a pause before lifting slows the release, and a long hold stops it', () => {
+  const velocity = new SwipeVelocity();
+  velocity.add(0, 0);
+  velocity.add(50, 0.2);
+  velocity.add(100, 0.4);
+  expect(velocity.read(100)).toBeCloseTo(4, 5);
+  expect(velocity.read(150)).toBeCloseTo(2, 5);
+  expect(velocity.read(220)).toBe(0);
+  expect(commitsSwipe(0.4, velocity.read(400))).toBe(false);
 });

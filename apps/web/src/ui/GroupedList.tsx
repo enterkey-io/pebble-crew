@@ -42,6 +42,7 @@ export function GroupedRow({
   control,
   danger = false,
   onClick,
+  rowId,
 }: {
   icon?: ComponentType<{ className?: string }>;
   title: ReactNode;
@@ -50,6 +51,8 @@ export function GroupedRow({
   control?: ReactNode;
   danger?: boolean;
   onClick?: () => void;
+  /** Names the row so its page can hand focus back to it. */
+  rowId?: string;
 }) {
   const body = (
     <>
@@ -67,6 +70,7 @@ export function GroupedRow({
     <button
       type="button"
       className="pc-group-row"
+      data-row-id={rowId}
       data-danger={danger || undefined}
       onClick={onClick}
     >

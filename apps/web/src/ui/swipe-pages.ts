@@ -145,7 +145,7 @@ export function useSwipePages(
       if (!current?.accepted) return;
       cancelAnimationFrame(current.frame);
       show(current.progress);
-      const commit = commitsSwipe(current.progress, current.velocity.read());
+      const commit = commitsSwipe(current.progress, current.velocity.read(performance.now()));
       const ms = releaseMs(current.progress, commit, reduced);
       if (!commit) return release(ms);
       pending.current = () => release(ms);

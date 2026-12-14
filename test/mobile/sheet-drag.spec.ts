@@ -25,7 +25,13 @@ test('a phone sheet drags down by its grabber to dismiss and springs back from a
   await page.goto('/');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   const client = await context.newCDPSession(page);
-  const drag = async (x: number, from: number, to: number, pause = 16) => {
+  const drag = async (
+    x: number,
+    from: number,
+    to: number,
+    pause = 16,
+    end: 'touchEnd' | 'touchCancel' = 'touchEnd',
+  ) => {
     const point = (y: number) => [{ x, y, id: 1 }];
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(from) });
     for (let step = 1; step <= 8; step++) {
@@ -35,7 +41,7 @@ test('a phone sheet drags down by its grabber to dismiss and springs back from a
         touchPoints: point(from + ((to - from) * step) / 8),
       });
     }
-    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
   };
   let dialog = await openNewGroup(page);
   const grabber = dialog.locator('[data-slot="dialog-grabber"]');
@@ -44,6 +50,10 @@ test('a phone sheet drags down by its grabber to dismiss and springs back from a
   const sheet = (await dialog.boundingBox())!;
   // A short, slow drag springs back and keeps the sheet open.
   await drag(box.x + box.width / 2, box.y + 10, box.y + 40, 60);
+  await expect(dialog).toBeVisible();
+  await expect.poll(async () => (await dialog.boundingBox())!.y).toBeCloseTo(sheet.y, 0);
+  // An interrupted drag springs back even from past half.
+  await drag(box.x + box.width / 2, box.y + 10, box.y + 10 + sheet.height * 0.7, 16, 'touchCancel');
   await expect(dialog).toBeVisible();
   await expect.poll(async () => (await dialog.boundingBox())!.y).toBeCloseTo(sheet.y, 0);
   // Past half the sheet, it closes.
