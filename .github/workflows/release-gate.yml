@@ -23,7 +23,7 @@ concurrency:
 jobs:
   release-gate:
     runs-on: ubuntu-latest
-    # Acceptance alone took about 7.5 min on a comparable Linux host.
+    # First run: 12 min in all, 9.7 min of it acceptance.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
