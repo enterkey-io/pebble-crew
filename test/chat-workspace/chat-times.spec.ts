@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 
+// Phone suites re-run this file; WebKit routes skip service-worker requests.
+test.use({ serviceWorkers: 'block' });
+
 const noon = new Date();
 noon.setHours(12, 0, 0, 0);
 const at = (minutes: number) => Math.floor(noon.getTime() / 1000) + minutes * 60;

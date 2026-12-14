@@ -2,6 +2,9 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installFixture } from './fixtures';
 
+// Phone suites re-run this file; WebKit routes skip service-worker requests.
+test.use({ serviceWorkers: 'block' });
+
 /** Phones reach search from the navigation page; desktop has it in the sidebar. */
 async function openSearch(page: Page) {
   const toggle = page.getByRole('button', { name: 'Toggle navigation', exact: true });

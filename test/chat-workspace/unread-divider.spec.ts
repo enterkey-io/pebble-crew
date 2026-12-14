@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
 
+// Phone suites re-run this file; WebKit routes skip service-worker requests.
+test.use({ serviceWorkers: 'block' });
+
 test('NEW marks the first pebble message after the saved read position', async ({
   page,
   context,

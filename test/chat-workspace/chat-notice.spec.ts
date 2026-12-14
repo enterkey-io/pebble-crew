@@ -2,6 +2,9 @@ import { test, expect, type Locator } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { submitMessage } from '../composer';
 
+// Phone suites re-run this file; WebKit routes skip service-worker requests.
+test.use({ serviceWorkers: 'block' });
+
 const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const box = async (locator: Locator) => (await locator.boundingBox())!;
