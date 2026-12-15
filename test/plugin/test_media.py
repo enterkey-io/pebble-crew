@@ -75,6 +75,23 @@ MEDIA:/private/fenced.txt
             with self.assertRaises(OSError):
                 read_output(home, output_path(home, str(nested / 'report.csv')), 0, '', 'saved-row')
 
+    def test_media_job_results_are_shared_but_their_metadata_is_not(self):
+        # The photo and animation skills print MEDIA: <home>/media/<kind>/<job>/<result>.
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / '.hermes'
+            photo = home / 'media/photo-jobs/mel-selfie-1/image.jpg'
+            video = home / 'media/animation-jobs/mel-wave-1/video.mp4'
+            for path in (photo, video):
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b'result')
+                (path.parent / 'request.json').write_text('{}')
+                self.assertEqual(base64.b64decode(read_output(home, output_path(home, str(path)), 0, '', 'saved-row')['data']), b'result')
+            for value in [photo.parent / 'request.json', photo.parent / 'result.json', home / 'media/photo-jobs/image.jpg',
+                          home / 'media/photo-jobs/a/b/image.jpg', home / 'media/other-jobs/a/image.jpg',
+                          home / 'media/photo-jobs/a/video.mp4', home / 'media/animation-jobs/a/image.jpg']:
+                with self.assertRaises(ValueError):
+                    output_path(home, str(value))
+
     def test_only_verified_raster_images_receive_inline_types(self):
         from PIL import Image
         data = io.BytesIO()
