@@ -568,6 +568,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const rosterLoader = useRef(new RosterLoader());
   const workspaceRef = useRef(workspace);
   workspaceRef.current = workspace;
+  // Where the owner left each chat. Read only when a chat is entered (opened,
+  // switched back to, or shown again after settings); never while it stays open.
   const scrollPositions = useRef(new Map<string, { top: number; follow: boolean }>());
   const restoreNavigationButton = useRef(false);
   const closeNav = useCallback((restoreFocus = false) => {
@@ -652,6 +654,13 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const drafts = useRef(new ConversationDrafts());
   drafts.current.bind(workspace?.id);
   const [showLatest, setShowLatest] = useState(false);
+  /** The one switch for the open chat's reading mode: following the latest message,
+   *  or reading above it with Latest messages shown. While a chat is open this is
+   *  its only truth; a saved place is read only when the chat is entered again. */
+  const setFollowing = useCallback((follow: boolean) => {
+    followLatest.current = follow;
+    setShowLatest(!follow);
+  }, []);
   const displayedRead = useRef<{ key: string; cursor: number } | undefined>(undefined);
   const acknowledgedRead = useRef(new Map<string, number>());
   function observeCalls(target: Selection, entries: readonly VoiceCallRecord[], replace = false) {
@@ -861,8 +870,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     setPickingAgents(false);
     drafts.current.clear();
     focusOnReady.current = false;
-    followLatest.current = true;
-    setShowLatest(false);
+    setFollowing(true);
   }
   useEffect(() => {
     if (client && !starting) startupTimeline.mark('ready');
@@ -955,8 +963,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       const target =
         rows[rows.length - 1] ?? pane.querySelector<HTMLElement>('[data-earlier-history]');
       if (target && target.getBoundingClientRect().bottom <= pane.getBoundingClientRect().top) {
-        followLatest.current = false;
-        setShowLatest(true);
+        setFollowing(false);
         transcriptFollow.current.snap(target);
       }
     }
@@ -1106,7 +1113,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     if (settings || orgOpen || !pane || !target) return;
     const saved = scrollPositions.current.get(draftKey(target));
     if (saved) {
-      followLatest.current = saved.follow;
+      setFollowing(saved.follow);
       pane.scrollTop = saved.follow ? pane.scrollHeight : saved.top;
       document.querySelector<HTMLElement>('.chat-title')?.focus({ preventScroll: true });
     }
@@ -1128,9 +1135,8 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       pane,
       () => {
         scrollAnimating.current = false;
-        followLatest.current = true;
+        setFollowing(true);
         transcriptFollow.current?.snap();
-        setShowLatest(false);
         acknowledgeRead();
         if (matchMedia('(pointer: fine)').matches) composer.current?.focus({ preventScroll: true });
       },
@@ -1161,7 +1167,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         historyPage.older,
       );
       if (current.current !== connection || selected.current !== target) return;
-      followLatest.current = false;
+      setFollowing(false);
       transcriptFollow.current?.cancel();
       captureDetailsAnchor();
       prependAnchor.current = true;
@@ -1223,14 +1229,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           setStopping(false);
         }
       }
-    }
-    const saved = scrollPositions.current.get(draftKey(target));
-    if (saved && !saved.follow) {
-      followLatest.current = false;
-      setShowLatest(true);
-      requestAnimationFrame(() => {
-        if (transcriptPane.current) transcriptPane.current.scrollTop = saved.top;
-      });
     }
   }
 
@@ -1733,8 +1731,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       setAttachmentUncertain(warm.attachmentUncertain);
       setChatBound(false);
       const saved = scrollPositions.current.get(draftKey(target));
-      followLatest.current = saved?.follow ?? true;
-      setShowLatest(!followLatest.current);
+      setFollowing(saved?.follow ?? true);
       restoreCachedScroll.current = true;
       focusOnReady.current = matchMedia('(pointer: fine)').matches;
     }
@@ -1778,8 +1775,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         sendProjection.current = new SendProjection();
         setApprovals([]);
         setRoutines([]);
-        followLatest.current = true;
-        setShowLatest(false);
+        setFollowing(true);
       }
       setRemovedDraft('');
       setStopping(false);
@@ -1809,8 +1805,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       setActivity(workProgress.current.bind(target.sessionId, data.running === true));
       const saved = scrollPositions.current.get(draftKey(target));
       if (saved && !saved.follow) {
-        followLatest.current = false;
-        setShowLatest(true);
+        setFollowing(false);
         requestAnimationFrame(() => {
           if (transcriptPane.current) transcriptPane.current.scrollTop = saved.top;
         });
@@ -1953,8 +1948,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     if (restore) setBlocked(false);
     if (!restore) {
       roomReactions.current = new RoomReactionProjection();
-      followLatest.current = true;
-      setShowLatest(false);
+      setFollowing(true);
       displayedRead.current = undefined;
       sendProjection.current = new SendProjection();
       setMessages([]);
@@ -2127,8 +2121,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         confirmSubmittedDraft();
         if (owns()) {
           setCommandResult({ sessionId: target.sessionId, command, output });
-          followLatest.current = true;
-          setShowLatest(false);
+          setFollowing(true);
         }
       } catch (cause) {
         if (owns()) fail(cause);
@@ -2147,8 +2140,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     const quote = replyQuote;
     const message = withReplyQuote(draft, quote);
     const fileIds = uploads.files.flatMap((f) => (f.id ? [f.id] : []));
-    followLatest.current = true;
-    setShowLatest(false);
+    setFollowing(true);
     const pendingId = `pending-${crypto.randomUUID()}`;
     const roomEventId = crypto.randomUUID();
     const pendingMessage: Message & { id: string; renderKey: string } = {
@@ -3152,9 +3144,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                           if (transcriptFollow.current?.ownsScroll || scrollAnimating.current)
                             return;
                           transcriptFollow.current?.interrupt();
-                          followLatest.current =
-                            pane.scrollHeight - pane.scrollTop - pane.clientHeight < 96;
-                          setShowLatest(!followLatest.current);
+                          setFollowing(pane.scrollHeight - pane.scrollTop - pane.clientHeight < 96);
                           rememberScroll();
                           acknowledgeRead();
                           if (
@@ -3750,8 +3740,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
               onClose={() => setModelPicker(undefined)}
               onResult={(output) => {
                 setCommandResult({ sessionId: modelPicker, command: '/model', output });
-                followLatest.current = true;
-                setShowLatest(false);
+                setFollowing(true);
               }}
             />
           )}

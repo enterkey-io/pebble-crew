@@ -322,3 +322,91 @@ test('a reply that arrives while the window is visible but not focused comes int
     animations: 'disabled',
   });
 });
+
+test('a reader back at the latest messages sees the next reply; a reader above stays put', async ({
+  page,
+  context,
+}, info) => {
+  const messages = Array.from({ length: 30 }, (_, i) => ({
+    row_id: i + 1,
+    role: i % 2 ? 'assistant' : 'user',
+    text: 'Earlier conversation above the next reply. '.repeat(4),
+    timestamp: 1700100000 + i * 60,
+  }));
+  await installFixture(context, { messages });
+  await openApp(page);
+  const input = page.getByLabel('Message', { exact: true });
+  await expect(input).toBeEnabled();
+  const pane = page.getByRole('log');
+  const latest = page.getByRole('button', { name: /Latest messages/ });
+  const gap = () => pane.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
+  const readAbove = () =>
+    pane.evaluate((node) => {
+      node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -200 }));
+      node.scrollTop = 200;
+      node.dispatchEvent(new Event('scroll'));
+    });
+  let row = messages.length;
+  // Hermes writes a reply in small pieces, then commits it to history.
+  const reply = async (label: string) => {
+    const words = `${label} reply arrives a few words at a time, the way Hermes writes. `
+      .repeat(4)
+      .split(/(?<= )/);
+    const start = await pane.evaluate((node) => {
+      const watch = window as unknown as { __lowestTop: number };
+      watch.__lowestTop = node.scrollTop;
+      node.addEventListener('scroll', () => {
+        watch.__lowestTop = Math.min(watch.__lowestTop, node.scrollTop);
+      });
+      return node.scrollTop;
+    });
+    await emit(page, 'message.start');
+    for (const word of words) await emit(page, 'message.delta', { text: word });
+    messages.push({
+      row_id: ++row,
+      role: 'assistant',
+      text: words.join('').trim(),
+      timestamp: 1700100000 + row * 60,
+    });
+    await emit(page, 'message.complete', { persisted_turn: { final_assistant_row_id: row } });
+    await expect(pane.locator(`[data-message-id="${row}"]`)).toContainText(label);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    // The view never jumps upward while the reply arrives.
+    const lowest = await page.evaluate(
+      () => (window as unknown as { __lowestTop: number }).__lowestTop,
+    );
+    expect(lowest).toBeGreaterThan(start - 2);
+  };
+
+  // Back at the bottom with Latest messages.
+  await expect.poll(gap).toBeLessThan(2);
+  await readAbove();
+  await latest.click();
+  await expect.poll(gap).toBeLessThan(2);
+  await reply('First');
+  await expect(pane.locator(`[data-message-id="${row}"]`)).toBeInViewport();
+  await expect.poll(gap).toBeLessThan(2);
+  await expect(latest).toHaveCount(0);
+
+  // Back at the bottom by sending.
+  await readAbove();
+  await input.fill('Sent while reading earlier messages.');
+  await submitMessage(page);
+  await expect.poll(gap).toBeLessThan(2);
+  await reply('Second');
+  await expect(pane.locator(`[data-message-id="${row}"]`)).toBeInViewport();
+  await expect.poll(gap).toBeLessThan(2);
+  await expect(latest).toHaveCount(0);
+
+  // Reading above: nothing moves, and Latest messages offers the way down.
+  await readAbove();
+  await reply('Third');
+  expect(await pane.evaluate((node) => node.scrollTop)).toBeCloseTo(200, 0);
+  await expect(latest).toBeVisible();
+  await page.screenshot({
+    animations: 'disabled',
+    path: info.outputPath('reply-after-returning-to-latest.png'),
+  });
+});
