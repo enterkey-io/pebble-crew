@@ -8,6 +8,7 @@ import type { Organization } from '../../ui/organization';
 import type { PebblePresence } from '../../ui/avatar-status';
 import { useTransitions } from '../../ui/motion';
 import type { ChatBot } from './avatars';
+import type { Face } from '../../ui/face';
 import type { RailRoster } from './roster';
 
 type PinDrag = {
@@ -37,7 +38,7 @@ export function PinnedPebbles({
   selected?: string | undefined;
   online: boolean;
   pendingPins: Record<string, boolean>;
-  face: (id: string, large?: boolean) => ReactNode;
+  face: Face;
   actions: (bot: ChatBot, children: ReactNode) => ReactNode;
   onOpen: (b: ChatBot) => void;
   onPin: (b: WorkspaceBot, pinned: boolean) => void;
@@ -177,7 +178,7 @@ export function PinnedPebbles({
             <PebbleTile
               name={b.name}
               title={row.role.title}
-              avatar={face(row.id, true)}
+              avatar={face(row.id, { large: true })}
               aria-label={`${b.name} ${row.role.title} Bot Chat`}
               aria-current={selected === b.profile ? 'page' : undefined}
               aria-disabled={!online}

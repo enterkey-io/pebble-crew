@@ -80,7 +80,7 @@
 ## Chat rows {#rows}
 
 - **Source:** `apps/web/src/ui/NavigationItem.tsx`, `apps/web/src/ui/RoleLabel.tsx`, `apps/web/src/ui/list-time.ts`, `apps/web/src/ui/CrewFaces.tsx`, `apps/web/src/chat/preview-text.ts`
-- **Anatomy:** an avatar (or stacked faces with +N for a group), "Name · Role" on the first line, and a preview in `muted-foreground` on the second. On phone a time sits at the right, and an unread dot or attention mark follows it.
+- **Anatomy:** an avatar (or stacked faces with +N for a group), "Name · Role" on the first line, and a preview in `muted-foreground` on the second. On phone the time sits at the right of the first line, and an unread chat's blue dot sits at the right end of the preview line, like the iOS reference; the row's avatar then shows only attention or active work.
 - **States:** default, hover (`surface-hover`, pointer only), pressed, selected (`surface-selected`, desktop only), unread (a blue dot, bolder name), attention (gold), active (a working caption replaces the preview), shortcut (an arrow glyph), and dragging.
 - **Light and dark:** no borders. States are fills only.
 - **Phone and desktop:** phone rows show times ("9:12 AM", "Yesterday", a weekday this week, then "Dec 4") and are 72 px tall with 44 px avatars. Desktop rows have no times. Nothing is selected on the phone list, because the list and the chat are never on screen together.

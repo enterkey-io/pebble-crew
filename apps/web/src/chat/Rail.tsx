@@ -24,6 +24,7 @@ import type { Row } from '../conversation';
 import { previewText } from './preview-text';
 import { PebbleAvatar, CrewAvatar } from './rail/avatars';
 import type { ChatBot } from './rail/avatars';
+import type { Face } from '../ui/face';
 import { railRoster } from './rail/roster';
 import { AccountMenu } from './rail/AccountMenu';
 import { AccountFooter } from './rail/AccountFooter';
@@ -125,14 +126,15 @@ export function Rail({
   const roster = railRoster({ bots, workspace, pinOrder, showHidden: hidden });
   const { identity, pinned, all, byId } = roster;
   const railId = useId();
-  const face = (id: string, large = false, animated = true) => {
+  const face: Face = (id, { large = false, animated = true, unreadBadge = true } = {}) => {
     const bot = byId(id);
+    const live = presence[bot?.profile ?? ''];
     return bot ? (
       <PebbleAvatar
         bot={bot}
         workspace={workspace}
         client={client}
-        presence={presence[bot.profile]}
+        presence={unreadBadge || !live ? live : { ...live, unread: false }}
         large={large}
         animated={animated && active}
       />
@@ -194,10 +196,16 @@ export function Rail({
   }));
   const room = (id: string, readKey: string) =>
     rooms.find((r) => r.room_id === id && r.read_key === readKey);
-  const groupFace = (id: string, readKey: string) => {
+  const groupFace = (id: string, readKey: string, { unreadBadge = true } = {}) => {
     const found = room(id, readKey);
     return found ? (
-      <CrewAvatar room={found} workspace={workspace} client={client} active={active} />
+      <CrewAvatar
+        room={found}
+        workspace={workspace}
+        client={client}
+        active={active}
+        unreadBadge={unreadBadge}
+      />
     ) : (
       <Users aria-hidden="true" />
     );
@@ -338,7 +346,7 @@ export function Rail({
                 onChange={onOrganization}
                 pebbles={railPebbles}
                 activeId={activeId ?? ''}
-                times={phone}
+                phoneList={phone}
                 face={face}
                 onOpenPebble={openPebble}
                 onDeleteGroup={

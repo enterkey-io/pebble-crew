@@ -3,7 +3,7 @@
 ## Pebble avatars {#avatars}
 
 - **Source:** `apps/web/src/AgentAvatar.tsx`, `apps/web/src/avatar-lab/engine.ts`, `apps/web/src/avatar-lab/renderer.ts`, `apps/web/src/ui/avatar-status.ts`
-- **Anatomy:** the pebble's shape in its color (or a photo cropped to the shape) with eyes, plus an optional presence badge: a blue dot (unread), gold (attention), or a breathing face (active).
+- **Anatomy:** the pebble's shape in its color (or a photo cropped to the shape) with eyes, plus an optional presence badge: a blue dot (unread), gold (attention), or a breathing face (active). Phone home rows show unread at the row's end instead, so their faces carry only attention and active.
 - **States:** resting (it looks around and blinks), tracking (eyes follow the hovered row), active (breathing), attention, unread, and photo.
 - **Light and dark:** avatar colors are the pebble's own and never change with the theme. In light every drawn pebble has a hairline edge in `border` behind its fill; it only shows on pale colors such as Snow, which would otherwise vanish on the light page.
 - **Phone and desktop:** 88 px pins on the phone home (56 px on desktop), 44 px rows on the phone and 40 px on desktop, 28 px in the header pill, 22 px in mentions.
