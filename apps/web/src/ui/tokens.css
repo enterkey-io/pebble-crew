@@ -46,7 +46,7 @@
   --swoosh-core: #1c0e4a;
   --swoosh-glow: #2c1d6b;
   --swoosh-rail-strength: 0.5;
-  --swoosh-backdrop-strength: 0.3;
+  --swoosh-backdrop-strength: 0.5;
   --swoosh-blur: 18px;
   --swoosh-drift: 40s;
   --radius: 0.625rem;
@@ -109,6 +109,7 @@
   --swoosh-core: #ddd2fb;
   --swoosh-glow: #b9a6ef;
   --swoosh-rail-strength: 0.45;
+  --swoosh-backdrop-strength: 0.4;
   --shadow-glass: 0 6px 20px rgba(20, 10, 50, 0.08);
 }
 
@@ -151,6 +152,7 @@
   --swoosh-core: #1c0e4a;
   --swoosh-glow: #2c1d6b;
   --swoosh-rail-strength: 0.5;
+  --swoosh-backdrop-strength: 0.5;
   --shadow-glass: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
 
