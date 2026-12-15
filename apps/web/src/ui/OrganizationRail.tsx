@@ -1,5 +1,6 @@
 import { Fragment, startTransition, useEffect, useRef, useState } from 'react';
 import type { Dispatch, DragEvent, ReactNode, SetStateAction } from 'react';
+import type { Face } from './face';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown, CornerUpRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -119,15 +120,15 @@ export function OrganizationRail({
   onPin,
   actions,
   openLabel,
-  times = false,
+  phoneList = false,
 }: {
   org: Organization;
   onChange: ChangeOrganization;
   pebbles: RailPebble[];
   groups: RailGroup[];
   activeId: string;
-  face: (id: string, large?: boolean, animated?: boolean) => ReactNode;
-  groupFace: (id: string, readKey: string) => ReactNode;
+  face: Face;
+  groupFace: (id: string, readKey: string, options?: { unreadBadge?: boolean }) => ReactNode;
   onOpenPebble: (id: string) => void;
   onOpenGroup: (id: string, readKey: string) => void;
   onDeleteGroup?: ((group: RailGroup) => void) | undefined;
@@ -135,12 +136,13 @@ export function OrganizationRail({
   onPin: (id: string) => void;
   actions: (id: string, children: ReactNode, placementId?: string) => ReactNode;
   openLabel?: (pebble: RailPebble) => string;
-  /** Show each row's last activity time (the phone list). */
-  times?: boolean;
+  /** The phone home list, like the reference: each row ends with its last activity
+      time and, while unread, a blue dot; its avatar keeps only the other badges. */
+  phoneList?: boolean;
 }) {
   const now = new Date();
   const time = (activity: number | undefined) => {
-    const date = times ? activityDate(activity) : undefined;
+    const date = phoneList ? activityDate(activity) : undefined;
     return date ? listTime(date, now) : undefined;
   };
   const transitions = useTransitions(),
@@ -312,19 +314,21 @@ export function OrganizationRail({
       >
         {item.kind === 'pebble' && pebble ? (
           <NavigationItem
-            media={face(item.id)}
+            media={face(item.id, { unreadBadge: !phoneList })}
             title={pebble.name}
             label={pebble.title}
             meta={time(pebble.activity)}
+            unread={phoneList && !!pebble.unread}
             description={<span aria-hidden="true">{pebble.preview}</span>}
             onClick={() => onOpenPebble(item.id)}
             aria-label={openLabel?.(pebble) ?? `Open ${pebble.name} ${pebble.title}`}
           />
         ) : item.kind === 'group' ? (
           <NavigationItem
-            media={groupFace(item.id, item.readKey)}
+            media={groupFace(item.id, item.readKey, { unreadBadge: !phoneList })}
             title={group?.name ?? 'Group chat'}
             meta={time(group?.activity)}
+            unread={phoneList && !!group?.unread}
             description={group?.preview ?? 'Unavailable'}
             disabled={!group}
             onClick={() => onOpenGroup(item.id, item.readKey)}

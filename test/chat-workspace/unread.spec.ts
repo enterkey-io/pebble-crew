@@ -80,7 +80,21 @@ for (const theme of ['dark', 'light']) {
       .filter({ has: page.getByRole('button', { name: /^Ember .*Bot Chat$/ }) });
     const rowDot = row.getByRole('img', { name: 'Unread messages', exact: true });
     await expect(rowDot).toBeVisible();
-    await expect(row.locator('.agent-avatar [data-avatar-badge="unread"]')).toHaveCount(1);
+    await expect(rowDot).toHaveCount(1);
+    if (info.project.use.isMobile) {
+      // The phone list ends the row with the dot, like the iOS reference; the face
+      // keeps only its other badges (UI-phone-row-unread).
+      await expect(row.locator('.agent-avatar [data-avatar-badge]')).toHaveCount(0);
+      const rowBox = (await row.boundingBox())!;
+      const dotBox = (await rowDot.boundingBox())!;
+      const preview = (await row.locator('.pc-list-preview').boundingBox())!;
+      expect(rowBox.x + rowBox.width - (dotBox.x + dotBox.width)).toBeLessThan(24);
+      expect(
+        Math.abs(dotBox.y + dotBox.height / 2 - (preview.y + preview.height / 2)),
+      ).toBeLessThan(2);
+    } else {
+      await expect(row.locator('.agent-avatar [data-avatar-badge="unread"]')).toHaveCount(1);
+    }
     await expect(row.locator(':scope > .status-dot')).toHaveCount(0);
     await expect(row.locator('.pc-overflow')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`unread-${theme}.png`), animations: 'disabled' });

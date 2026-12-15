@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
+import type { Face } from '../../ui/face';
 import { PanelLeftOpen, Plus, Search } from 'lucide-react';
 import { IconButton } from '../../components/ui/icon-button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
@@ -35,7 +36,7 @@ export function AvatarRail({
   online: boolean;
   newItems: MenuItem[];
   account: ReactNode;
-  face: (id: string) => ReactNode;
+  face: Face;
   groupFace: (id: string, readKey: string) => ReactNode;
   onOpenPebble: (id: string) => void;
   onOpenGroup: (id: string, readKey: string) => void;

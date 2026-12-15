@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/utils';
+import { StatusDot } from './StatusDot';
 import { RoleLabel } from './RoleLabel';
 import {
   Item,
@@ -17,6 +18,7 @@ export function NavigationItem({
   description,
   action,
   meta,
+  unread = false,
   className,
   density = 'normal',
   ...props
@@ -29,6 +31,8 @@ export function NavigationItem({
   action?: ReactNode;
   /** Quiet text at the end of the title line, such as the last message time. */
   meta?: ReactNode;
+  /** A blue dot at the end of the preview line, like the iOS reference. */
+  unread?: boolean;
 }) {
   return (
     <Item
@@ -54,10 +58,15 @@ export function NavigationItem({
             </span>
             {meta && <span className="pc-list-time">{meta}</span>}
           </ItemTitle>{' '}
-          {description && (
-            <ItemDescription className="pc-list-preview line-clamp-1 text-[length:var(--text-list-preview)] group-data-[size=xs]/item:text-[length:var(--text-list-preview)]">
-              {description}
-            </ItemDescription>
+          {(description || unread) && (
+            <span className="pc-list-preview-line">
+              {description && (
+                <ItemDescription className="pc-list-preview line-clamp-1 text-[length:var(--text-list-preview)] group-data-[size=xs]/item:text-[length:var(--text-list-preview)]">
+                  {description}
+                </ItemDescription>
+              )}
+              {unread && <StatusDot kind="unread" />}
+            </span>
           )}
         </ItemContent>
         {action && (

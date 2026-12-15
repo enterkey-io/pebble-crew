@@ -56,12 +56,14 @@ export function CrewAvatar({
   client,
   active = true,
   state,
+  unreadBadge = true,
 }: {
   room: Row;
   workspace?: WorkspaceState | undefined;
   client: SessionClient;
   active?: boolean;
   state?: Activity | undefined;
+  unreadBadge?: boolean;
 }) {
   const members = Array.isArray(room.members) ? room.members : [];
   const profiles = members
@@ -79,7 +81,7 @@ export function CrewAvatar({
             id={bot.id}
             look={bot.appearance}
             state={animated ? (state ?? 'ready') : 'ready'}
-            unread={animated && room.unread === true}
+            unread={unreadBadge && animated && room.unread === true}
             client={client}
             profile={profile}
             revision={workspace?.revision}
