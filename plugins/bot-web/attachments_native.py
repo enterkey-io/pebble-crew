@@ -109,6 +109,13 @@ CHUNK_BYTES = 1024 * 1024
 MAX_BYTES = 10 * CHUNK_BYTES
 CACHE_NAMES = {'images', 'audio', 'videos', 'documents', 'screenshots', 'generated'}
 LEGACY_ROOTS = {'image_cache', 'audio_cache', 'video_cache', 'document_cache', 'browser_screenshots'}
+# Finished results of the agent's own media jobs (media/<kind>/<job>/<result>), as the
+# photo and animation skills write them. Only the result file is shared, never the
+# job's request, intent or provider metadata beside it.
+JOB_RESULTS = {
+    'photo-jobs': {'image.jpg', 'image.jpeg', 'image.png', 'image.webp'},
+    'animation-jobs': {'video.mp4'},
+}
 PRIVATE_NAMES = {'auth.json', 'config.yaml', 'credentials.json', 'state.db', 'shared-state.db',
                  'connection.json', 'install.json', 'profile.yaml', 'google_token.json'}
 
@@ -165,6 +172,13 @@ def references(text):
     return result
 
 
+def shared_output(parts):
+    """Whether a profile-relative path lies where agents put files meant for the chat."""
+    return (len(parts) >= 3 and parts[0] == 'cache' and parts[1] in CACHE_NAMES
+            or len(parts) >= 2 and parts[0] in LEGACY_ROOTS
+            or len(parts) == 4 and parts[0] == 'media' and parts[3] in JOB_RESULTS.get(parts[1], ()))
+
+
 def output_path(home, reference):
     parsed = urlsplit(reference)
     if parsed.scheme not in {'', 'file'} or parsed.netloc or parsed.query or parsed.fragment:
@@ -178,8 +192,7 @@ def output_path(home, reference):
     parts = relative.parts
     if any(part.startswith('.') for part in parts):
         raise ValueError('Private path')
-    if not (len(parts) >= 3 and parts[0] == 'cache' and parts[1] in CACHE_NAMES
-            or len(parts) >= 2 and parts[0] in LEGACY_ROOTS):
+    if not shared_output(parts):
         raise ValueError('Not a generated artifact')
     if any(part.lower() in PRIVATE_NAMES or part.lower().endswith(('.pem', '.key', '.p12', '.sqlite', '.db', '.db-wal', '.db-shm')) for part in parts):
         raise ValueError('Private path')
