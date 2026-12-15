@@ -44,6 +44,8 @@ Both themes are designed together. A change to one theme ships with its pair.
 - Its thin second stripe stays visible next to the main one; the main stripe is narrow and soft, never a bold band.
 - Don't add new swooshes, gradients or purple accents anywhere else. Other surfaces, such as a pebble's banner or the app icon, reuse the same shape and colors.
 - In dark mode it must stay dim. If it competes with text, lower its strength token. Don't change the color.
+- The two placements are tuned separately. `swoosh-rail-strength` sets the sidebar and `swoosh-backdrop-strength` sets the chat, and the chat's ribbon is always a visibly fainter echo of the sidebar's, never gone. Fix a too-strong sidebar with the rail strength alone. Don't dim the shared colors, which fades both.
+- A phone's chat page is tall and narrow, so the backdrop has its own `phone` geometry: a ribbon from the left edge down to the bottom right, edge to edge with no fade mask. The wide desktop geometry would leave only its faded ends on a phone.
 
 ## 3. Type
 

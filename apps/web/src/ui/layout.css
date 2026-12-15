@@ -69,6 +69,12 @@
   animation-delay: calc(var(--swoosh-drift) / -2);
   mask-image: linear-gradient(to right, #000, transparent 90%);
 }
+/* A phone's chat is a page of its own, so its ribbon runs edge to edge. */
+@media (max-width: 767px) {
+  .pc-swoosh[data-placement='backdrop'] {
+    mask-image: none;
+  }
+}
 /* Edit pebble's banner (DESIGN.md, Edit pebble): the rail swoosh behind the title. */
 .pc-editor-banner {
   position: relative;

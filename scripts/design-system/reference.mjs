@@ -86,7 +86,7 @@ function swoosh(tokens, placement, id) {
       return `<path d="${d}" stroke="url(#${id})" stroke-width="${secondary?.stroke ?? shape.stroke}"${secondary ? ` opacity="${secondary.opacity}"` : ''}/>`;
     })
     .join('');
-  return `<svg class="swoosh ${placement}" viewBox="${shape.viewBox}" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs>${paths}</svg>`;
+  return `<svg class="swoosh ${placement}" viewBox="${shape.viewBox}" preserveAspectRatio="${shape.anchor ?? 'xMinYMin'} slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--swoosh-ink)" stop-opacity="0"/><stop offset=".35" stop-color="var(--swoosh-core)"/><stop offset=".6" stop-color="var(--swoosh-glow)"/><stop offset="1" stop-color="var(--swoosh-ink)" stop-opacity="0"/></linearGradient></defs>${paths}</svg>`;
 }
 
 function themes(render) {
