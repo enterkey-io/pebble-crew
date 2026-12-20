@@ -590,6 +590,28 @@
   max-width: 744px;
   margin-inline: auto;
 }
+.pc-composer-anchor {
+  position: relative;
+}
+/* Menus and panels opened from the composer float over the conversation (ComposerOverlay). */
+.pc-composer-overlay {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Panels such as the model picker take this whole height so typing never resizes them. */
+  --composer-overlay-height: min(520px, calc(var(--app-usable-height) - 180px));
+  max-height: var(--composer-overlay-height);
+}
+.pc-composer-overlay:empty {
+  display: none;
+}
+.pc-composer-overlay > * {
+  min-height: 0;
+}
 .pc-composer {
   --draft-font-size: var(--text-chat);
   background: var(--composer);
