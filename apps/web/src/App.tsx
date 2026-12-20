@@ -1,4 +1,5 @@
 import { ModelPicker } from './chat/ModelPicker';
+import { commandCards, commandReceipt, type CommandReceipt } from './chat/CommandReceipt';
 import type { ApprovalChoice } from '@hermes-client/protocol';
 import { ProactiveSetup } from './proactive/ProactiveSetup';
 import { PlansArea, BoardOutcome } from './work/PlansArea';
@@ -14,7 +15,6 @@ import { DiscardChanges } from './ui/DiscardChanges';
 import { ConversationInput, ComposerDraft } from './chat/ConversationInput';
 import { reconcileNativeApprovals, type NativeApprovalReview } from './chat/native-approvals';
 import { Confirmation } from './components/ai-elements/confirmation';
-import { Tool } from './components/ai-elements/tool';
 import {
   Attachment,
   AttachmentMedia,
@@ -82,7 +82,7 @@ import type { DictationHandle } from './voice/Dictation';
 import { VoiceChat } from './voice/VoiceChat';
 import type { VoiceChatHandle } from './voice/VoiceChat';
 import type { VoiceSettingsRequest } from './voice/decode';
-import { File, Image, Inbox, Phone, Terminal } from 'lucide-react';
+import { File, Image, Inbox, Phone } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { IconButton } from './components/ui/icon-button';
 import { Alert, AlertDescription } from './components/ui/alert';
@@ -164,11 +164,9 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const ownerRef = useRef(owner);
   ownerRef.current = owner;
   const [modelPicker, setModelPicker] = useState<string>();
-  const [commandResult, setCommandResult] = useState<{
-    sessionId: string;
-    command: string;
-    output: string;
-  }>();
+  const [commandReceipts, setCommandReceipts] = useState<CommandReceipt[]>([]);
+  const addCommandReceipt = (receipt: CommandReceipt) =>
+    setCommandReceipts((receipts) => [...receipts.slice(-49), receipt]);
   const voicePanel = useRef<VoiceChatHandle>(null);
   const dictation = useRef<DictationHandle>(null);
   const sendLatest = useRef<() => void>(() => undefined);
@@ -2120,7 +2118,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         const output = await new ConversationDomain(client).command(target.sessionId, command);
         confirmSubmittedDraft();
         if (owns()) {
-          setCommandResult({ sessionId: target.sessionId, command, output });
+          addCommandReceipt(commandReceipt(target.sessionId, command, output));
           setFollowing(true);
         }
       } catch (cause) {
@@ -3210,6 +3208,10 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                                   content: <VoiceCallEntry call={call} />,
                                 }))
                               : []),
+                            ...commandCards(
+                              commandReceipts,
+                              selection?.kind === 'bot' ? selection.sessionId : undefined,
+                            ),
                             ...nativeCards.filter((card) => !card.needsInput),
                             ...questionCards.filter((card) => !card.needsInput),
                             ...secretCards.filter((card) => !card.needsInput),
@@ -3217,24 +3219,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                           ]}
                           footer={
                             <>
-                              {commandResult &&
-                                selection?.kind === 'bot' &&
-                                commandResult.sessionId === selection.sessionId && (
-                                  <div
-                                    role="region"
-                                    aria-label={`${commandResult.command} result`}
-                                    className="my-3 min-w-0 max-w-full"
-                                  >
-                                    <Tool
-                                      id="slash-command"
-                                      icon={Terminal}
-                                      name={commandResult.command}
-                                      state="complete"
-                                      output={commandResult.output}
-                                      defaultOpen
-                                    />
-                                  </div>
-                                )}
                               {selection?.kind === 'bot' &&
                               (capabilities.voice || capabilities.secrets) ? (
                                 <VoiceChat
@@ -3485,6 +3469,24 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                             onStop={() => void stop()}
                             quote={replyQuote}
                             onClearQuote={() => setReply(undefined)}
+                            panel={
+                              modelPicker &&
+                              selection?.kind === 'bot' &&
+                              selection.sessionId === modelPicker ? (
+                                <ModelPicker
+                                  key={modelPicker}
+                                  client={client}
+                                  sessionId={modelPicker}
+                                  onClose={() => setModelPicker(undefined)}
+                                  onResult={(output) => {
+                                    addCommandReceipt(
+                                      commandReceipt(modelPicker, '/model', output, 'model-switch'),
+                                    );
+                                    setFollowing(true);
+                                  }}
+                                />
+                              ) : undefined
+                            }
                             beforeAction={
                               selection?.kind === 'bot' &&
                               dictationAvailable && (
@@ -3732,18 +3734,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
               }
             }}
           />
-          {modelPicker && selection?.kind === 'bot' && selection.sessionId === modelPicker && (
-            <ModelPicker
-              key={modelPicker}
-              client={client}
-              sessionId={modelPicker}
-              onClose={() => setModelPicker(undefined)}
-              onResult={(output) => {
-                setCommandResult({ sessionId: modelPicker, command: '/model', output });
-                setFollowing(true);
-              }}
-            />
-          )}
           <AlertDialog
             open={unavailableChat !== undefined}
             onOpenChange={(open) => {

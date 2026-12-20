@@ -5,6 +5,7 @@ import { PromptInputFrame, PromptInputField } from '../components/ai-elements/pr
 import { CommandSuggestions } from './CommandSuggestions';
 import type { CommandSuggestionsHandle } from './CommandSuggestions';
 import { MentionSuggestions, useMentionSuggestions } from './MentionSuggestions';
+import { ComposerOverlay } from './ComposerOverlay';
 import { ComposerAction } from './ComposerAction';
 import { useComposerSize } from './use-composer-size';
 import { useMedia } from '../ui/motion';
@@ -50,6 +51,7 @@ export function ConversationInput({
   beforeAction,
   quote,
   onClearQuote,
+  panel,
   children,
 }: {
   draft: ComposerDraft;
@@ -71,6 +73,8 @@ export function ConversationInput({
   /** A reply quote shown above the field and sent with the message. */
   quote?: ReplyQuote | undefined;
   onClearQuote?: () => void;
+  /** A panel opened from the composer, such as the model picker. It replaces the menus. */
+  panel?: ReactNode;
   children: ReactNode;
 }) {
   const value = useSyncExternalStore(draft.subscribe, draft.get);
@@ -96,31 +100,37 @@ export function ConversationInput({
   const hasMessage = !!value.trim() || uploads.files.length > 0;
   const composing = focused || hasMessage;
   return (
-    <>
-      {target?.kind === 'bot' && (
-        <CommandSuggestions
-          ref={commands}
-          client={client}
-          enabled={!blocked && !busy}
-          sessionId={target.sessionId}
-          text={value}
-          onChoose={(text, execute) => {
-            edit(text);
-            field.current?.focus();
-            if (execute) onSend(text);
-          }}
-        />
-      )}
-      <MentionSuggestions suggestions={mentions} className="pc-composer-width mb-2" />
+    <div className="pc-composer-anchor pc-composer-width">
+      <ComposerOverlay>
+        {panel ?? (
+          <>
+            {target?.kind === 'bot' && (
+              <CommandSuggestions
+                ref={commands}
+                client={client}
+                enabled={!blocked && !busy}
+                sessionId={target.sessionId}
+                text={value}
+                onChoose={(text, execute) => {
+                  edit(text);
+                  field.current?.focus();
+                  if (execute) onSend(text);
+                }}
+              />
+            )}
+            <MentionSuggestions suggestions={mentions} />
+          </>
+        )}
+      </ComposerOverlay>
       {quote && (
-        <div className="pc-reply-quote pc-composer-width" role="group" aria-label="Replying to">
+        <div className="pc-reply-quote" role="group" aria-label="Replying to">
           <Reply aria-hidden="true" />
           <span>{quote.excerpt}</span>
           <IconButton label="Cancel reply" icon={X} onClick={onClearQuote} />
         </div>
       )}
       <PromptInputFrame
-        className="pc-composer pc-composer-row pc-composer-width gap-1.5 p-[6px]"
+        className="pc-composer pc-composer-row gap-1.5 p-[6px]"
         autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
@@ -213,6 +223,6 @@ export function ConversationInput({
           onStop={onStop}
         />
       </PromptInputFrame>
-    </>
+    </div>
   );
 }

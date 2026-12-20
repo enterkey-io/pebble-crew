@@ -79,8 +79,12 @@ test('native slash suggestions use the open conversation and commands never beco
   await openApp(page);
   const field = page.getByLabel('Message', { exact: true });
   await expect(field).toBeEnabled();
+  const message = page.locator('[data-message-id]').last();
+  const before = (await message.boundingBox())!;
   await field.fill('/');
   await expect(page.getByRole('option', { name: '/model Change model' })).toBeVisible();
+  // The menu floats over the conversation; the messages stay where they were.
+  expect(Math.abs((await message.boundingBox())!.y - before.y)).toBeLessThan(1);
   const suggestions = page.locator('[data-slot="command"][aria-label="Hermes commands"]');
   const assertAnchored = async () => {
     // The dock resizes both surfaces; compare geometry from the same frame.
