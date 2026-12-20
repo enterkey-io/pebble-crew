@@ -7,6 +7,14 @@ import { remarkMedia } from './media-markdown';
 const parser = unified().use(remarkParse).use(remarkGfm).freeze();
 const previews = new Map<string, string>();
 const blockParents = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow']);
+// Hermes cuts list previews at a fixed length, often inside a photo or link it just shared.
+const cutImage = /!\[([^\]\n]*)(?:\]\([^)\n]*)?$/u;
+const cutLink = /\[([^\]\n]*)\]\([^)\n]*$/u;
+
+/** Closes a photo or link that a cut preview left open, so it reads as the photo or link text. */
+function closeCut(source: string): string {
+  return source.replace(cutImage, '![$1]()').replace(cutLink, '[$1]()');
+}
 
 function readable(node: Nodes): string {
   switch (node.type) {
@@ -38,7 +46,7 @@ export function previewText(input: string): string {
   if (!source.trim()) return '';
   const cached = previews.get(source);
   if (cached !== undefined) return cached;
-  const tree = parser.parse(source);
+  const tree = parser.parse(closeCut(source));
   remarkMedia()(tree);
   const preview = readable(tree).replace(/\s+/gu, ' ').trim().slice(0, 240) || 'Message';
   previews.set(source, preview);

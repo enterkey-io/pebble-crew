@@ -23,6 +23,15 @@ it('labels code, script blocks and shared photos instead of exposing their sourc
   expect(previewText('Hello <span>Öykü</span>')).toBe('Hello Öykü');
 });
 
+it('reads a photo or link that a cut list preview left open as the photo or link text', () => {
+  expect(previewText('![Photo](/opt/data/profiles/friend-ren/cache/images/ab...')).toBe('Photo');
+  expect(previewText('Here you go ![Ph...')).toBe('Here you go Photo');
+  expect(previewText('Done. [Read the brief](https://example.test/pri...')).toBe(
+    'Done. Read the brief',
+  );
+  expect(previewText('Keep [brackets] and a[0 as typed')).toBe('Keep [brackets] and a[0 as typed');
+});
+
 it('keeps long or empty previews bounded and stable', () => {
   expect(previewText('  \n ')).toBe('');
   expect(previewText('x'.repeat(10000))).toHaveLength(240);
