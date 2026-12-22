@@ -3,7 +3,7 @@ import type { Page, BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { installWorkFixture } from './work-fixture';
 import { emit } from './fixtures';
-import { openApp, reloadApp, showHome } from './app-driver';
+import { enterSelectedChat, openApp, reloadApp, showHome } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 async function rail(page: Page) {
@@ -121,6 +121,7 @@ test('Tasks can be hidden for the installation without hiding group chats or pro
     });
   }
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+  await enterSelectedChat(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await rail(page);
   await expect(page.getByRole('radiogroup', { name: 'App area' })).toHaveCount(0);

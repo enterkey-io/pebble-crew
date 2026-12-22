@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { installFixture, emit } from './fixtures';
 import { focusOrgCard, touchChart } from './org-chart-driver';
 import AxeBuilder from '@axe-core/playwright';
-import { openApp } from './app-driver';
+import { enterSelectedChat, openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -221,6 +221,7 @@ test('org chart preserves unattached branches and edits through the shared profi
   await expect(chart.locator('[data-org-parent="mica"][data-org-child="sage"]')).toHaveCount(1);
   await chart.screenshot({ path: testInfo.outputPath('org-chart.png') });
   await chart.getByRole('button', { name: 'Close Org chart', exact: true }).click();
+  await enterSelectedChat(page);
   await expect(page.getByLabel('Message', { exact: true })).toHaveValue('Keep this draft');
   await expect.poll(() => transcript.evaluate((element) => element.scrollTop)).toBe(120);
   expect(fixture.state.bots.find((bot) => bot.profile === 'sage')?.manager).toBe('mica');

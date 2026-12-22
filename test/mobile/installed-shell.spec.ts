@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { installFixture } from '../chat-workspace/fixtures';
 import { expectPinRoleContrast } from '../chat-workspace/pinned-layout';
-import { openApp, reloadApp } from '../chat-workspace/app-driver';
+import { enterSelectedChat, openApp, reloadApp } from '../chat-workspace/app-driver';
 
 test.use({
   serviceWorkers: 'block',
@@ -282,6 +282,7 @@ for (const title of ['Settings', 'Org chart']) {
       path: info.outputPath(`installed-${title.toLowerCase().replace(' ', '-')}.png`),
     });
     await close.tap();
+    await enterSelectedChat(page);
     await expect(composer).toBeEnabled();
     await expect(composer).toHaveValue('Keep this draft when I leave');
   });

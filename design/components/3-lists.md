@@ -46,7 +46,7 @@
 
 ## Routines {#routines}
 
-- **Source:** `apps/web/src/chat/Inspector.tsx`, `apps/web/src/proactive/ProactiveSetup.tsx`
+- **Source:** `apps/web/src/chat/RoutineList.tsx`, `apps/web/src/chat/Inspector.tsx`, `apps/web/src/proactive/ProactiveSetup.tsx`
 - **Anatomy:** a grouped list. Each row has the routine name, its schedule in words ("Weekdays at 9 AM") in `muted-foreground`, and a switch.
 - **States:** on, off, saving (the switch moves at once and rolls back on failure), failed, and empty ("No routines").
 - **Light and dark:** as grouped list.

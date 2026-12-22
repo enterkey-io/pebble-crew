@@ -6,7 +6,7 @@ import {
   photoPixels,
   OWNER_PHOTO_BYTES,
 } from '../../packages/owner-service/src/photo';
-import { openApp, reloadApp } from './app-driver';
+import { enterSelectedChat, openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -84,8 +84,7 @@ test('personal photos have no shape controls, persist on reload and keep a chat 
   await expect(dialog.getByRole('alert')).toContainText('JPEG');
   expect(saves).toBe(1);
   await dialog.getByRole('button', { name: 'Close Settings', exact: true }).click();
-  const navigation = page.getByRole('region', { name: 'navigation' });
-  if (phone && (await navigation.isVisible())) await page.goBack();
+  await enterSelectedChat(page);
   await expect(message).toHaveValue('Keep my draft');
   await reloadApp(page);
   await expect(message).toBeEnabled();

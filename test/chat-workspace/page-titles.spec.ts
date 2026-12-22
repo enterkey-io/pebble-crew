@@ -2,15 +2,11 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { installWorkFixture } from './work-fixture';
 import { openSidebarMenu } from '../sidebar-menu';
-import { openApp } from './app-driver';
+import { openApp, showHome } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
-async function rail(page: Page) {
-  if (page.viewportSize()!.width < 768)
-    await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
-}
 async function account(page: Page, item: string) {
-  await rail(page);
+  await showHome(page);
   await page.getByRole('button', { name: 'Your account', exact: true }).click();
   await page.getByRole('menuitem', { name: item, exact: true }).click();
 }
@@ -23,7 +19,7 @@ test('document titles follow the visible page and restore the conversation after
   await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await expect(page).toHaveTitle('Arlo — Pebble Crew');
-  await rail(page);
+  await showHome(page);
   await page
     .locator('.pc-pins')
     .filter({ visible: true })
@@ -50,7 +46,7 @@ test('document titles follow the visible page and restore the conversation after
   await expect(page).toHaveTitle('Role · Mica — Pebble Crew');
   await page.getByRole('button', { name: 'Close Edit Mica', exact: true }).click();
   await expect(page).toHaveTitle('Mica — Pebble Crew');
-  await rail(page);
+  await showHome(page);
   await page.getByRole('radio', { name: 'Tasks', exact: true }).click();
   if (page.viewportSize()!.width < 768) await page.keyboard.press('Escape');
   await expect(page).toHaveTitle('General tasks — Pebble Crew');
@@ -58,7 +54,7 @@ test('document titles follow the visible page and restore the conversation after
   await expect(page).toHaveTitle('New task — Pebble Crew');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page).toHaveTitle('General tasks — Pebble Crew');
-  await rail(page);
+  await showHome(page);
   await page.getByRole('radio', { name: 'Chat', exact: true }).click();
   await expect(page).toHaveTitle('Mica — Pebble Crew');
 });

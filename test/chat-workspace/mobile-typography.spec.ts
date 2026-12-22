@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
-import { openApp } from './app-driver';
+import { enterSelectedChat, openApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -58,6 +58,7 @@ for (const theme of ['dark', 'light']) {
       path: info.outputPath(`settings-type-${theme}.png`),
     });
     await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+    await enterSelectedChat(page);
     await expect(input).toHaveValue('A more readable message');
   });
 }

@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react';
 import type { SessionClient } from '@hermes-client/protocol';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../../components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog';
 import { Button } from '../../components/ui/button';
 import { LoadingBar } from '../../components/ui/loading-bar';
 import { useOverlayHistory } from '../../ui/overlay-history';
@@ -99,8 +105,10 @@ export function SearchResultDialog({
           document.querySelector<HTMLElement>(searchButton)?.focus();
         }}
       >
-        <DialogTitle>{preview?.title}</DialogTitle>
-        <DialogDescription className="sr-only">Saved on your Hermes</DialogDescription>
+        <DialogHeader>
+          <DialogTitle>{preview?.title}</DialogTitle>
+          <DialogDescription className="sr-only">Saved on your Hermes</DialogDescription>
+        </DialogHeader>
         <LoadingBar active={preview?.busy ?? false} label="Loading search result" />
         <div className="search-result-text">{preview?.text}</div>
         <div className="form-actions">

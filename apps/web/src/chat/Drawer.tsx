@@ -113,7 +113,14 @@ export function Drawer({
         <SheetDescription className="sr-only">{title}</SheetDescription>
         {title !== 'navigation' && (
           <div className="sheet-actions">
-            <IconButton label={`Close ${title}`} icon={X} onClick={requestClose} />
+            <IconButton
+              variant="glass"
+              size="icon-float"
+              glyphSize="navigation"
+              label={`Close ${title}`}
+              icon={X}
+              onClick={requestClose}
+            />
           </div>
         )}
         {children}

@@ -17,7 +17,7 @@
 - **Anatomy:** an iOS-style track and knob, with the label on the left of a grouped-list row and the switch on the right.
 - **States:** off, on (a `primary` track), pressed (the knob widens), disabled, and pending (it moves at once and rolls back on failure).
 - **Light and dark:** the off track is `input`, and the on track is `primary`.
-- **Phone and desktop:** the same component.
+- **Phone and desktop:** the same component: 32 × 18 px on desktop, 51 × 31 px with a 27 px knob on touch.
 - **Motion:** the knob slides with `snappy`.
 - **Do:** apply immediately. No Save button.
 - **Don't:** use a switch for an action that needs confirmation.
@@ -39,7 +39,7 @@
 - **Anatomy:** fully rounded pills in a horizontally scrolling row, such as All, Media and Files, or Pebbles, Messages, Crews, Files and Routines.
 - **States:** off (`secondary`), on (`primary`), pressed, focus-visible.
 - **Light and dark:** as segmented controls.
-- **Phone and desktop:** they scroll sideways on phone and wrap on desktop.
+- **Phone and desktop:** they scroll sideways on phone and wrap on desktop. On touch each chip takes a 44 px press (`touch-target`).
 - **Motion:** the on state changes over `motion-hover`.
 - **Do:** use them as single-select filters.
 - **Don't:** use chips as buttons that run actions.
@@ -50,7 +50,7 @@
 - **Anatomy:** a label above, the field (`input` hairline, `radius`), optional help text, and an error line in `destructive`.
 - **States:** empty (a placeholder), filled, focus (a `ring` outline), invalid, disabled, read-only, and secret (masked, never stored in the browser).
 - **Light and dark:** fields sit on `card` or `background`. Text is `foreground`.
-- **Phone and desktop:** 16 px or more on touch (`text-field`), so iOS doesn't zoom.
+- **Phone and desktop:** 44 px tall with text of 16 px or more on touch (`text-field`), so iOS doesn't zoom.
 - **Motion:** none beyond the focus ring.
 - **Do:** keep drafts across reconnects.
 - **Don't:** clear a field when a save fails.
@@ -83,7 +83,7 @@
 - **Anatomy:** a slider (track, fill, knob, value label), a checkbox (box and label), and radios (a dot and a label per option).
 - **States:** default, hover, focus-visible, checked or selected, disabled, and indeterminate (checkbox).
 - **Light and dark:** fills are `primary`, and unfilled parts are `input`.
-- **Phone and desktop:** 44 px rows on touch.
+- **Phone and desktop:** 44 px rows on touch, with a 20 px checkbox that takes a 44 px press.
 - **Motion:** checks draw over `motion-hover`. The knob follows the finger directly.
 - **Do:** label every control.
 - **Don't:** use checkboxes for settings that apply immediately. Use switches.
