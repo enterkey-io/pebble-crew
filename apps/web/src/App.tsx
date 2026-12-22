@@ -574,6 +574,25 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     restoreNavigationButton.current = restoreFocus === true;
     setNav(false);
   }, []);
+  // Settings and the Org chart take the chat's place on a phone. Closing one returns to
+  // where it was opened: home, or the chat it was opened from. Dialogs float over either.
+  const pageOpenedFromHome = useRef(false);
+  const finishClosingPage = useRef<() => void>(undefined);
+  function leaveHomeForPage() {
+    pageOpenedFromHome.current = nav;
+    finishClosingPage.current = undefined;
+    setNav(false);
+  }
+  function closePage(close: () => void) {
+    if (!phone || !pageOpenedFromHome.current) return close();
+    // The page stays drawn while home slides over it, then closes out of sight.
+    finishClosingPage.current = close;
+    setNav(true);
+  }
+  function homeShown() {
+    finishClosingPage.current?.();
+    finishClosingPage.current = undefined;
+  }
   // Back from a pushed chat returns home.
   useOverlayHistory(phone && !nav, () => setNav(true));
   useOverlayHistory(unavailableChat !== undefined, () => setUnavailableChat(undefined));
@@ -2447,7 +2466,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
     navigate(() => {
       setOrgOpen(true);
       setSettings(false);
-      setNav(false);
+      leaveHomeForPage();
       setPickingAgents(false);
     });
   const detailsContent = client && (details || inspectedConversation === inspectorKey) && (
@@ -2590,7 +2609,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         tasksEnabled &&
         navigate(() => {
           setWorkDialog({ kind: 'new-project' });
-          setNav(false);
         })
       }
       onNewTask={() =>
@@ -2600,7 +2618,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
             kind: 'new-task',
             board: workBoard === '$plans' ? 'default' : workBoard,
           });
-          setNav(false);
         })
       }
       bots={bots}
@@ -2630,7 +2647,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           setSettingsTab('agents');
           setSettings(true);
           setPickingAgents(false);
-          setNav(false);
         })
       }
       selected={
@@ -2656,7 +2672,6 @@ export function App({ owner }: { owner?: OwnerConnection }) {
       onAdd={() =>
         navigate(() => {
           setPickingAgents(true);
-          setNav(false);
           setSettings(false);
         })
       }
@@ -2667,7 +2682,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           setSettingsTab('general');
           setSettings(true);
           setPickingAgents(false);
-          setNav(false);
+          leaveHomeForPage();
         })
       }
       onPin={(bot, pinned) => void pinPebble(bot, pinned)}
@@ -2736,7 +2751,12 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           }
           void loadRoster(client, true).catch(fail);
         }}
-        onClose={() => setSettings(false)}
+        onClose={() => {
+          const close = () => setSettings(false);
+          // Edit pebble is a dialog, so it closes where it floats.
+          if (settingsTab === 'agents') close();
+          else closePage(close);
+        }}
       />
     </Suspense>
   ) : null;
@@ -2828,6 +2848,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
             folded={railFolded}
             onCloseNavigation={closeNav}
             onOpenNavigation={() => setNav(true)}
+            onNavigationShown={homeShown}
             swipeNavigation={
               (nav || area === 'chat') && !settings && !orgOpen && !details && !documentReader.state
             }
@@ -2870,7 +2891,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                       setSettings(true);
                     })
                   }
-                  onClose={() => setOrgOpen(false)}
+                  onClose={() => closePage(() => setOrgOpen(false))}
                   onNavigate={() => setNav(true)}
                 />
               )}

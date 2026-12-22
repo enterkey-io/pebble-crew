@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Item, ItemContent, ItemTitle, ItemDescription } from '../components/ui/item';
 import { Button } from '../components/ui/button';
 import { Switch } from '../components/ui/switch';
+import { GroupedList, GroupedRow } from '../ui/GroupedList';
 import type { Row } from '../conversation';
 
 /** Routines shown before "Show all" (design/components/5-surfaces.md#details-panel). */
@@ -31,26 +31,31 @@ export function RoutineList({
   const shown = all ? routines : routines.slice(0, ROUTINE_PREVIEW);
   return (
     <div className="routine-list">
-      {shown.map((r) => {
-        const id = routineId(r);
-        const enabled = r.enabled !== false && r.paused !== true && r.state !== 'paused';
-        return (
-          <Item className="pc-routine routine flex-nowrap px-0" key={id} data-routine-id={id}>
-            <ItemContent>
-              <ItemTitle>{String(r.name ?? 'Routine')}</ItemTitle>
-              <ItemDescription className="text-xs">
-                {String(r.schedule_display ?? r.schedule ?? '')}
-              </ItemDescription>
-            </ItemContent>
-            <Switch
-              checked={enabled}
-              aria-label={`${enabled ? 'Pause' : 'Resume'} ${String(r.name ?? 'routine')}`}
-              disabled={pending}
-              onCheckedChange={() => onToggle(r)}
-            />
-          </Item>
-        );
-      })}
+      {shown.length > 0 && (
+        <GroupedList>
+          {shown.map((r) => {
+            const id = routineId(r);
+            const name = String(r.name ?? 'Routine');
+            const enabled = r.enabled !== false && r.paused !== true && r.state !== 'paused';
+            return (
+              <div key={id} data-routine-id={id}>
+                <GroupedRow
+                  title={name}
+                  description={String(r.schedule_display ?? r.schedule ?? '')}
+                  control={
+                    <Switch
+                      checked={enabled}
+                      aria-label={`${enabled ? 'Pause' : 'Resume'} ${name}`}
+                      disabled={pending}
+                      onCheckedChange={() => onToggle(r)}
+                    />
+                  }
+                />
+              </div>
+            );
+          })}
+        </GroupedList>
+      )}
       {routines.length > ROUTINE_PREVIEW && !focusHidden && (
         <Button
           variant="ghost"

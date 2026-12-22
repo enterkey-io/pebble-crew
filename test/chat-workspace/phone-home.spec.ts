@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFixture } from './fixtures';
-import { phoneHome } from './app-driver';
+import { enterSelectedChat, openApp, phoneHome, showHome } from './app-driver';
+import { openSidebarMenu } from '../sidebar-menu';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
 test.use({ serviceWorkers: 'block' });
@@ -106,4 +107,40 @@ test('tapping the open chat while another chat is opening still lands on the ope
   } finally {
     release();
   }
+});
+
+test('closing what you opened from home returns to home', async ({ page, context }, info) => {
+  test.skip(!info.project.use.isMobile, 'Desktop always shows the sidebar');
+  await installFixture(context);
+  await openApp(page);
+  await showHome(page);
+  const home = phoneHome(page);
+
+  // Dialogs float over home.
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'New pebble', exact: true }).click();
+  await page.getByRole('button', { name: 'Close New pebble', exact: true }).click();
+  await expect(home).toBeVisible();
+  await openSidebarMenu(page, 'Mica');
+  await page.getByRole('menuitem', { name: 'Edit pebble', exact: true }).click();
+  await page.getByRole('button', { name: 'Close Edit Mica', exact: true }).click();
+  await expect(home).toBeVisible();
+
+  // Settings and the Org chart are pages pushed over it.
+  for (const name of ['Settings', 'Org chart']) {
+    await page.getByRole('button', { name: 'Your account', exact: true }).click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+    await expect(home).toBeHidden();
+    await page.getByRole('button', { name: `Close ${name}`, exact: true }).click();
+    await expect(home).toBeVisible();
+  }
+
+  // From a chat, closing the Org chart returns to that chat.
+  await enterSelectedChat(page);
+  await page.getByRole('button', { name: /Show details/ }).click();
+  await page.getByRole('button', { name: 'More for Arlo', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Open Org chart', exact: true }).click();
+  await page.getByRole('button', { name: 'Close Org chart', exact: true }).click();
+  await expect(page.locator('.pc-chat-identity h1')).toHaveText('Arlo');
+  await expect(home).toBeHidden();
 });

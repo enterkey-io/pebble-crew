@@ -16,7 +16,7 @@ export function Chips<T extends string>({
     <ToggleGroup
       type="single"
       spacing={2}
-      className="pc-chips w-full max-w-full flex-nowrap overflow-x-auto md:flex-wrap"
+      className="pc-chips w-full max-w-full flex-nowrap overflow-x-auto pointer-coarse:-my-1 pointer-coarse:py-1 md:flex-wrap"
       aria-label={label}
       value={value}
       onValueChange={(next) => {

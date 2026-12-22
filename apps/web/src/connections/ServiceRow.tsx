@@ -28,8 +28,8 @@ export function ServiceRow({
       >
         <Plug aria-hidden="true" />
       </ItemMedia>
-      <ItemContent>
-        <ItemTitle className="break-words">{name}</ItemTitle>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="block max-w-full truncate">{name}</ItemTitle>
         <ItemDescription>{description}</ItemDescription>
       </ItemContent>
       {children && <ItemActions>{children}</ItemActions>}

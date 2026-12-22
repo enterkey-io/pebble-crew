@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PanelLeftOpen } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { IconButton } from '../components/ui/icon-button';
 
 export function WorkHeader({
@@ -16,10 +16,12 @@ export function WorkHeader({
   return (
     <header className="pc-work-header">
       <IconButton
-        quiet
+        variant="glass"
+        size="icon-float"
+        glyphSize="navigation"
         className="md:hidden"
         label="Toggle navigation"
-        icon={PanelLeftOpen}
+        icon={ChevronLeft}
         onClick={onNavigate}
       />
       <div className="min-w-0 flex-1">

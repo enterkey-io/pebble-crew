@@ -77,6 +77,23 @@
   padding-bottom: var(--app-bottom-inset);
 }
 
+/* A control drawn smaller than a fingertip still takes a 44 px touch (DESIGN.md,
+   Shape and spacing). The area grows around the control and moves nothing. */
+@utility touch-target {
+  position: relative;
+  @media (pointer: coarse) {
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 /* Neutral owner bubbles use the theme's bubble tokens instead of the avatar color. */
 :root[data-chat-bubbles='neutral'] {
   --owner-bubble-background: var(--bubble-owner);

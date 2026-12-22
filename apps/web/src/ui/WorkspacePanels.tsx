@@ -31,6 +31,7 @@ export function WorkspacePanels({
   navigationOpen = false,
   onCloseNavigation,
   onOpenNavigation,
+  onNavigationShown,
   swipeNavigation = false,
   documentExpanded = false,
   folded = false,
@@ -41,6 +42,8 @@ export function WorkspacePanels({
   navigationOpen?: boolean;
   onCloseNavigation?: (restoreFocus?: boolean) => void;
   onOpenNavigation?: () => void;
+  /** Phone only: home has finished sliding in, so the page it covered can change unseen. */
+  onNavigationShown?: () => void;
   swipeNavigation?: boolean;
   documentExpanded?: boolean;
   /** The desktop sidebar is folded into the avatar rail. */
@@ -86,6 +89,19 @@ export function WorkspacePanels({
     document.addEventListener('keydown', escape);
     return () => document.removeEventListener('keydown', escape);
   }, [phone, navigationOpen]);
+  const navigationShown = useRef(onNavigationShown);
+  navigationShown.current = onNavigationShown;
+  useEffect(() => {
+    if (!phone || !navigationOpen) return;
+    let left = false;
+    const slides = page.current?.querySelector('.pc-mobile-conversation')?.getAnimations() ?? [];
+    void Promise.allSettled(slides.map((slide) => slide.finished)).then(() => {
+      if (!left) navigationShown.current?.();
+    });
+    return () => {
+      left = true;
+    };
+  }, [phone, navigationOpen]);
   useLayoutEffect(() => {
     if (!phone) panel.current?.resize(folded ? railWidth : savedWidth());
   }, [phone, folded, panel]);
@@ -112,7 +128,11 @@ export function WorkspacePanels({
       data-navigation-open={phone ? navigationOpen : undefined}
       data-native-sidebar-scroll={nativeSidebarScroll || undefined}
       data-swipe-navigation={(installed && swipeNavigation) || undefined}
-      style={nativeSidebarScroll ? { height: 'auto', overflow: 'clip' } : undefined}
+      // The panel library sets an inline `overflow: hidden`, which focus or scrollIntoView can
+      // still scroll. Phone pages move only by transform, so clip them.
+      style={
+        phone ? { overflow: 'clip', ...(nativeSidebarScroll ? { height: 'auto' } : {}) } : undefined
+      }
       onLayoutChanged={(_layout, meta) => {
         if (!phone && meta.isUserInteraction) rememberWidth(width.current);
       }}
