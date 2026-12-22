@@ -68,6 +68,12 @@
   --motion-slow: 360ms;
   --motion-stagger: 25ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --gesture-press-delay: 60ms;
+  --gesture-press-scale: 0.97;
+  --gesture-long-press: 250ms;
+  --gesture-lift-scale: 1.03;
+  --gesture-pop-scale: 0.6;
+  --gesture-swipe-commit-fraction: 0.5;
 }
 
 :root[data-theme='light'] {

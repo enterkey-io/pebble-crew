@@ -25,11 +25,11 @@
 ## Message actions {#message-actions}
 
 - **Source:** `apps/web/src/chat/MessageActions.tsx`, `apps/web/src/chat/MessageFocus.tsx`, `apps/web/src/chat/Transcript.tsx`, `apps/web/src/chat/MessageReactions.tsx`, `apps/web/src/ui/primitives.tsx`
-- **Anatomy:** on desktop hover, a small icon row beside the bubble: react (emoji), reply, ••• (Copy, sent time). A long-press on touch, or a right-click on desktop, opens the focus view: the bubble lifts, the rest dims and blurs, a reaction strip sits above and a menu (Reply, Copy, sent time) below. A right-click on selected text keeps the browser's menu. On touch the icon row is out of sight but stays reachable for screen readers.
+- **Anatomy:** on desktop hover, a small icon row beside the bubble: react (emoji), reply, ••• (Copy, sent time). A long-press on touch, or a right-click on desktop, opens the focus view: the bubble lifts, the rest dims (and blurs on desktop), a reaction strip sits above and a menu (Reply, Copy, sent time) below. A right-click on selected text keeps the browser's menu. On touch the icon row is out of sight but stays reachable for screen readers.
 - **States:** hidden, hover row, menu open, focus view open, reacted (your reaction shown on the bubble), and unavailable (pending messages have no actions).
 - **Light and dark:** icons in `muted-foreground`. The strip and menu are glass and `popover`.
 - **Phone and desktop:** hover and right-click on desktop. Long-press (`gesture.long-press-ms`) on touch.
-- **Motion:** the lift scales to `gesture.lift-scale` with `smooth`. The strip and menu spring out from the bubble's side with `smooth`, and the dimmed backdrop fades over `motion-overlay`. The view slides the bubble only as far as it must to keep the strip and menu on screen, and clips a very tall bubble. Escape or a tap on the backdrop closes it.
+- **Motion:** while the hold builds, the bubble shrinks to `gesture.press-scale` toward its own side. The lift then goes from there to `gesture.lift-scale` with `pop`, and the bubble leaves its place while it is lifted. The strip and menu grow from `gesture.pop-scale` out of the corner next to the bubble with `pop`, and the dimmed backdrop fades over `motion-hover`. Phones dim without blur, which costs too much per frame. The view slides the bubble only as far as it must to keep the strip and menu on screen, and clips a very tall bubble. Escape or a tap on the backdrop closes it.
 - **Do:** keep the same actions on every platform.
 - **Don't:** keep action rows visible when not hovering.
 

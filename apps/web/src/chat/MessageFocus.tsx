@@ -6,7 +6,7 @@ import { Reply } from 'lucide-react';
 import type { MenuItem } from '../ui/primitives';
 import { useLongPress } from '../ui/long-press';
 import { gesture, useTransitions } from '../ui/motion';
-import { FOCUS_PAD, focusLayout, selectionInside } from './message-focus';
+import { FOCUS_PAD, focusLayout, restingBox, selectionInside } from './message-focus';
 import { reactionChoices } from './reactions';
 import type { MessageReaction } from './reactions';
 import type { ReactionAction } from './MessageReactions';
@@ -37,6 +37,8 @@ export function useMessageFocus(enabled: boolean) {
   const bubbleProps = enabled
     ? {
         ...handlers,
+        // The lifted copy stands in for the bubble, so the bubble leaves its place.
+        'data-lifted': source ? '' : undefined,
         onContextMenu(event: MouseEvent<HTMLElement>) {
           if (selectionInside(event.currentTarget)) return;
           event.preventDefault();
@@ -72,7 +74,11 @@ export function MessageFocus({
     ...actions.items,
   ];
   const reactable = !!actions.onReact && !!actions.id;
-  const rect = source.getBoundingClientRect();
+  const rect = restingBox(
+    source.getBoundingClientRect(),
+    { width: source.offsetWidth, height: source.offsetHeight },
+    actions.align,
+  );
   const layout = focusLayout(
     rect,
     { width: window.innerWidth, height: window.innerHeight },
@@ -86,7 +92,8 @@ export function MessageFocus({
 
   useLayoutEffect(() => {
     const snapshot = source.cloneNode(true) as HTMLElement;
-    snapshot.removeAttribute('data-stationary-press');
+    for (const state of ['data-stationary-press', 'data-pressing', 'data-lifted'])
+      snapshot.removeAttribute(state);
     // Same size as the original, so its text wraps the same way.
     snapshot.style.width = `${rect.width}px`;
     snapshot.style.maxWidth = 'none';
@@ -141,6 +148,8 @@ export function MessageFocus({
   const sideStyle = (side: 'left' | 'right', inset: number) =>
     side === 'left' ? { left: inset } : { right: inset };
   const origin = actions.align === 'end' ? 'right' : 'left';
+  // Things arrive with a pop; opacity only fades, so it never lags behind the movement.
+  const pop = { ...motionTokens.spring('pop'), opacity: motionTokens.fade('hover') };
 
   return createPortal(
     <div
@@ -150,14 +159,16 @@ export function MessageFocus({
       aria-label="Message actions"
       ref={dialog}
       tabIndex={-1}
+      data-state="open"
       onKeyDown={onKeyDown}
+      onContextMenu={(event) => event.preventDefault()}
     >
       <motion.div
         className="pc-lift-backdrop"
         data-testid="message-focus-backdrop"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={motionTokens.fade('overlay')}
+        transition={motionTokens.fade('hover')}
         onClick={onClose}
       />
       <motion.div
@@ -167,9 +178,9 @@ export function MessageFocus({
         aria-hidden="true"
         inert
         style={{ ...layout.copy, transformOrigin: origin }}
-        initial={{ y: layout.shift, scale: 1 }}
+        initial={{ y: layout.shift, scale: gesture['press-scale'] }}
         animate={{ y: 0, scale: gesture['lift-scale'] }}
-        transition={motionTokens.spring('smooth')}
+        transition={pop}
       />
       {reactable && (
         <motion.div
@@ -181,10 +192,11 @@ export function MessageFocus({
             top: layout.strip.top,
             maxWidth: window.innerWidth - layout.strip.inset - FOCUS_PAD,
             ...sideStyle(layout.strip.side, layout.strip.inset),
+            transformOrigin: `bottom ${origin}`,
           }}
-          initial={{ opacity: 0, scale: 0.9 }}
+          initial={{ opacity: 0, scale: gesture['pop-scale'] }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={motionTokens.spring('smooth')}
+          transition={pop}
         >
           {reactionChoices.map(({ emoji, label }) => (
             <button
@@ -206,10 +218,14 @@ export function MessageFocus({
         role="menu"
         aria-label="Message options"
         className="pc-lift-menu"
-        style={{ top: layout.menu.top, ...sideStyle(layout.menu.side, layout.menu.inset) }}
-        initial={{ opacity: 0, scale: 0.9 }}
+        style={{
+          top: layout.menu.top,
+          ...sideStyle(layout.menu.side, layout.menu.inset),
+          transformOrigin: `top ${origin}`,
+        }}
+        initial={{ opacity: 0, scale: gesture['pop-scale'] }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={motionTokens.spring('smooth')}
+        transition={pop}
       >
         {items.map((item) => (
           <button
