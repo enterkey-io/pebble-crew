@@ -11,7 +11,7 @@ export function MessageMention({ bot, children }: { bot: WorkspaceBot; children:
           type="button"
           variant="secondary"
           size="xs"
-          className="message-mention inline select-text h-auto min-h-0 min-w-0 rounded px-0.5 py-0 text-[length:inherit] leading-[inherit] whitespace-normal underline decoration-dotted underline-offset-2 pointer-coarse:min-h-0 pointer-coarse:min-w-0"
+          className="message-mention inline [@media(hover:hover)]:select-text h-auto min-h-0 min-w-0 rounded px-0.5 py-0 text-[length:inherit] leading-[inherit] whitespace-normal underline decoration-dotted underline-offset-2 pointer-coarse:min-h-0 pointer-coarse:min-w-0"
           data-mention-id={bot.id}
           aria-label={`View ${bot.name}'s profile`}
         >

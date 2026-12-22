@@ -40,6 +40,9 @@ export function flatten(tokens) {
   }
   for (const [key, value] of Object.entries(tokens.motion)) add(`motion-${key}`, value);
   for (const [key, value] of Object.entries(tokens.ease)) add(`ease-${key}`, value);
+  for (const [key, value] of Object.entries(tokens.gesture))
+    if (key.endsWith('-ms')) add(`gesture-${key.slice(0, -3)}`, `${value}ms`);
+    else add(`gesture-${key}`, String(value));
   return { dark, light, responsive };
 }
 

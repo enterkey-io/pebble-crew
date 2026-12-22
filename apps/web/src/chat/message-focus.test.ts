@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { FOCUS_GAP, FOCUS_PAD, focusLayout } from './message-focus';
+import { FOCUS_GAP, FOCUS_PAD, focusLayout, restingBox } from './message-focus';
 
 const viewport = { width: 390, height: 800 };
 const sizes = { strip: 56, menu: 140 };
+
+describe('restingBox', () => {
+  const size = { width: 200, height: 100 };
+  it('takes the press scale back out, holding the side the bubble shrinks toward', () => {
+    const pressed = { top: 305, left: 16, width: 180, height: 90 };
+    expect(restingBox(pressed, size, 'start')).toEqual({ top: 300, left: 16, ...size });
+    expect(restingBox({ ...pressed, left: 194 }, size, 'end')).toEqual({
+      top: 300,
+      left: 174,
+      ...size,
+    });
+  });
+});
 
 describe('focusLayout', () => {
   it('keeps a bubble in place when the strip and menu fit', () => {
