@@ -143,7 +143,7 @@ import type { Activity } from './avatar-lab/engine';
 import { avatarStatus } from './ui/avatar-status';
 import type { PebblePresence } from './ui/avatar-status';
 import { unreadChats, useAppBadge } from './notifications/app-badge';
-import { consumeChatLink, useMessageAlerts } from './notifications/use-message-alerts';
+import { useLaunchChatLink, useMessageAlerts } from './notifications/use-message-alerts';
 
 type Row = Record<string, unknown>;
 type Selection = { kind: 'bot'; bot: Bot; sessionId: string } | { kind: 'room'; room: Row };
@@ -222,7 +222,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   const [connectionAvailable, setConnectionAvailable] = useState(false);
   const [chatBound, setChatBound] = useState(false);
   const autoOpened = useRef(false);
-  const restoreProfile = useRef<string>(consumeChatLink(location, history));
+  const restoreProfile = useRef<string>(useLaunchChatLink());
   const restoreRoom = useRef('');
   const welcomeProfile = useRef('');
   const disposed = useRef(false);

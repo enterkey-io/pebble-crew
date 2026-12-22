@@ -11,7 +11,8 @@ export async function longPress(page: Page, message: Locator) {
   const box = (await bubble.boundingBox())!;
   const pointer = {
     pointerType: 'touch',
-    pointerId: 1,
+    // Not 1, the mouse's id: a stray mouse move would count as this finger moving.
+    pointerId: 71,
     isPrimary: true,
     button: 0,
     clientX: box.x + box.width / 2,

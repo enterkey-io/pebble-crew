@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SessionClient } from '@hermes-client/protocol';
 
 const HEARTBEAT_MS = 20_000;
@@ -6,16 +6,24 @@ const PENDING_MS = 120_000;
 const RECHECK_MS = [300, 1000, 2500, 5000];
 const profilePattern = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** The chat a tapped alert asks for (`#chat=<profile>`), removed from the address. */
-export function consumeChatLink(
-  location: Pick<Location, 'hash' | 'pathname' | 'search'>,
-  history: Pick<History, 'replaceState' | 'state'>,
-) {
-  if (!location.hash.startsWith('#chat=')) return '';
-  const value = decodeURIComponent(location.hash.slice(6));
-  // Keep the entry's state: the page history may already have marked it.
-  history.replaceState(history.state, '', location.pathname + location.search);
+const linkPrefix = '#chat=';
+
+/** The chat a tapped alert or shared link asks for (`#chat=<profile>`). */
+export function readChatLink({ hash }: Pick<Location, 'hash'>) {
+  const value = hash.startsWith(linkPrefix) ? hash.slice(linkPrefix.length) : '';
   return profilePattern.test(value) ? value : '';
+}
+
+/** The chat link the app was launched with. It leaves the address only once the app has
+ *  committed: React may discard and repeat a first render, which must still find the link. */
+export function useLaunchChatLink() {
+  const [profile] = useState(() => readChatLink(location));
+  useLayoutEffect(() => {
+    if (!location.hash.startsWith(linkPrefix)) return;
+    // Keep the entry's state: the page history may already have marked it.
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }, []);
+  return profile;
 }
 
 /** The chat of an alert tapped while the app was suspended, saved by the service worker. */

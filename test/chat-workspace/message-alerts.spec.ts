@@ -172,11 +172,10 @@ test('a tapped alert opens that Pebble’s chat, at launch or while the app is o
     const cache = await caches.open('pebble-open-chat');
     await cache.put(
       '/pending-chat',
-      new Response(JSON.stringify({ profile: 'rowan', at: Date.now() })),
+      new Response(JSON.stringify({ profile: 'sage', at: Date.now() })),
     );
   });
-  await expect(page.getByRole('heading', { name: 'Rowan', exact: true })).toBeVisible();
-  await page.getByRole('heading', { name: 'Rowan', exact: true }).waitFor();
+  await expect(page.getByRole('heading', { name: 'Sage', exact: true })).toBeVisible();
 
   // A suspended iPhone app misses that message; it finds the saved chat when it returns.
   await page.evaluate(async () => {

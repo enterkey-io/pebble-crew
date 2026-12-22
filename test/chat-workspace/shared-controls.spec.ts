@@ -3,7 +3,7 @@ import type { Locator } from '@playwright/test';
 import { installFixture } from './fixtures';
 import { connectionFixture, openConnections } from './connections-fixture';
 import { openDetailsPage } from './details-driver';
-import { openApp, showHome } from './app-driver';
+import { enterSelectedChat, openApp, showHome } from './app-driver';
 import { openSidebarMenu } from '../sidebar-menu';
 
 // Phone suites re-run this file; WebKit routes skip service-worker requests.
@@ -42,7 +42,6 @@ test('small controls take a 44 px touch on every screen that uses them', async (
   expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole('tab', { name: 'General', exact: true }).click();
   await expectFingerSized(page.getByRole('tab', { name: 'General', exact: true }), 'tab');
-  await expectFingerSized(page.getByRole('switch').first(), 'switch');
   await expectFingerSized(page.getByRole('textbox', { name: 'App title' }), 'field');
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
 
@@ -59,6 +58,12 @@ test('small controls take a 44 px touch on every screen that uses them', async (
   await expectFingerSized(page.getByRole('checkbox', { name: 'Workspace' }), 'checkbox', {
     flushLeft: true,
   });
+  await page.getByRole('button', { name: 'Close Edit Mica', exact: true }).click();
+
+  await enterSelectedChat(page);
+  await page.getByRole('button', { name: /Show details/ }).click();
+  await openDetailsPage(page, 'Routines');
+  await expectFingerSized(page.locator('.details-panel').getByRole('switch').first(), 'switch');
 });
 
 test('a phone page never scrolls sideways, whatever asks to be shown', async ({
