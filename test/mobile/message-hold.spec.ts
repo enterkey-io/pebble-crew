@@ -91,3 +91,36 @@ test('a held message gives, pops its menu, and the finger does nothing else', as
   await touch.up();
   await expect(focus).toBeVisible();
 });
+
+test('a held pen that sends no touch events also leaves the menu open, then lets go', async ({
+  page,
+  context,
+}) => {
+  await installFixture(context);
+  await openApp(page);
+  const bubble = page.locator('[data-message-id="27"] [data-slot="bubble"]').first();
+  const focus = page.getByRole('dialog', { name: 'Message actions', exact: true });
+  const box = (await bubble.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const pen = (type: 'mousePressed' | 'mouseReleased') =>
+    cdp.send('Input.dispatchMouseEvent', {
+      type,
+      x: box.x + 40,
+      y: box.y + box.height / 2,
+      button: 'left',
+      clickCount: 1,
+      pointerType: 'pen',
+    });
+  const selectionBlocked = () =>
+    page.evaluate(
+      () => !document.body.dispatchEvent(new Event('selectstart', { cancelable: true })),
+    );
+  await pen('mousePressed');
+  await expect(focus).toBeVisible();
+  expect(await selectionBlocked()).toBe(true);
+  await pen('mouseReleased');
+  await expect.poll(selectionBlocked).toBe(false);
+  await expect(focus).toBeVisible();
+  await page.getByTestId('message-focus-backdrop').click({ position: { x: 5, y: 5 } });
+  await expect(focus).toHaveCount(0);
+});

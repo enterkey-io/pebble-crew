@@ -16,7 +16,7 @@ export function claimTouch(target: HTMLElement, onEnd: () => void): () => void {
   const block = (event: Event) => {
     if (event.cancelable) event.preventDefault();
   };
-  const move = (event: TouchEvent) => {
+  const swallow = (event: Event) => {
     block(event);
     event.stopPropagation();
   };
@@ -28,25 +28,33 @@ export function claimTouch(target: HTMLElement, onEnd: () => void): () => void {
     block(event);
     finish();
   };
-  // A lone new touch means the claimed one ended unseen; the new one is not ours.
-  const start = (event: TouchEvent) => {
-    if (event.touches.length === 1) finish();
+  // Some pens send no touch events, so their release is heard as the click it makes.
+  // A keyboard click (detail 0) is a real choice in the open surface.
+  const click = (event: MouseEvent) => {
+    if (event.detail > 0) swallow(event);
+    finish();
+  };
+  // A new primary press means the claimed one ended unseen; the new one is not ours.
+  const press = (event: PointerEvent) => {
+    if (event.isPrimary) finish();
   };
   // A pressed element that re-rendered away no longer reaches the document, so
   // the end of the touch is also heard on the element itself.
   const ends = [document, target];
   function dispose() {
-    document.removeEventListener('touchstart', start, true);
+    document.removeEventListener('pointerdown', press, options);
+    document.removeEventListener('click', click, options);
     document.removeEventListener('selectstart', block, options);
-    document.removeEventListener('touchmove', move, options);
+    document.removeEventListener('touchmove', swallow, options);
     for (const node of ends) {
       node.removeEventListener('touchend', end as EventListener, options);
       node.removeEventListener('touchcancel', end as EventListener, options);
     }
   }
-  document.addEventListener('touchstart', start, { passive: true, capture: true });
+  document.addEventListener('pointerdown', press, options);
+  document.addEventListener('click', click, options);
   document.addEventListener('selectstart', block, options);
-  document.addEventListener('touchmove', move, options);
+  document.addEventListener('touchmove', swallow, options);
   for (const node of ends) {
     node.addEventListener('touchend', end as EventListener, options);
     node.addEventListener('touchcancel', end as EventListener, options);
