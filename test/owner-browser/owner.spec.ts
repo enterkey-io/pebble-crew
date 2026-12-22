@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { focusOrgCard } from '../chat-workspace/org-chart-driver';
 import { SHAPES } from '../../apps/web/src/avatar-lab/engine';
 import { openDetailsPage } from '../chat-workspace/details-driver';
+import { reloadApp } from '../chat-workspace/app-driver';
 test.describe.configure({ mode: 'serial' });
 let ownerCookies: Awaited<ReturnType<BrowserContext['cookies']>> = [];
 let syntheticPhoto = '';
@@ -723,7 +724,7 @@ test('native chat reactions, generated media and agent-opened documents', async 
   await expect(videoViewer.getByRole('button', { name: 'Play video', exact: true })).toBeVisible();
   await page.screenshot({ animations: 'disabled', path: 'test-results/native-video-phone.png' });
   await videoViewer.getByRole('button', { name: 'Close video', exact: true }).click();
-  await page.reload();
+  await reloadApp(page);
   await expect(chart).toBeVisible({ timeout: 30000 });
   await expect
     .poll(() => chart.evaluate((image: HTMLImageElement) => image.naturalWidth))
@@ -820,7 +821,7 @@ test('ordinary Send redirects the real native turn on phone and survives reload'
     page.locator('[data-message-role="user"]').filter({ hasText: /^nativecorrection/ }),
   ).toHaveCount(1);
   await expect(page.locator('[data-message-id^="pending-"]')).toHaveCount(0);
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByRole('log')).toContainText('Native redirected reply', { timeout: 30000 });
   await expect(
     page.locator('[data-message-role="user"]').filter({ hasText: /^nativecorrection/ }),
