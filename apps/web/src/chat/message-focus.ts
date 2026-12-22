@@ -10,6 +10,22 @@ export type FocusLayout = {
 
 type Box = { top: number; left: number; width: number; height: number };
 
+/**
+ * The bubble's box at rest. It is measured mid-press, while the press feedback
+ * still scales it toward its own side, so the scale is taken back out.
+ */
+export function restingBox(
+  scaled: Box,
+  size: { width: number; height: number },
+  align: 'start' | 'end',
+): Box {
+  return {
+    top: scaled.top + (scaled.height - size.height) / 2,
+    left: align === 'end' ? scaled.left + scaled.width - size.width : scaled.left,
+    ...size,
+  };
+}
+
 export const FOCUS_PAD = 12;
 export const FOCUS_GAP = 8;
 

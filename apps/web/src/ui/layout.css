@@ -1267,12 +1267,32 @@
     transition: none;
   }
 }
-/* On touch a long-press opens the focus view, so the bubble keeps the press
-   instead of starting a text selection or the system callout. */
+/* On touch a hold belongs to the focus view, so nothing in a message starts a
+   text selection or the system callout: not the bubble, and not what is beside it. */
 @media (hover: none) {
-  .message-group [data-slot='bubble'] {
+  .message-group {
     -webkit-touch-callout: none;
     user-select: none;
+  }
+}
+/* The bubble gives under the finger while the hold builds, then the lifted copy pops from there. */
+.message-group [data-slot='bubble'] {
+  transform-origin: left;
+  transition: scale var(--motion-overlay) var(--ease-out);
+}
+.message-group [data-slot='bubble'][data-align='end'] {
+  transform-origin: right;
+}
+.message-group [data-slot='bubble'][data-pressing] {
+  scale: var(--gesture-press-scale);
+  transition-delay: var(--gesture-press-delay);
+}
+.message-group [data-slot='bubble'][data-lifted] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-group [data-slot='bubble'][data-pressing] {
+    scale: none;
   }
 }
 .pc-lift {
@@ -1280,12 +1300,22 @@
   inset: 0;
   z-index: 60;
   outline: none;
+  /* It opens under a finger that is still down, which would select its text. */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .pc-lift-backdrop {
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--background) 55%, transparent);
   backdrop-filter: blur(12px);
+}
+/* Phones only dim: blurring the whole screen every frame is what made the lift stutter. */
+@media (hover: none) {
+  .pc-lift-backdrop {
+    background: color-mix(in srgb, var(--background) 78%, transparent);
+    backdrop-filter: none;
+  }
 }
 .pc-lift-copy[data-clipped] {
   overflow: hidden;
@@ -1316,7 +1346,6 @@
   overflow-x: auto;
   scrollbar-width: none;
   border-radius: 999px;
-  transform-origin: bottom;
 }
 .pc-lift-strip button {
   display: grid;
@@ -1337,7 +1366,6 @@
   min-width: 200px;
   padding: 6px;
   border-radius: 14px;
-  transform-origin: top;
 }
 .pc-lift-menu button {
   display: flex;
