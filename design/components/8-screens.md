@@ -47,9 +47,9 @@
 ## Tasks board {#tasks-board}
 
 - **Source:** `apps/web/src/work/WorkArea.tsx`, `apps/web/src/work/WorkHeader.tsx`, `apps/web/src/work/TaskMovement.tsx`
-- **Anatomy:** a header with the board name and a new-task action, then columns by status (each with a count) of task cards. A card shows the title, the assignee avatar, priority, and related tasks.
+- **Anatomy:** a header with a round glass Back (phone), the board name and a new-task action, then columns by status (each with a count) of task cards. A card shows the title, the assignee avatar, priority, and related tasks.
 - **States:** loading, loaded, empty column, dragging a card (drop marker), moving (pending), failed refresh (the board stays), and changed in Hermes.
-- **Light and dark:** columns on `background`, cards on `card` with a hairline.
+- **Light and dark:** columns have no fill, so the swoosh stays whole behind them; cards on `card` with a hairline.
 - **Phone and desktop:** columns scroll sideways with snapping on phone. Side by side on desktop.
 - **Motion:** cards reflow with `gentle`, and a dragged card lifts to `gesture.lift-scale`.
 - **Do:** keep native task priority and history.

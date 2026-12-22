@@ -412,6 +412,11 @@
   flex-direction: column;
   gap: 20px;
   min-width: 0;
+  /* The connection's name sticks right below the pebble picker, whatever its height. */
+  --connections-scope-height: 48px;
+  @media (pointer: coarse) {
+    --connections-scope-height: 54px;
+  }
 }
 .connections-panel > .loading-track {
   margin-block: -10px;
@@ -420,10 +425,10 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  height: 48px;
+  height: var(--connections-scope-height);
   flex-shrink: 0;
   background: var(--background);
-  padding-bottom: 8px;
+  padding-block: 2px 8px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -483,9 +488,10 @@
 }
 .connection-detail-header {
   position: sticky;
-  top: 48px;
+  top: var(--connections-scope-height);
   z-index: 1;
-  background: var(--background);
+  /* Blurs what scrolls under it; at rest it leaves the swoosh behind it unbroken. */
+  backdrop-filter: blur(24px);
   padding-block: 8px;
 }
 .connection-tool-save {

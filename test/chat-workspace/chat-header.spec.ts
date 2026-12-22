@@ -77,11 +77,36 @@ test('on a phone, Back is a round glass button that counts the other unread chat
   await expect(back).toHaveAttribute('aria-description', '2 unread chats');
   await expect(back).toHaveCSS('backdrop-filter', 'blur(20px)');
   expect((await back.boundingBox())!.height).toBe(44);
+  // The count sits inside the button: it grows into a pill instead of spilling out.
+  expect((await back.boundingBox())!.width).toBeGreaterThan(56);
+  expect(await back.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   // The open chat never counts itself.
   await back.click();
   await page.getByRole('button', { name: /^Mica .*Bot Chat$/ }).click();
   await expect(page.locator('.pc-chat-identity h1')).toHaveText('Mica');
   await expect(back).toHaveAttribute('data-unread', '1');
+});
+
+test("a group's header pill is as tall as a pebble's and shows the whole short name", async ({
+  page,
+  context,
+}, info) => {
+  await installFixture(context);
+  await openApp(page);
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  const pill = page.locator('.pc-chat-identity');
+  const pebble = (await pill.boundingBox())!.height;
+  if (info.project.use.isMobile)
+    await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^Research crew/ })
+    .first()
+    .click();
+  await expect(pill.locator('h1')).toHaveText('Research crew');
+  expect((await pill.boundingBox())!.height).toBe(pebble);
+  expect(await pill.locator('h1').evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(
+    true,
+  );
 });
 
 test('on a phone, a long title stays centered while it truncates, even beside an unread count', async ({

@@ -4,6 +4,7 @@ import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { useSheetDrag } from '@/ui/sheet-drag';
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -96,12 +97,17 @@ function DialogContent({
         )}
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity duration-[var(--motion-hover)] hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">Close</span>
+          // The same round glass Close, in the same corner, as every page header.
+          <DialogPrimitive.Close asChild>
+            <IconButton
+              data-slot="dialog-close"
+              className="absolute top-6 right-6"
+              variant="glass"
+              size="icon-float"
+              glyphSize="navigation"
+              label="Close"
+              icon={XIcon}
+            />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -113,7 +119,11 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      className={cn(
+        // One title row as tall as the round Close beside it, like PageHeader.
+        'flex flex-col gap-2 text-left [&>[data-slot=dialog-title]]:flex [&>[data-slot=dialog-title]]:min-h-9 [&>[data-slot=dialog-title]]:items-center [&>[data-slot=dialog-title]]:pr-14 max-md:[&>[data-slot=dialog-title]]:min-h-11',
+        className,
+      )}
       {...props}
     />
   );
@@ -147,7 +157,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg leading-none font-semibold', className)}
+      className={cn('text-2xl leading-tight font-semibold tracking-tight', className)}
       {...props}
     />
   );

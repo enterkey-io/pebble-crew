@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { emit, installFixture } from './fixtures';
 import { expectPinRoleContrast } from './pinned-layout';
-import { openApp, reloadApp } from './app-driver';
+import { enterSelectedChat, openApp, reloadApp } from './app-driver';
 
 test.use({ serviceWorkers: 'block' });
 test('appearance is applied before the application module starts', async ({ page, context }) => {
@@ -76,6 +76,7 @@ test('chat bubbles start neutral, persist, follow the theme and update a separat
   await page.getByRole('option', { name: 'Pebble color', exact: true }).click();
   await expect(page.locator('[data-slot="select-content"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+  await enterSelectedChat(page);
   await expect(bubble).toHaveCSS('background-color', 'rgb(238, 170, 141)');
   await openGeneral(page);
   await choice.click();
@@ -87,6 +88,7 @@ test('chat bubbles start neutral, persist, follow the theme and update a separat
     path: info.outputPath('bubble-settings-dark.png'),
   });
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+  await enterSelectedChat(page);
   await expect(bubble).toHaveCSS('background-color', 'rgb(42, 40, 51)');
   await expect(bubble).toHaveCSS('color', 'rgb(246, 245, 249)');
   await page.screenshot({ animations: 'disabled', path: info.outputPath('neutral-chat-dark.png') });
@@ -104,6 +106,7 @@ test('chat bubbles start neutral, persist, follow the theme and update a separat
     path: info.outputPath('bubble-settings-light.png'),
   });
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+  await enterSelectedChat(page);
   await expect(bubble).toHaveCSS('background-color', 'rgb(11, 11, 13)');
   await expect(bubble).toHaveCSS('color', 'rgb(255, 255, 255)');
   await page.screenshot({
@@ -193,6 +196,7 @@ test('General appearance follows the system or an explicit choice, persists and 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('general-light.png') });
   await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+  await enterSelectedChat(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
   await page.screenshot({ animations: 'disabled', path: info.outputPath('chat-light.png') });
   if (page.viewportSize()!.width < 768)

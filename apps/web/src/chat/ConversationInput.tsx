@@ -142,7 +142,7 @@ export function ConversationInput({
       >
         {children}
         <PromptInputField
-          className="text-[length:var(--draft-font-size)] leading-normal md:text-[length:var(--draft-font-size)]"
+          className="first:pl-4 text-[length:var(--draft-font-size)] leading-normal md:text-[length:var(--draft-font-size)]"
           sizing="fixed"
           ref={field}
           rows={1}

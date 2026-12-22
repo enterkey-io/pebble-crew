@@ -59,6 +59,7 @@ Both themes are designed together. A change to one theme ships with its pair.
 - The base radius is `radius` (10 px). Derived sizes are sm (radius − 4), md (radius − 2), lg (radius) and xl (radius + 4).
 - Bubbles, cards and sheets use about 18 px. Pills, chips, search, the composer and round buttons are fully rounded.
 - Spacing uses a 4 px grid. Rows are 44 px or taller on touch.
+- On touch, fields and selects are 44 px tall, and a switch has iOS proportions (51 × 31 px). A control that is drawn smaller, such as a chip, tab, checkbox or segment, uses the shared `touch-target` utility, which gives it a 44 px press area without moving anything.
 - Grouped lists are card-colored rounded groups, with hairline dividers between rows. The row's value (a count, a status, the current choice) is shown on the right in muted text.
 
 ## 5. Glass and elevation
@@ -71,7 +72,7 @@ Both themes are designed together. A change to one theme ships with its pair.
 ## 6. Iconography and app icon
 
 - Use Lucide icons through the shared kit, at 16 to 20 px with a 1.75 stroke, in `foreground` or `muted-foreground`.
-- Icon-only buttons need an accessible name and a tooltip on desktop.
+- Icon-only buttons need an accessible name and a tooltip on desktop. The tooltip answers a hover or keyboard focus, never focus that a page hands over after a click.
 - **App icon:** a white pebble with eyes on black. It fills the tile and bleeds off the left and bottom edges, with the app's rail swoosh barely visible behind it. The source is `apps/web/public/icons/pebble.svg`. `scripts/build-app-icons.mjs` renders the 180, 192 and 512 px PNGs used by the favicon, the Apple touch icon and the web manifest.
 
 ## 7. Components
@@ -124,6 +125,7 @@ When you add or change a UI part, update its entry and example in the same chang
 ## 10. Layouts
 
 - **Phone:** the home screen has a centered wordmark, your photo (with the connection badge) at the top left and + at the top right. Below that come the pins, the chat sections with "Name · Role" rows (time and preview), and the floating search bar. Home is the root page: opening the app lands on it, and a chat pushes in from the right; Back returns home. A chat link or a tapped alert opens its chat pushed over home, and tapping the chat that is already open brings it back as it was, without reloading. Its header has a round Back button (it widens to show how many other chats are unread), the floating name pill, whose "Name · Role" is one line that truncates at its end, and Call on the right. Pebble details are a full-screen page that slides over the chat from the right, with round Back, Share and ••• buttons, and slides back out the same way; the chat underneath keeps its width. Settings and Search are sheets.
+- **Closing returns you.** On a phone, Settings and the Org chart are pages: closing one returns to where it was opened, home or a chat. Dialogs float over the page they were opened from and never navigate away from it.
 - **Desktop:** its own layout, not a stretched phone.
   - A persistent sidebar holds compact pins, quiet section labels and two-line rows without times. Search and + are at the top, and you and your status are at the bottom.
   - The chat is in the center. Pebble details open in a right panel. Edit pebble is a full page.

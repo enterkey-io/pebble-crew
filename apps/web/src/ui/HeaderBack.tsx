@@ -1,5 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import { cn } from '../lib/utils';
 
 /**
  * The phone chat header's way back to the chat list (DESIGN.md, Chat header):
@@ -22,7 +23,12 @@ export function HeaderBack({
       type="button"
       variant="glass"
       size="icon-float"
-      className={`pc-header-back ${className}`}
+      // Utilities, not product CSS: they must win over the round size's fixed width.
+      className={cn(
+        'pc-header-back',
+        unread > 0 && 'w-auto max-md:w-auto gap-0.5 pr-3 pl-2',
+        className,
+      )}
       // The count is drawn from this attribute: it's announced through
       // aria-description, so the visible digits stay out of the button's name.
       data-unread={unread > 0 ? (unread > 99 ? '99+' : String(unread)) : undefined}

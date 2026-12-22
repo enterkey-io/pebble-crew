@@ -346,6 +346,12 @@
   width: 20px;
   height: 20px;
 }
+/* Beside one-line names a group's faces shrink as one picture, so the header pill
+   and search rows keep the height and text edge that a single pebble has. */
+.pc-chat-identity .pc-crew-faces,
+.pc-search .pc-crew-faces {
+  zoom: calc(28 / 44);
+}
 .pc-crew-faces[data-count='1'] > span[data-member] {
   left: 4px;
   top: 4px;
@@ -485,11 +491,6 @@
   height: 28px;
 }
 /* Back to the list, widening to show other unread chats (ui/HeaderBack.tsx). */
-.pc-header-back[data-unread] {
-  width: auto;
-  gap: 2px;
-  padding-inline: 8px 12px;
-}
 .pc-header-back[data-unread]::after {
   content: attr(data-unread);
   text-align: center;
@@ -1516,6 +1517,10 @@ button.pc-group-row:focus-visible {
   line-height: 1.35;
   /* Room for descenders of a tight-leading label inside the clip. */
   padding-block: 0.1em;
+}
+/* A row that isn't a link can grow, so its title wraps beside a wide control. */
+div.pc-group-row > .pc-group-text > .pc-group-title {
+  white-space: normal;
 }
 /* A row holding a form gives the field the room, not the title. */
 .pc-group-row:has(> form) > .pc-group-text {

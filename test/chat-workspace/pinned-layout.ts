@@ -25,6 +25,8 @@ export async function expectPinnedLayout(pins: Locator) {
       const name = nameNode.getBoundingClientRect();
       const titleNode = tile.querySelector('.pc-pin-title')!;
       const title = titleNode.getBoundingClientRect();
+      const nameText = document.createRange();
+      nameText.selectNodeContents(nameNode);
       const range = document.createRange();
       range.selectNodeContents(titleNode);
       const menuCount = tile.querySelectorAll('.pc-pin-actions,.pc-overflow').length;
@@ -39,6 +41,7 @@ export async function expectPinnedLayout(pins: Locator) {
         avatarTop: avatar.top - card.top,
         graphicRatio: graphic.width / avatar.width,
         nameWidth: name.width,
+        nameTextWidth: nameText.getBoundingClientRect().width,
         nameOffset: name.top - card.top,
         titleOffset: title.top - card.top,
         titleTextHeight: range.getBoundingClientRect().height,
@@ -62,7 +65,9 @@ export async function expectPinnedLayout(pins: Locator) {
   );
   for (const tile of layout) {
     expect(tile.graphicRatio).toBeGreaterThanOrEqual(0.95);
-    expect(tile.nameWidth).toBeGreaterThan(24);
+    // The whole name shows, however wide the system font draws it.
+    expect(tile.nameTextWidth).toBeGreaterThan(0);
+    expect(tile.nameWidth).toBeGreaterThanOrEqual(tile.nameTextWidth - 1);
     expect(tile.nameColor).toBe(tile.foreground);
     expect(tile.ancestors.every((opacity) => opacity === '1')).toBe(true);
     expect(tile.titleTextHeight).toBeLessThanOrEqual(tile.titleHeight + 1);
