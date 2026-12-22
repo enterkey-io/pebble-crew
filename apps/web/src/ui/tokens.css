@@ -43,10 +43,10 @@
   --chart-4: #7c9eaf;
   --chart-5: #b89199;
   --swoosh-ink: #0d0620;
-  --swoosh-core: #1c0e4a;
-  --swoosh-glow: #2c1d6b;
-  --swoosh-rail-strength: 0.5;
-  --swoosh-backdrop-strength: 0.5;
+  --swoosh-core: #22115a;
+  --swoosh-glow: #3a2788;
+  --swoosh-rail-strength: 0.6;
+  --swoosh-backdrop-strength: 0.45;
   --swoosh-blur: 18px;
   --swoosh-drift: 40s;
   --radius: 0.625rem;
@@ -112,9 +112,9 @@
   --scrollbar-thumb: #c4c3ca;
   --scrollbar-thumb-hover: #a7a6ae;
   --swoosh-ink: #efe9ff;
-  --swoosh-core: #ddd2fb;
-  --swoosh-glow: #b9a6ef;
-  --swoosh-rail-strength: 0.45;
+  --swoosh-core: #cdbcf7;
+  --swoosh-glow: #a68bea;
+  --swoosh-rail-strength: 0.55;
   --swoosh-backdrop-strength: 0.4;
   --shadow-glass: 0 6px 20px rgba(20, 10, 50, 0.08);
 }
@@ -155,10 +155,10 @@
   --scrollbar-thumb: #3b3a43;
   --scrollbar-thumb-hover: #575561;
   --swoosh-ink: #0d0620;
-  --swoosh-core: #1c0e4a;
-  --swoosh-glow: #2c1d6b;
-  --swoosh-rail-strength: 0.5;
-  --swoosh-backdrop-strength: 0.5;
+  --swoosh-core: #22115a;
+  --swoosh-glow: #3a2788;
+  --swoosh-rail-strength: 0.6;
+  --swoosh-backdrop-strength: 0.45;
   --shadow-glass: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
 

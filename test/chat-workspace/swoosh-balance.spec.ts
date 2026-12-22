@@ -69,6 +69,8 @@ for (const theme of ['dark', 'light'] as const) {
     expect(chatPeak, `rail ${railPeak}, chat ${chatPeak}`).toBeGreaterThanOrEqual(
       Math.round(railPeak * 0.45),
     );
-    expect(chatPeak, `rail ${railPeak}, chat ${chatPeak}`).toBeLessThan(railPeak);
+    expect(chatPeak, `rail ${railPeak}, chat ${chatPeak}`).toBeLessThanOrEqual(
+      Math.round(railPeak * 0.8),
+    );
   });
 }
