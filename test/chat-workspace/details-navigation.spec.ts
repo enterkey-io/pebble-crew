@@ -123,7 +123,16 @@ test('the details ••• menu copies the handle, opens the Org chart and offe
   page,
   context,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // WebKit has no clipboard permission to grant, so record what the app copies.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text: string) => {
+          document.documentElement.dataset.copied = text;
+        },
+      },
+    });
+  });
   await installFixture(context);
   await page.goto('/#chat=mica');
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
@@ -140,7 +149,7 @@ test('the details ••• menu copies the handle, opens the Org chart and offe
     'Reload messages',
   ]);
   await menu.getByRole('menuitem', { name: 'Copy handle', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('@mica');
+  await expect(page.locator('html')).toHaveAttribute('data-copied', '@mica');
   await more.click();
   await menu.getByRole('menuitem', { name: 'Make Main Pebble', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Edit pebble', exact: true });
