@@ -9,7 +9,7 @@ Use the production app and existing test runners. Keep synthetic evidence separa
 
 ## Launch
 
-From the repository root, run `npm run check`. This checks types, lint, shared UI contracts, formatting and unit behavior, then builds the production web and owner bundles. If dependencies are absent, use the pinned Node version in `.nvmrc` and run `npm ci --ignore-scripts` first.
+From the repository root, run `npm run check`. This checks types, lint, shared UI contracts, formatting, unit and plugin behavior and builds the production web and owner bundles, all at the same time. If dependencies are absent, use the pinned Node version in `.nvmrc` and run `npm ci --ignore-scripts` first.
 
 If Playwright browsers are absent, run `npx playwright install chromium webkit`. Linux runners also need browser system dependencies; CI uses `npx playwright install --with-deps chromium webkit`. The audit exercised this recipe with npm dependencies and browser binaries already installed, not on a fresh host.
 

@@ -1,14 +1,13 @@
-# Per-PR CI, following TESTING.md: typecheck, lint + format, the fast unit
-# suite, the UI standards contracts, a secret scan, and one e2e smoke
-# (sign-in gate + one core write path).
+# Per-PR CI, following TESTING.md: `npm run check` (every fast check, in
+# parallel), a secret scan, and one e2e smoke (sign-in gate + one core write
+# path).
 #
 # Runs once per PR head. Not on push and not on main after merge: the PR run
 # already tested that code. The `check` and `secret scan` jobs must report on
 # every PR, docs-only ones included, so there is no workflow-level paths
-# filter (a path-skipped workflow never reports). Typecheck, lint, unit tests,
-# and `check:ui` always run. The first step reads the PR's files and the
-# browser smoke, plugin tests, release UI check, and dependency audit run
-# only when something other than docs changed.
+# filter (a path-skipped workflow never reports). `npm run check` always runs.
+# The first step reads the PR's files, and the browser smoke, owner worker test
+# and dependency audit run only when something other than docs changed.
 #
 # Heavy suites (mobile, component system, native owner, legacy native, full
 # chat workspace, avatars) live in full-suite.yml and run on demand.
@@ -64,31 +63,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
 
-      - name: Typecheck
-        run: npm run typecheck && npm run typecheck:worker
-      - name: Lint (prettier --check, then eslint)
-        run: npm run format:check && npm run lint
-      - name: Unit tests
-        run: npm test
-      - name: UI, system and connection contracts
-        run: npm run check:ui
-      - name: Agent guard audit
-        if: steps.changes.outputs.code == 'true'
-        run: node scripts/audit-agent-guards.mjs
-      - name: Plugin unit tests
-        if: steps.changes.outputs.code == 'true'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/bot-web-test-env"
-          "$RUNNER_TEMP/bot-web-test-env/bin/pip" install -q -r test/plugin/requirements.txt
-          "$RUNNER_TEMP/bot-web-test-env/bin/python" -m unittest discover -s test/plugin -p 'test_*.py'
-
-      # The smoke and the release UI check only need the web bundle.
-      - name: Build web
-        if: steps.changes.outputs.code == 'true'
-        run: npx vite build --config vite.web.config.ts
-      - name: Release UI check
-        if: steps.changes.outputs.code == 'true'
-        run: node scripts/check-release-ui.mjs
+      - name: Fast checks
+        run: npm run check
 
       - name: Playwright version
         id: pw
