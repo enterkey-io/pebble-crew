@@ -23,4 +23,17 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.mjs'],
+    ignores: ['scripts/fixture/disposable-browser.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Property[key.name='ignoreHTTPSErrors']",
+          message: 'Use trusting() from scripts/fixture/disposable-browser.ts.',
+        },
+      ],
+    },
+  },
 );

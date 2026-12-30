@@ -61,12 +61,17 @@ export async function signIn(page: Page, password = owner.password) {
 
 export const composer = (page: Page) => page.getByLabel('Message', { exact: true });
 
-/** Signs in and lands in the chat the app opens. */
+/** Waits until the app is ready to use after a sign-in, in the chat it opens. */
+export async function enterWorkspace(page: Page) {
+  await enterSelectedChat(page);
+  await expect(composer(page)).toBeEnabled({ timeout: 30000 });
+}
+
+/** Opens the app and signs in. */
 export async function openWorkspace(page: Page) {
   await page.goto('/');
   await signIn(page);
-  await enterSelectedChat(page);
-  await expect(composer(page)).toBeEnabled({ timeout: 30000 });
+  await enterWorkspace(page);
 }
 
 const newMenu = (page: Page) => page.getByRole('button', { name: 'New', exact: true });

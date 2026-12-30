@@ -213,7 +213,6 @@ test('shared interface choices reach a clean browser through the native plugin',
   await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
   const separate = await browser.newContext({
     baseURL: 'https://127.0.0.1:5445',
-    ignoreHTTPSErrors: true,
     colorScheme: 'light',
     serviceWorkers: 'block',
   });

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { disposableOwner } from './playwright.disposable-owner';
+import { disposableOwner } from './test/disposable-owner';
 
 const phone = devices['Pixel 7'];
 const desktop = { width: 1280, height: 800 };

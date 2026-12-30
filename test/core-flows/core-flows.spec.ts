@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import {
   composer,
+  enterWorkspace,
   openList,
   openPebble,
   openWorkspace,
@@ -41,6 +42,7 @@ test('sign in: create the login once, then only the right password opens the app
   await signIn(page);
   await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
   expect(await session()).toMatchObject({ user: { username: owner.username } });
+  await enterWorkspace(page);
 });
 
 test('chat: a message gets its reply, and Hermes keeps both', async ({ page }) => {

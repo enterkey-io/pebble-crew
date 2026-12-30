@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { disposableOwner } from './playwright.disposable-owner';
+import { disposableOwner } from './test/disposable-owner';
 
 export default defineConfig({
   outputDir: 'test-results/owner',

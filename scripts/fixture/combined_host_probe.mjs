@@ -8,6 +8,7 @@ import { createServer as createNetServer } from 'node:net';
 import { createServer as createTlsServer } from 'node:https';
 import { request } from 'node:http';
 import { chromium, expect as baseExpect } from '@playwright/test';
+import { trusting } from './disposable-browser.ts';
 const expect = baseExpect.configure({ timeout: 30000 });
 
 const directory = await mkdtemp(join(tmpdir(), 'workspace-combined-research-'));
@@ -163,10 +164,9 @@ try {
   start(python, bridgeArgs, { PYTHONPATH: source });
   await ready(ownerPort, '/api/instance/status', 200);
   await ready(bridgePort, '/v1/connect', 401);
-  browser = await chromium.launch(
-    process.env.BOT_WEB_TEST_CHROMIUM ? { executablePath: process.env.BOT_WEB_TEST_CHROMIUM } : {},
-  );
-  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const { launchOptions, contextOptions } = trusting(cert);
+  browser = await chromium.launch(launchOptions);
+  const context = await browser.newContext(contextOptions);
   page = await context.newPage();
   page.setDefaultTimeout(30000);
   const requests = new Set(),
