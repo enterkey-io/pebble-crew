@@ -5,6 +5,10 @@ credentials on the owner's infrastructure. Install/update checks must not run
 models or change owner personas. Use isolated synthetic homes and a local model
 for native acceptance.
 
+Every change follows [Pull requests](docs/PULL_REQUESTS.md): one issue each, reviewed by an agent that
+didn't write it against [REVIEW.md](REVIEW.md), recorded when a screen changes, and merged by itself.
+Only a change to sign-in or payments waits for Elliott.
+
 | Recurring failure                                       | Structural enforcement                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A polished mockup differs from the installed screens    | `ui-lab/main.tsx` imports the actual app entry. `npm run check:ui` rejects a separate review app or theme graph. Review the installed routes.                                                                                                                                                                                                   |
