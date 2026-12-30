@@ -11,6 +11,7 @@ playwright-report/
 .venv/
 artifacts/
 __pycache__/
+.hypothesis/
 .superdesign/
 .codex/
 .agents/*

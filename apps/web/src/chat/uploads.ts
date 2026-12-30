@@ -10,6 +10,25 @@ export type DraftFile = {
   error?: string;
   file?: File | undefined;
 };
+const MAX_FILE = 10 * 1024 * 1024;
+const MAX_SEND = 25 * 1024 * 1024;
+const MAX_COUNT = 5;
+const LIMIT_MESSAGE = 'Attach up to 5 files, 10 MB each and 25 MB in total.';
+export function attachmentBatchRefusal(
+  current: readonly { size: number }[],
+  incoming: readonly { size: number }[],
+): string | undefined {
+  const total =
+    current.reduce((sum, file) => sum + file.size, 0) +
+    incoming.reduce((sum, file) => sum + file.size, 0);
+  if (
+    current.length + incoming.length > MAX_COUNT ||
+    total > MAX_SEND ||
+    incoming.some((file) => file.size > MAX_FILE || !file.size)
+  )
+    return LIMIT_MESSAGE;
+  return undefined;
+}
 export function useUploads(
   client: SessionClient | undefined,
   conversation: string,
@@ -55,14 +74,10 @@ export function useUploads(
   function add(files: File[]) {
     if (!client || !sessionId || !conversation) return;
     setError('');
-    const current = latest.current[conversation] ?? [],
-      total = current.reduce((n, f) => n + f.size, 0) + files.reduce((n, f) => n + f.size, 0);
-    if (
-      current.length + files.length > 5 ||
-      total > 25 * 1024 * 1024 ||
-      files.some((f) => f.size > 10 * 1024 * 1024 || !f.size)
-    ) {
-      setError('Attach up to 5 files, 10 MB each and 25 MB in total.');
+    const current = latest.current[conversation] ?? [];
+    const refusal = attachmentBatchRefusal(current, files);
+    if (refusal) {
+      setError(refusal);
       return;
     }
     const entries = files.map((file) => ({
