@@ -98,6 +98,10 @@ test('shared MP4 plays inline and opens a centered zoomable player with seek, mu
   expect(
     Math.abs(playingBounds.x + playingBounds.width / 2 - page.viewportSize()!.width / 2),
   ).toBeLessThan(3);
+  await viewer.getByRole('button', { name: 'Fit video', exact: true }).click();
+  await expect
+    .poll(async () => Math.abs((await video.boundingBox())!.width - before.width))
+    .toBeLessThan(1);
   // Where the platform offers a share sheet (iPhone), Save hands it the file so
   // it lands in Photos; elsewhere it downloads.
   const sharing = await page.evaluate(

@@ -1,10 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { appScreens } from './app-screens.mjs';
 import { readActions } from './read-actions.mjs';
 import { namesAction, namesInTest } from './tested-names.mjs';
-
-/** The shared components have no actions of their own, and the lab isn't the app. */
-const NOT_A_SCREEN = /\.test\.|\/ui-lab\/|\/components\/(ui|ai-elements)\//;
 
 const NOT_A_BROWSER_TEST = /\.test\.|\/fixtures\//;
 
@@ -24,7 +22,7 @@ export function actionCoverage() {
       names: namesInTest(readFileSync(file, 'utf8')),
     }));
   const screens = new Map();
-  for (const file of tracked('apps/web/src/*.tsx').filter((file) => !NOT_A_SCREEN.test(file)))
+  for (const file of appScreens())
     for (const action of readActions(readFileSync(file, 'utf8')))
       screens.set(action, [...(screens.get(action) ?? []), file]);
   return [...screens]
