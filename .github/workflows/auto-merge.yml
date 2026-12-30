@@ -1,8 +1,12 @@
 # Squash-merge a same-repository pull request once the deterministic checks
 # are green: the `check` job, `secret scan`, and `UI decision record`.
 #
-# workflow_run uses the workflow on the default branch, so a pull request
-# cannot rewrite the merge decision by editing this file. Forks, drafts,
+# A change to a path in scripts/approval/paths.mjs also waits for the
+# `elliott-approved` label, added only after Elliott's own yes.
+#
+# workflow_run and pull_request_target use the workflow and the checkout of the
+# default branch, so a pull request cannot rewrite the merge decision or the
+# approval list it is judged by. Pull request code never runs here. Forks, drafts,
 # conflicting pull requests, pull requests behind their base, and any pull
 # request labeled `hold` stay open.
 name: Auto-merge
@@ -13,8 +17,8 @@ on:
       - Client foundation checks
       - UI standards
     types: [completed]
-  pull_request:
-    types: [ready_for_review]
+  pull_request_target:
+    types: [ready_for_review, labeled]
 
 permissions:
   contents: write
@@ -32,10 +36,14 @@ jobs:
       (github.event_name == 'workflow_run' &&
         github.event.workflow_run.event == 'pull_request' &&
         github.event.workflow_run.conclusion == 'success') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+      (github.event_name == 'pull_request_target' && github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
       - name: Squash-merge when deterministic checks are green
         env:
           GH_TOKEN: ${{ github.token }}
@@ -109,6 +117,14 @@ jobs:
             if jq -e '.labels[].name | select(. == "hold")' <<<"${view}" >/dev/null; then
               echo "PR #${pr} is labeled hold; leaving it open."
               continue
+            fi
+            if ! jq -e '.labels[].name | select(. == "elliott-approved")' <<<"${view}" >/dev/null; then
+              files="$(gh api --paginate "repos/${REPO}/pulls/${pr}/files?per_page=100" \
+                --jq '.[] | .filename, (.previous_filename // empty)')"
+              if ! node scripts/approval/main.mjs --stdin <<<"${files}"; then
+                echo "PR #${pr} waits for Elliott's approval; leaving it open."
+                continue
+              fi
             fi
 
             mergeable="null"
