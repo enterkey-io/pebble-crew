@@ -13,6 +13,7 @@ Priority order for what to protect: auth and permission boundaries, data loss or
 - Duplicates: the same behavior checked at unit, worker and e2e level. Keep the cheapest layer that still exercises the real boundary; e2e only for flows that need a browser to prove (navigation, auth redirect, one golden path per product).
 - Tests of the framework or a library rather than our code.
 - Tests pinned to implementation (exact SQL strings, internal function names, CSS class lists) unless that detail is the contract.
+- Skipped and leftover tests: lint refuses `.only`, `.fixme`, `.todo`, `.fails` and a skipped test ([the rule](scripts/lint/every-test-runs.mjs)). `test.skip(condition, reason)` stays, for a test that applies to one kind of device.
 - Flaky tests: fix within a week or delete. A test that sometimes fails teaches people to ignore red.
 
 ## How a Herdr test agent proves a test can fail

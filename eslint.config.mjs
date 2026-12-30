@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import { everyTestRuns } from './scripts/lint/every-test-runs.mjs';
 
 export default tseslint.config(
   {
@@ -35,5 +36,10 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ['test/**/*', '**/*.test.*'],
+    plugins: { tests: { rules: { 'every-test-runs': everyTestRuns } } },
+    rules: { 'tests/every-test-runs': 'error' },
   },
 );
