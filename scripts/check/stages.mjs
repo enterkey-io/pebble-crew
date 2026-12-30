@@ -12,6 +12,7 @@ export const stages = [
     'check:ui',
     'check:guide',
     'check:guards',
+    'check:actions',
     'test',
     'test:plugin',
     'build:web',

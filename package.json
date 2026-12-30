@@ -49,6 +49,8 @@
     "test:core-flows": "node scripts/test-owner-browser.mjs --config playwright.core-flows.config.ts",
     "test:installed-plugin": "node scripts/test-installed-plugin.mjs",
     "tokens": "node scripts/build-design-tokens.mjs",
+    "actions": "node scripts/actions/main.mjs",
+    "check:actions": "node scripts/actions/main.mjs --check",
     "check:approval": "node scripts/approval/branch.mjs",
     "check:ui": "node scripts/build-design-tokens.mjs --check && node scripts/check-ui-decisions.mjs && node scripts/check-ui-contract.mjs && node scripts/check-system-contract.mjs && node scripts/check-connection-contract.mjs"
   },
