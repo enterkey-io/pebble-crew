@@ -29,7 +29,9 @@ const waiting = needsApproval(
 );
 const approved = (pull.body ?? '')
   .split('\n')
-  .some((line) => /^Elliott approved ([0-9a-f]{40}): https:\/\/\S+$/.exec(line.trim())?.[1] === commit);
+  .some(
+    (line) => /^Elliott approved ([0-9a-f]{40}): https:\/\/\S+$/.exec(line.trim())?.[1] === commit,
+  );
 if (waiting.length && approved) console.log(`Elliott approved ${commit}.`);
 else {
   report(waiting);
