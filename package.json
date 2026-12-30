@@ -53,7 +53,7 @@
     "explore": "node scripts/explore/main.mjs",
     "check:actions": "node scripts/actions/main.mjs --check",
     "check:approval": "node scripts/approval/branch.mjs",
-    "check:ui": "node scripts/build-design-tokens.mjs --check && node scripts/check-ui-decisions.mjs && node scripts/check-ui-contract.mjs && node scripts/check-system-contract.mjs && node scripts/check-connection-contract.mjs"
+    "check:ui": "node scripts/build-design-tokens.mjs --check && node scripts/check-ui-decisions.mjs && node scripts/check-ui-contract.mjs && node scripts/check-system-contract.mjs && node scripts/check-connection-contract.mjs && node scripts/check-runtime-contracts.mjs"
   },
   "dependencies": {
     "@novnc/novnc": "1.7.0",
