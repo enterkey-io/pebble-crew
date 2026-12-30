@@ -50,6 +50,7 @@
     "test:installed-plugin": "node scripts/test-installed-plugin.mjs",
     "tokens": "node scripts/build-design-tokens.mjs",
     "actions": "node scripts/actions/main.mjs",
+    "explore": "node scripts/explore/main.mjs",
     "check:actions": "node scripts/actions/main.mjs --check",
     "check:approval": "node scripts/approval/branch.mjs",
     "check:ui": "node scripts/build-design-tokens.mjs --check && node scripts/check-ui-decisions.mjs && node scripts/check-ui-contract.mjs && node scripts/check-system-contract.mjs && node scripts/check-connection-contract.mjs"
@@ -74,6 +75,7 @@
     "unified": "11.0.5"
   },
   "devDependencies": {
+    "@antithesishq/bombadil": "0.9.0",
     "@axe-core/playwright": "4.14.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.0",
