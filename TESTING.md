@@ -34,6 +34,9 @@ No red evidence, no new test. Mutations stay local and are never committed.
 - Cancel superseded runs. No full re-run on main after merge: the PR run already tested that code, as long as the branch is up to date with main when it merges (require that, or the PR run tested a different tree). There is no deploy workflow. The on-demand Release gate workflow verifies the exact package a deploy installs (see docs/UPDATES.md); it never deploys. Release publishing stays a maintainer action.
 - A same-repository pull request squash-merges once `check`, `secret scan`, and `UI decision record` are green, the pull request is not a draft, it targets the default branch, it is up to date, and it is not labeled `hold`. One that changes sign-in (`scripts/approval/paths.mjs`) also waits for Elliott: once he says yes, add the line `Elliott approved <full commit>: <link to his message>` to its description. A later push needs a new line. Fork pull requests stay open. The auto-merge workflow on the default branch is the one that merges, so this starts after that workflow is on the default branch.
 
+## Every user action
+`npm run actions` lists the actions the app offers by the name a person sees, with the screens they are on and the browser tests that name them. `check:actions` refuses a new name that no browser test uses: add the test in the same pull request. `scripts/actions/untested.json` holds the names that had none when the check began. Only take names off it. The check compares names, so it can't tell two buttons called Delete apart, or whether a test checks what the action did. That stays with the reviewer.
+
 ## Ongoing
 - Reese audits each product's suites periodically and flags junk tests to the PM and Sloane.
 - When a bug reaches main or production that a test should have caught, Reese names the missing test and the mutation that would have shown it, and the PM's Herdr agent adds it with red evidence.

@@ -13,6 +13,8 @@ Each journey uses the actual production web bundle. Existing bridge fixtures rep
 | Native project boards and tasks         | [Project boards](projects.md)   |
 | Private key entry and native live voice | [Voice](voice.md)               |
 
+To find the tests of one action, or an action nobody tests, run `npm run actions`.
+
 The complete component vocabulary uses the actual app entry at `/system` in an
 explicit workbench build. Run `VITE_SYSTEM_WORKBENCH=1 WORKSPACE_BUILD_ROOT=.audit/system npm run build`,
 then `CI=1 WORKSPACE_BUILD_ROOT=.audit/system npx playwright test --config playwright.system.config.ts`.
