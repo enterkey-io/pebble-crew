@@ -13,7 +13,8 @@ export function appScreens() {
   for (const file of loaded)
     for (const specifier of importsOf(readFileSync(file, 'utf8'))) {
       const target = resolve(file, specifier);
-      if (target && !target.startsWith(LAB)) loaded.add(target);
+      const opensLab = file === ENTRY && target?.startsWith(LAB);
+      if (target && !opensLab) loaded.add(target);
     }
   return [...loaded].filter((file) => file.endsWith('.tsx')).sort();
 }
