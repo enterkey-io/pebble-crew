@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { appScreens, importsOf } from '../../scripts/actions/app-screens.mjs';
 import { actionCoverage, coverageProblems } from '../../scripts/actions/coverage.mjs';
 import { readActions } from '../../scripts/actions/read-actions.mjs';
 import { namesAction, namesInTest } from '../../scripts/actions/tested-names.mjs';
@@ -83,6 +84,24 @@ it('reports a new action without a test, and a listed one that is tested or gone
     '"Old" is tested or gone. Remove it from untested.json.',
   ]);
   expect(coverageProblems(coverage.slice(0, 2), ['Copy'])).toEqual([]);
+});
+
+it('finds what a file loads now, later or for others, and not its types', () => {
+  expect(
+    importsOf(`
+      import { A } from './a';
+      import type { B } from './b';
+      export { C } from './c';
+      const D = lazy(() => import('./d'));`),
+  ).toEqual(['./a', './c', './d']);
+});
+
+it('covers the shared parts the app loads, and none only the lab shows', () => {
+  const screens = appScreens();
+  expect(screens).toContain('apps/web/src/components/ui/image-viewer.tsx');
+  expect(screens).toContain('apps/web/src/components/ai-elements/confirmation.tsx');
+  expect(screens).not.toContain('apps/web/src/components/ai-elements/checkpoint.tsx');
+  expect(screens.filter((file) => file.includes('/ui-lab/'))).toEqual([]);
 });
 
 it('reads every folder of the app and its browser tests', () => {
