@@ -1,8 +1,9 @@
 # Squash-merge a same-repository pull request once the deterministic checks
 # are green: the `check` job, `secret scan`, and `UI decision record`.
 #
-# A change to a path in scripts/approval/paths.mjs also waits for the
-# `elliott-approved` label, added only after Elliott's own yes.
+# A change to a path in scripts/approval/paths.mjs also waits until the
+# description says Elliott approved this exact commit. Editing the description
+# re-runs UI standards, which starts this workflow again.
 #
 # workflow_run and pull_request_target use the workflow and the checkout of the
 # default branch, so a pull request cannot rewrite the merge decision or the
@@ -18,7 +19,7 @@ on:
       - UI standards
     types: [completed]
   pull_request_target:
-    types: [ready_for_review, labeled]
+    types: [ready_for_review]
 
 permissions:
   contents: write
@@ -118,13 +119,9 @@ jobs:
               echo "PR #${pr} is labeled hold; leaving it open."
               continue
             fi
-            if ! jq -e '.labels[].name | select(. == "elliott-approved")' <<<"${view}" >/dev/null; then
-              files="$(gh api --paginate "repos/${REPO}/pulls/${pr}/files?per_page=100" \
-                --jq '.[] | .filename, (.previous_filename // empty)')"
-              if ! node scripts/approval/main.mjs --stdin <<<"${files}"; then
-                echo "PR #${pr} waits for Elliott's approval; leaving it open."
-                continue
-              fi
+            if ! node scripts/approval/pull-request.mjs "${REPO}" "${pr}" "${HEAD_SHA}"; then
+              echo "PR #${pr} waits for Elliott's approval; leaving it open."
+              continue
             fi
 
             mergeable="null"
