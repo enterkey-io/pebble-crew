@@ -159,5 +159,5 @@ When you add or change a UI part, update its entry and example in the same chang
 1. Change `design/tokens.json` or this file, then run `npm run tokens`.
 2. Add a decision entry to `docs/UI_STANDARDS.md` with the reason and the evidence.
 3. Check settled desktop and phone screenshots in both themes, and run `npm run check`.
-4. Get the owner's approval for visual changes, using images.
+4. Show the owner visual changes as images. The change doesn't wait for a reply ([Pull requests](docs/PULL_REQUESTS.md)).
 5. After a release, the owner reviews it live and asks for adjustments one at a time. Each adjustment changes this system and the app together in one PR.
