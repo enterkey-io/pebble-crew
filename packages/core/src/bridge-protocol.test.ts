@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   acceptsOperationRoute,
   BRIDGE_PROTOCOL,
@@ -55,20 +53,5 @@ describe('bridge protocol catalog', () => {
     ).toBe('write');
     expect(operationEffect('bot.open')).toBe('bind');
     expect(operationEffect('chat.send')).toBe('write');
-  });
-  it('contains every literal operation called by the production web app and domain port', () => {
-    const files = readdirSync(resolve('apps/web/src'), { recursive: true })
-      .filter((file) => /\.tsx?$/.test(String(file)))
-      .map((file) => resolve('apps/web/src', String(file)));
-    files.push(resolve('packages/hermes-client/src/workspace-domain.ts'));
-    const called = new Set(
-      files.flatMap((file) =>
-        [...readFileSync(file, 'utf8').matchAll(/\.invoke\(\s*['"]([a-z][a-z_.]+)['"]/g)].map(
-          (match) => match[1],
-        ),
-      ),
-    );
-    expect(called.size).toBeGreaterThan(30);
-    for (const name of called) expect(Object.hasOwn(BRIDGE_PROTOCOL.operations, name!)).toBe(true);
   });
 });

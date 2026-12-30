@@ -14,6 +14,7 @@ Priority order for what to protect: auth and permission boundaries, data loss or
 - Tests of the framework or a library rather than our code.
 - Tests pinned to implementation (exact SQL strings, internal function names, CSS class lists) unless that detail is the contract.
 - Skipped and leftover tests: lint refuses `.only`, `.fixme`, `.todo`, `.fails` and a skipped test ([the rule](scripts/lint/every-test-runs.mjs)). `test.skip(condition, reason)` stays, for a test that applies to one kind of device.
+- Tests that read product source as text: lint refuses a test that opens application `.ts`, `.tsx`, `.js` or `.py` files and searches their words ([the rule](scripts/lint/no-source-text-in-tests.mjs)). Import and run the code, or drive it in a browser. Catalog membership and owner sockets are checked by `scripts/check-runtime-contracts.mjs`.
 - Flaky tests: fix within a week or delete. A test that sometimes fails teaches people to ignore red.
 
 ## How a Herdr test agent proves a test can fail
