@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { disposableOwner } from './playwright.disposable-owner';
 
 const phone = devices['Pixel 7'];
 const desktop = { width: 1280, height: 800 };
@@ -9,17 +10,7 @@ export default defineConfig({
   timeout: 90000,
   workers: 1,
   reporter: [['list'], ['./test/core-flows/recordings.ts']],
-  use: {
-    colorScheme: 'dark',
-    serviceWorkers: 'block',
-    baseURL: 'https://127.0.0.1:5445',
-    ignoreHTTPSErrors: true,
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
-    launchOptions: process.env.BOT_WEB_TEST_CHROMIUM
-      ? { executablePath: process.env.BOT_WEB_TEST_CHROMIUM }
-      : {},
-  },
+  use: disposableOwner,
   projects: [
     {
       name: 'desktop',

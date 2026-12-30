@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
   composer,
   openList,
@@ -10,6 +10,7 @@ import {
   signIn,
   startNew,
   storedMessages,
+  test,
 } from './owner';
 
 // One disposable owner, from first use on. Each flow leaves the app ready for the next.
@@ -54,10 +55,12 @@ test('chat: a message gets its reply, and Hermes keeps both', async ({ page }) =
   await page.reload();
   await openPebble(page, 'Beta');
   await expect(log.locator('[data-message-role="user"]').filter({ hasText: text })).toHaveCount(1);
-  const stored = storedMessages('beta');
-  const sent = stored.findIndex(({ content }) => content.includes(text));
-  expect(stored[sent]?.role).toBe('user');
-  expect(stored.slice(sent + 1).map(({ content }) => content)).toContain('Native fixture reply');
+  const keptAfterMessage = () => {
+    const stored = storedMessages('beta');
+    const sent = stored.findIndex(({ role, content }) => role === 'user' && content.includes(text));
+    return sent < 0 ? [] : stored.slice(sent + 1).map(({ content }) => content);
+  };
+  await expect.poll(keptAfterMessage).toContain('Native fixture reply');
 });
 
 test('approve: a risky command runs only after the owner allows it', async ({ page }) => {
@@ -71,6 +74,9 @@ test('approve: a risky command runs only after the owner allows it', async ({ pa
   await queue.getByRole('button', { name: 'Allow once', exact: true }).click();
   await expect.poll(protectedFolderExists, { timeout: 30000 }).toBe(false);
   await expect(queue).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0, {
+    timeout: 30000,
+  });
 });
 
 test('create: a new pebble says hello and can be messaged', async ({ page }) => {
@@ -110,4 +116,6 @@ test('tasks: a task on a new project board stays assigned after a reload', async
   await expect(page.getByRole('combobox', { name: 'Assigned to', exact: true })).toContainText(
     'Beta',
   );
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Task', exact: true })).toHaveCount(0);
 });

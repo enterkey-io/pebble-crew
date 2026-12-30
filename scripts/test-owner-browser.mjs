@@ -1,4 +1,6 @@
 import { spawn, execFileSync } from 'node:child_process';
+import { X509Certificate, createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { request as httpsRequest } from 'node:https';
@@ -57,6 +59,11 @@ try {
     ],
     { stdio: 'ignore' },
   );
+  env.WORKSPACE_TEST_CERTIFICATE_KEY = createHash('sha256')
+    .update(
+      new X509Certificate(readFileSync(cert)).publicKey.export({ type: 'spki', format: 'der' }),
+    )
+    .digest('base64');
   execFileSync(
     process.execPath,
     [

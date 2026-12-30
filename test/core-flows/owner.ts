@@ -1,9 +1,31 @@
-import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { enterSelectedChat, showHome } from '../chat-workspace/app-driver';
+
+/** A flow that fails when the app is missing one of its own scripts or stylesheets. */
+export const test = base.extend({
+  page: async ({ page, baseURL }, use) => {
+    const missing: string[] = [];
+    const required = (request: Request) =>
+      ['script', 'stylesheet'].includes(request.resourceType()) &&
+      request.url().startsWith(baseURL!);
+    page.on('requestfailed', (request) => {
+      const reason = request.failure()!.errorText;
+      // A reload cancels what is still loading.
+      if (required(request) && reason !== 'net::ERR_ABORTED')
+        missing.push(`${request.url()} ${reason}`);
+    });
+    page.on('response', (response) => {
+      if (required(response.request()) && response.status() >= 400)
+        missing.push(`${response.url()} ${response.status()}`);
+    });
+    await use(page);
+    expect(missing, 'files the app could not load').toEqual([]);
+  },
+});
 
 export const owner = { username: 'owner', password: 'synthetic-owner-password-123' };
 
