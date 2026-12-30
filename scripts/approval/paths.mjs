@@ -16,6 +16,7 @@ export const approvalPaths = [
   { path: 'plugins/bot-web/host_install.py', reason: 'sign-in' },
   { path: 'plugins/bot-web/host_service.py', reason: 'sign-in' },
   { path: 'plugins/bot-web/pairing.py', reason: 'sign-in' },
+  { path: 'plugins/bot-web/screen_native.py', reason: 'sign-in' },
   { path: 'plugins/bot-web/server.py', reason: 'sign-in' },
   { path: 'plugins/bot-web/setup.py', reason: 'sign-in' },
   { path: 'plugins/bot-web/trust.py', reason: 'sign-in' },

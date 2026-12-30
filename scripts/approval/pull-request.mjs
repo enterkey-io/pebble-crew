@@ -28,7 +28,11 @@ const waiting = needsApproval(
   files.flatMap((file) => [file.filename, file.previous_filename ?? []].flat()),
 );
 const approved = (pull.body ?? '')
-  .split(/\r?\n/)
-  .some((line) => /^Elliott approved ([0-9a-f]{40}): https:\/\/\S+$/.exec(line)?.[1] === commit);
+  .split('\n')
+  .some((line) => /^Elliott approved ([0-9a-f]{40}): https:\/\/\S+$/.exec(line.trim())?.[1] === commit);
 if (waiting.length && approved) console.log(`Elliott approved ${commit}.`);
-else report(waiting);
+else {
+  report(waiting);
+  if (waiting.length)
+    console.log(`Once he says yes, add: Elliott approved ${commit}: <link to his message>`);
+}

@@ -119,9 +119,14 @@ jobs:
               echo "PR #${pr} is labeled hold; leaving it open."
               continue
             fi
-            if ! node scripts/approval/pull-request.mjs "${REPO}" "${pr}" "${HEAD_SHA}"; then
+            approval=0
+            node scripts/approval/pull-request.mjs "${REPO}" "${pr}" "${HEAD_SHA}" || approval=$?
+            if [ "${approval}" -eq 3 ]; then
               echo "PR #${pr} waits for Elliott's approval; leaving it open."
               continue
+            elif [ "${approval}" -ne 0 ]; then
+              echo "Could not tell whether PR #${pr} needs approval; not merging."
+              exit 1
             fi
 
             mergeable="null"
