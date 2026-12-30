@@ -1,8 +1,12 @@
-"""Produce an agent-readable static page and plain-text guide without JS rendering."""
+"""Produce an agent-readable static page and plain-text guide without JS rendering.
+
+With `--check`, write nothing and fail when a committed file is out of date.
+"""
 from pathlib import Path
 import html
 import json
 import re
+import sys
 
 root = Path(__file__).resolve().parents[1]
 source = (root / "docs/AGENT_INSTALL.md").read_text()
@@ -17,7 +21,6 @@ tags = set(re.findall(
 if tags != {release['tag']}:
     raise ValueError('Update AGENT_INSTALL.md links to the release.json tag before building.')
 public = root / "apps/web/public"
-(public / "install.md").write_text(source)
 
 
 def inline(text):
@@ -53,6 +56,17 @@ page = '''<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name=
 page = page.replace('/source/', f"https://github.com/{release['repository']}/tree/{release['tag']}")
 page += "\n".join(parts)
 page += '</article></main><footer>This page contains installation instructions and a link to the public source. No owner credentials are requested here.</footer></body></html>'
-(public / "install.html").write_text(page)
-(public / "connection.json").write_text('{"bridgeUrl":null}\n')
-(public / "version.json").write_text((root / "release.json").read_text())
+generated = {
+    "install.md": source,
+    "install.html": page,
+    "connection.json": '{"bridgeUrl":null}\n',
+    "version.json": (root / "release.json").read_text(),
+}
+if "--check" in sys.argv[1:]:
+    stale = [name for name, text in generated.items()
+             if not (public / name).exists() or (public / name).read_text() != text]
+    if stale:
+        raise SystemExit(f"Run `npm run build:guide` and commit apps/web/public: {', '.join(stale)}")
+else:
+    for name, text in generated.items():
+        (public / name).write_text(text)

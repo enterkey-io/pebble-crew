@@ -25,10 +25,9 @@ For every new or changed test (existing untouched tests are covered by audits, n
 No red evidence, no new test. Mutations stay local and are never committed.
 
 ## What CI runs on every PR
-- Typecheck.
-- Lint, with the format check in the same step (`prettier --check` then `eslint`, back to back; no eslint-plugin-prettier, no separate job).
-- The full fast suite (unit tests, plus the owner-worker test on code changes) while it finishes in under about 3 minutes. Changed-path test selection is considered only past that, because it lets a PR go green after breaking code two folders over. Docs-only pull requests still run typecheck, lint, unit tests, the UI standards check, and the secret scan. They skip the browser smoke, plugin tests, release UI check, and dependency audit.
-- UI standards: `npm run check:ui` in the check job, and the UI decision record in `ui-standards.yml`.
+- `npm run check`, the same command to run locally: types, lint, format, the UI standards contracts (`check:ui`), the guard audit, every unit and plugin test, and the production builds, all at the same time ([scripts/check/stages.mjs](scripts/check/stages.mjs)). Keep it under two minutes. Changed-path test selection is considered only past that, because it lets a PR go green after breaking code two folders over.
+- On code changes, also the owner-worker test, the browser smoke and the dependency audit. Docs-only pull requests skip those three.
+- The UI decision record, in `ui-standards.yml`.
 - Secret scan of the tracked tree with gitleaks 8.30.1. Content digests and the RFC 6455 sample WebSocket nonce are allowlisted in `.gitleaks.toml`.
 - One e2e smoke per product: the sign-in gate plus one core write path (create a project or task and see it show up). The full e2e suite runs nightly or before a release on the Mac mini (self-hosted runner or Herdr cron, Alina's call), never as a scheduled GitHub Action.
 - Cancel superseded runs. No full re-run on main after merge: the PR run already tested that code, as long as the branch is up to date with main when it merges (require that, or the PR run tested a different tree). There is no deploy workflow. The on-demand Release gate workflow verifies the exact package a deploy installs (see docs/UPDATES.md); it never deploys. Release publishing stays a maintainer action.

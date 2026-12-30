@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/.wrangler/**',
       '**/worker-configuration.d.ts',
       '.audit/**',
+      '.local/**',
       '.superdesign/**',
     ],
   },

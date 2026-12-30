@@ -7,14 +7,13 @@ The unit suites require no personal infrastructure, server endpoint or model acc
 ```sh
 npm ci --ignore-scripts
 npm run check
-python -m unittest discover -s test/plugin -p 'test_*.py'
 ```
 
 The Python stream regression sends a continuous sequence of native events belonging to another session through the actual ASGI handler. It requires scheduled heartbeat frames without leaking those events, checks idle streams and verifies that closing an operator probe leaves the owner's grant intact. A closed lease must not receive an event that was pending while it was closed. The browser empty-roster case additionally stays idle beyond the client's 35-second deadline before refreshing the roster.
 
 `scripts/fixture/existing_agents_smoke.py`, run with each supported isolated Hermes interpreter, prepares real ordinary profiles and enables the same profiles through the actual adapter. It verifies SOUL/configuration/memory/skills bytes before and after registration, canonical reuse, duplicate prevention and refusal to replace a retired chat. A synthetic local-model turn must include the selected profile's SOUL and not the launch home's SOUL. No model prompt occurs during enrollment. The af0 native runtime may append its own `onboarding.seen.profile_build_offered` flag on the first actual chat turn; the test allows only that known housekeeping change after chat and checks all model/provider settings remain equal. Runtime auth caches are maintained by Hermes and are not identity-file preservation assertions.
 
-Use a separate Python 3.12 environment with `test/plugin/requirements.txt` for the Python boundary tests, or the isolated Hermes environment below. CI runs these Node/Python checks with read-only repository permissions. Prior published preview checks passed remotely; each change still needs its own validation.
+`npm run test:plugin` keeps the Python boundary tests in their own environment, `.local/plugin-tests`, made from `test/plugin/requirements.txt` with the `python3` on the path (3.12 or newer). Tests that need real Hermes storage skip there; run `python -m unittest discover -s test/plugin -p 'test_*.py'` in the isolated Hermes environment below for those. CI runs these Node/Python checks with read-only repository permissions. Prior published preview checks passed remotely; each change still needs its own validation.
 
 ## Isolated real Hermes environment
 
