@@ -176,6 +176,12 @@ its packages/runtime on a Mac. Never run disposable fixtures against personal st
 UI checks with synthetic network responses. It no longer tests separate mockup
 screens. Production browser tests use `playwright.chat.config.ts`.
 
+`npm run check:browser` runs and records the core flows (sign in, chat, approve a
+command, create a pebble, tasks) on a desktop and a phone, each with its own
+disposable owner. It needs the same `HERMES_NATIVE_ROOT` and
+`HERMES_NATIVE_PYTHON`, and the builds that `npm run check` leaves behind. Videos
+land in `test-results/recordings/`. Every code pull request runs these flows.
+
 `npm run test:owner-browser` exercises the owner app and real Hermes bridge in a
 disposable home. The `native-owner` CI job installs the pinned public Hermes
 source and runs this flow. It uses a deterministic local model and no owner keys.

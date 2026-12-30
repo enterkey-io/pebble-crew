@@ -1,13 +1,13 @@
 # Per-PR CI, following TESTING.md: `npm run check` (every fast check, in
-# parallel), a secret scan, and one e2e smoke (sign-in gate + one core write
-# path).
+# parallel), the core flows against the real app on a phone and a desktop, a
+# secret scan, and one e2e smoke (sign-in gate + one core write path).
 #
 # Runs once per PR head. Not on push and not on main after merge: the PR run
 # already tested that code. The `check` and `secret scan` jobs must report on
 # every PR, docs-only ones included, so there is no workflow-level paths
 # filter (a path-skipped workflow never reports). `npm run check` always runs.
-# The first step reads the PR's files, and the browser smoke, owner worker test
-# and dependency audit run only when something other than docs changed.
+# The core flows, browser smoke, owner worker test and dependency audit run only
+# when something other than docs changed.
 #
 # Heavy suites (mobile, component system, native owner, legacy native, full
 # chat workspace, avatars) live in full-suite.yml and run on demand.
@@ -27,14 +27,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: check
+  changes:
+    name: changes
     runs-on: ubuntu-latest
-    # First PR run (cold Playwright cache): 3m07s. About 2.5x that.
-    timeout-minutes: 8
+    timeout-minutes: 2
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
     steps:
-      - name: Changes
-        id: changes
+      - id: changes
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -54,6 +54,13 @@ jobs:
           echo "Docs-only PR; skipping the rest."
           echo "code=false" >> "$GITHUB_OUTPUT"
 
+  fast-checks:
+    name: fast checks
+    needs: changes
+    runs-on: ubuntu-latest
+    # First PR run (cold Playwright cache): 3m07s. About 2.5x that.
+    timeout-minutes: 8
+    steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # Unit rollback fixtures read the exact historical Python payload.
@@ -68,30 +75,30 @@ jobs:
 
       - name: Playwright version
         id: pw
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright Chromium
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
       - name: Install Chromium
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         run: npx playwright install chromium
 
       - name: Owner worker tests
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         run: npm run test:owner-worker
       - name: E2E smoke (sign-in gate + project/task write)
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         # drafts.spec: send a message, sign out, land on the Sign in gate.
         # work.spec: create a project board and a task and see both show up.
         run: >-
           npx playwright test --config playwright.chat.config.ts
           test/chat-workspace/drafts.spec.ts test/chat-workspace/work.spec.ts
           -g "signing out clear saved drafts|project boards and tasks work through global creation"
-      - if: failure() && steps.changes.outputs.code == 'true'
+      - if: failure() && needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: smoke-failure
@@ -100,8 +107,51 @@ jobs:
           retention-days: 7
 
       - name: Dependency audit
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         run: npm audit --omit=dev --audit-level=high
+
+  core-flows:
+    name: core flows (${{ matrix.device }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, phone]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/native-hermes
+      - run: npx playwright install chromium
+      - run: npm run build:web && npm run build:owner
+      - run: npm run test:core-flows -- --project=${{ matrix.device }}
+
+  # The one name the merge waits for, so a new job here is required without touching auto-merge.
+  check:
+    name: check
+    needs: [changes, fast-checks, core-flows]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed
+        env:
+          CODE: ${{ needs.changes.outputs.code }}
+          CHANGES: ${{ needs.changes.result }}
+          FAST_CHECKS: ${{ needs.fast-checks.result }}
+          CORE_FLOWS: ${{ needs.core-flows.result }}
+        run: |
+          echo "changes: $CHANGES, fast checks: $FAST_CHECKS, core flows: $CORE_FLOWS"
+          [ "$CHANGES" = success ] && [ "$FAST_CHECKS" = success ] || exit 1
+          [ "$CORE_FLOWS" = success ] || [ "$CODE" = false ]
 
   secret-scan:
     name: secret scan

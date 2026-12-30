@@ -3,6 +3,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { request as httpsRequest } from 'node:https';
 import { resolve, join } from 'node:path';
+
+// Runs a Playwright suite against the real owner app and pinned Hermes in a disposable home, with
+// a fake model. Arguments go to Playwright; without any, it runs the native owner suite.
+const playwrightArguments = process.argv.slice(2);
 const directory = await mkdtemp(join(tmpdir(), 'workspace-browser-'));
 const state = join(directory, 'owner'),
   cert = join(directory, 'cert.pem'),
@@ -161,8 +165,9 @@ try {
   const test = start(process.execPath, [
     resolve('node_modules/@playwright/test/cli.js'),
     'test',
-    '--config',
-    'playwright.owner.config.ts',
+    ...(playwrightArguments.length
+      ? playwrightArguments
+      : ['--config', 'playwright.owner.config.ts']),
   ]);
   const code = await new Promise((r) => test.once('exit', r));
   const output = processes.find((p) => p.child === test).output();

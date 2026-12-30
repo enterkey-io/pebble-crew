@@ -26,7 +26,7 @@ No red evidence, no new test. Mutations stay local and are never committed.
 
 ## What CI runs on every PR
 - `npm run check`, the same command to run locally: types, lint, format, the UI standards contracts (`check:ui`), the guard audit, every unit and plugin test, and the production builds, all at the same time ([scripts/check/stages.mjs](scripts/check/stages.mjs)). Keep it under two minutes. Changed-path test selection is considered only past that, because it lets a PR go green after breaking code two folders over.
-- On code changes, also the owner-worker test, the browser smoke and the dependency audit. Docs-only pull requests skip those three.
+- On code changes, also the core flows (`test/core-flows`, on a phone and a desktop, against the real owner app and Hermes with a fake model), the owner-worker test, the browser smoke and the dependency audit. Docs-only pull requests skip those four. The core flows stay the few the app can't be without; anything narrower belongs in a cheaper suite.
 - The UI decision record, in `ui-standards.yml`.
 - Secret scan of the tracked tree with gitleaks 8.30.1. Content digests and the RFC 6455 sample WebSocket nonce are allowlisted in `.gitleaks.toml`.
 - One e2e smoke per product: the sign-in gate plus one core write path (create a project or task and see it show up). The full e2e suite runs nightly or before a release on the Mac mini (self-hosted runner or Herdr cron, Alina's call), never as a scheduled GitHub Action.
