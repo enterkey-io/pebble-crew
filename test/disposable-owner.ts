@@ -3,7 +3,7 @@ import { trusting } from '../scripts/fixture/disposable-browser';
 
 const { launchOptions, contextOptions } = trusting(process.env.WORKSPACE_TEST_CERTIFICATE!);
 
-/** How a browser reaches the owner that scripts/test-owner-browser.mjs starts. */
+/** How a browser reaches the owner that scripts/fixture/disposable-owner.mjs starts. */
 export const disposableOwner = {
   ...contextOptions,
   launchOptions,

@@ -1,18 +1,18 @@
 import { expect } from '@playwright/test';
 import {
   composer,
+  createLogin,
   enterWorkspace,
   openList,
   openPebble,
   openWorkspace,
-  owner,
   protectedFolderExists,
-  setupCode,
   signIn,
   startNew,
   storedMessages,
   test,
 } from './owner';
+import { owner } from './login';
 
 // One disposable owner, from first use on. Each flow leaves the app ready for the next.
 test.describe.configure({ mode: 'serial' });
@@ -20,15 +20,7 @@ test.describe.configure({ mode: 'serial' });
 test('sign in: create the login once, then only the right password opens the app', async ({
   page,
 }) => {
-  await page.goto('/');
-  await page.getByLabel('Private setup code').fill(setupCode());
-  await page.getByLabel('Username', { exact: true }).fill(owner.username);
-  await page.getByLabel('Password', { exact: true }).fill(owner.password);
-  await page.getByLabel('Confirm password').fill(owner.password);
-  await page.getByRole('button', { name: 'Create login', exact: true }).click();
-  await page.getByRole('button', { name: 'Start chatting', exact: true }).click({ timeout: 30000 });
-  await page.getByRole('button', { name: 'Not now', exact: true }).click();
-  await expect(composer(page)).toBeEnabled({ timeout: 30000 });
+  await createLogin(page);
 
   await openList(page);
   await page.getByRole('button', { name: 'Your account' }).click();

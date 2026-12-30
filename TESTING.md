@@ -37,6 +37,9 @@ No red evidence, no new test. Mutations stay local and are never committed.
 ## Every user action
 `npm run actions` lists the actions the app offers by the name a person sees, with the screens they are on and the browser tests that name them. `check:actions` refuses a new name that no browser test uses: add the test in the same pull request. `scripts/actions/untested.json` holds the names that had none when the check began. Only take names off it. The check compares names, so it can't tell two buttons called Delete apart, or whether a test checks what the action did. That stays with the reviewer.
 
+## Random exploring
+`npm run explore` wanders the real app at random for two minutes, on a desktop and a phone, against a disposable owner and a fake model. It reports the first place a rule of [test/explore/spec.ts](test/explore/spec.ts) broke: an error, a broken text such as `undefined`, or a control cut off in a dialog. It never runs against the live app and never blocks a merge. Run it before a release and after a large change to the interface, and turn what it finds into an ordinary test with the fix.
+
 ## Ongoing
 - Reese audits each product's suites periodically and flags junk tests to the PM and Sloane.
 - When a bug reaches main or production that a test should have caught, Reese names the missing test and the mutation that would have shown it, and the PM's Herdr agent adds it with red evidence.
