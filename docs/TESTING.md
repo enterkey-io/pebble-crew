@@ -74,7 +74,7 @@ npm run test:e2e
 
 An already installed test Chromium can instead be selected through `BOT_WEB_TEST_CHROMIUM=/absolute/path/to/test-chromium`. The eleven tests use `https://127.0.0.1:5443` for the independently hosted web app (including connection and conversations) and `https://127.0.0.1:8788` for the separate API-only real Hermes bridge. The page stays on port 5443 after approval; the bridge serves no web app. An unapproved origin is also tested for pairing/preflight denial. Browser access requires code approval; no API-key field is present. No API response is simulated in the happy-path/control tests. Additional onboarding cases deliberately return an empty roster or an uninitialized bot, then verify setup instructions, disabled unavailable chats and roster refresh; a failed list request must not become an empty connected workspace. Loss tests deliberately abort the event stream or drop the acknowledgment after forwarding a real accepted send. All requests to the static host are GETs without a body, credential or query string. Pairing/API/events and requests carrying contents/authorization go only to the bridge origin. Storage remains empty, browser cookies are unused, and reload forgets the endpoint.
 
-The Playwright configuration ignores certificate errors **only in these tests**, because this certificate is self-signed. Production code has no certificate bypass. Thus these results prove separate-origin browser CORS/auth and native execution in an isolated HTTPS topology, not trusted public certificate setup or every public-to-private network policy. Stop the two fixture processes afterwards; their temporary state is removed on orderly shutdown. Screenshots contain synthetic test messages only and are excluded from source archives.
+The test browser trusts this one self-signed certificate (`scripts/fixture/disposable-browser.ts`). Production code has no certificate bypass. Thus these results prove separate-origin browser CORS/auth and native execution in an isolated HTTPS topology, not trusted public certificate setup or every public-to-private network policy. Stop the two fixture processes afterwards; their temporary state is removed on orderly shutdown. Screenshots contain synthetic test messages only and are excluded from source archives.
 
 ## Public-release gate
 
@@ -175,6 +175,12 @@ its packages/runtime on a Mac. Never run disposable fixtures against personal st
 `npm run test:ui-review` builds the real app at the review entry and runs the owner
 UI checks with synthetic network responses. It no longer tests separate mockup
 screens. Production browser tests use `playwright.chat.config.ts`.
+
+`npm run check:browser` runs and records the core flows (sign in, chat, approve a
+command, create a pebble, tasks) on a desktop and a phone, each with its own
+disposable owner. It needs the same `HERMES_NATIVE_ROOT` and
+`HERMES_NATIVE_PYTHON`, and the builds that `npm run check` leaves behind. Videos
+land in `test-results/recordings/`. Every code pull request runs these flows.
 
 `npm run test:owner-browser` exercises the owner app and real Hermes bridge in a
 disposable home. The `native-owner` CI job installs the pinned public Hermes

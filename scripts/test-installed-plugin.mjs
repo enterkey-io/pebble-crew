@@ -7,6 +7,7 @@ import { createServer as netServer } from 'node:net';
 import { createServer as tlsServer } from 'node:https';
 import { request } from 'node:http';
 import { chromium, expect as baseExpect } from '@playwright/test';
+import { trusting } from './fixture/disposable-browser.ts';
 const expect = baseExpect.configure({ timeout: 90000 });
 const directory = await mkdtemp(join(tmpdir(), 'workspace-plugin-installed-'));
 const source = process.env.HERMES_NATIVE_ROOT ?? '/private/tmp/hermes-af0-source';
@@ -235,10 +236,9 @@ try {
   }
   const publicVerified = await control('verify');
   checks.public_https_stream_ready_and_heartbeat = publicVerified.ready;
-  browser = await chromium.launch(
-    process.env.BOT_WEB_TEST_CHROMIUM ? { executablePath: process.env.BOT_WEB_TEST_CHROMIUM } : {},
-  );
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, colorScheme: 'dark' });
+  const { launchOptions, contextOptions } = trusting(cert);
+  browser = await chromium.launch(launchOptions);
+  const context = await browser.newContext({ ...contextOptions, colorScheme: 'dark' });
   page = await context.newPage();
   const origins = new Set(),
     errors = [];
@@ -467,7 +467,7 @@ try {
     credential: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url'),
     name: 'Acceptance Mac',
   };
-  const nativeContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  const nativeContext = await browser.newContext(contextOptions);
   async function nativePost(path, data, ticket) {
     return nativeContext.request.post(origin + path, {
       headers: { Origin: origin, ...(ticket ? { Authorization: 'Bearer ' + ticket } : {}) },

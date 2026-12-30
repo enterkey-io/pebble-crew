@@ -32,6 +32,12 @@ def isolated_user_environment(directory):
             'PATH': str(binary) + ':' + os.environ.get('PATH', f'{Path(sys.executable).parent}:/usr/bin:/bin')}
 
 
+def package_network(environment):
+    """How this machine reaches the package index, where only a proxy can. Nothing else is kept."""
+    kept = ('HTTPS_PROXY', 'SSL_CERT_FILE', 'UV_NATIVE_TLS')
+    return {name: environment[name] for name in kept if environment.get(name)}
+
+
 def load_plugin(root):
     spec = importlib.util.spec_from_file_location("bot_web", root / "plugins/bot-web/__init__.py",
         submodule_search_locations=[str(root / "plugins/bot-web")])
@@ -753,12 +759,13 @@ def main():
         home = Path(directory) / "home"
         home.mkdir()
         # No inherited model keys or personal Hermes configuration.
+        network = package_network(os.environ)
         os.environ.clear()
         os.environ.update(PATH=f"{Path(sys.executable).parent}:/usr/bin:/bin",
             HERMES_HOME=str(home), HERMES_RUNTIME_DIR=str(Path(directory) / "runtime"),
             PYTHONPYCACHEPREFIX=str(Path(directory) / "pycache"), PYTHONUNBUFFERED="1",
             NO_PROXY="127.0.0.1,localhost", HERMES_NO_AUTO_INSTALL="1")
-        os.environ.update(isolated_user_environment(directory))
+        os.environ.update(isolated_user_environment(directory) | network)
         (home / 'config.yaml').write_text('auth:\n  adopt_external_logins: false\n')
         model = ThreadingHTTPServer(("127.0.0.1", 0), Model)
         thread = threading.Thread(target=model.serve_forever, daemon=True)

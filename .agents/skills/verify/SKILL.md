@@ -21,7 +21,7 @@ Check `git status --short --branch` and the versions in `release.json` and `apps
 
 For each journey, install the repo's bridge fixture and require the Message field to become enabled before proceeding. Existing browser specs do this. A 200 from the static server alone is not readiness.
 
-For native acceptance, set `HERMES_NATIVE_ROOT` to the isolated source checkout at the revision pinned in `.github/workflows/check.yml`. Set `HERMES_NATIVE_PYTHON` to its prepared virtual environment with that source installed and `test/plugin/requirements.txt` installed. Check those paths exist. Then run `npm run test:owner-browser`. The script creates a disposable home, owner login, TLS fixture and deterministic localhost model. Its default `/private/tmp` paths are this developer machine's convenience, not installation instructions for another host.
+For native acceptance, set `HERMES_NATIVE_ROOT` to the isolated source checkout at the revision pinned in `.github/actions/native-hermes/action.yml`. Set `HERMES_NATIVE_PYTHON` to its prepared virtual environment with that source installed and `test/plugin/requirements.txt` installed. Check those paths exist. Then run `npm run test:owner-browser`. The script creates a disposable home, owner login, TLS fixture and deterministic localhost model. Its default `/private/tmp` paths are this developer machine's convenience, not installation instructions for another host.
 
 ## Drive
 

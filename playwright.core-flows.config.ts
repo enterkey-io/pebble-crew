@@ -1,0 +1,26 @@
+import { defineConfig, devices } from '@playwright/test';
+import { disposableOwner } from './test/disposable-owner';
+
+const phone = devices['Pixel 7'];
+const desktop = { width: 1280, height: 800 };
+
+/** The flows the app can't be without, recorded on every run (docs/PULL_REQUESTS.md). */
+export default defineConfig({
+  testDir: 'test/core-flows',
+  timeout: 90000,
+  workers: 1,
+  reporter: [['list'], ['./test/core-flows/recordings.ts']],
+  use: disposableOwner,
+  projects: [
+    {
+      name: 'desktop',
+      outputDir: 'test-results/core-flows/desktop',
+      use: { viewport: desktop, video: { mode: 'on', size: desktop } },
+    },
+    {
+      name: 'phone',
+      outputDir: 'test-results/core-flows/phone',
+      use: { ...phone, video: { mode: 'on', size: phone.viewport } },
+    },
+  ],
+});

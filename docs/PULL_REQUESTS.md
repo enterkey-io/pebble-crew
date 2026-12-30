@@ -48,7 +48,8 @@ a desktop. The reviewer watches it as the user would, on the task the user would
 that changes nothing on screen says so instead.
 
 Recordings use made-up data. They stay in the project's files, in `pebble-crew/recordings/`, and the
-description names the file. This repository is public, so never upload one here or anywhere else.
+description names the file. `npm run check:browser` records the core flows on both devices into
+`test-results/recordings/`. A change they don't show needs its own recording. This repository is public, so never upload one here or anywhere else.
 
 ## Never the same bug twice
 
