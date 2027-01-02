@@ -5,27 +5,28 @@ export const voiceErrors = {
   ELEVEN_RATE_LIMITED: 'ElevenLabs limited this request. Wait a moment, then try again.',
   ELEVEN_SAMPLE_UNAVAILABLE: 'ElevenLabs has no playable sample for this voice. Try another voice.',
   ELEVEN_CONNECTION_FAILED: 'Hermes could not open a connection to ElevenLabs voice.',
-  VOICE_KEY_REQUIRED: 'Add an OpenAI API key to use voice.',
-  VOICE_KEY_REJECTED: 'OpenAI rejected this saved key.',
+  VOICE_KEY_REQUIRED: 'Add a voice provider API key to use voice.',
+  VOICE_KEY_REJECTED: 'The voice provider rejected this saved key.',
   VOICE_ACCESS_DENIED:
-    'This OpenAI project does not have live voice access. Check its model permissions.',
+    'This key does not have live voice access. Check its permissions with your voice provider.',
   VOICE_MODEL_UNAVAILABLE:
     'The configured live voice model or endpoint is unavailable. Check voice settings in Hermes.',
   VOICE_LIMIT_REACHED:
-    'OpenAI limited this request. Try again later, or check your project’s limits if it continues.',
-  VOICE_RATE_LIMITED: 'OpenAI is rate limiting voice requests. Wait a moment before trying again.',
+    'The voice provider limited this request. Try again later, or check your account’s limits if it continues.',
+  VOICE_RATE_LIMITED:
+    'The voice provider is rate limiting requests. Wait a moment before trying again.',
   VOICE_CREDITS_EXHAUSTED:
-    'Your OpenAI organization has no prepaid credits remaining. Add credits to use voice.',
+    'Your voice provider account has no credits remaining. Add credits to use voice.',
   VOICE_SPEND_LIMIT_REACHED:
-    'Your OpenAI project or organization reached its spending limit. Update that limit to use voice.',
+    'Your voice provider account reached its spending limit. Update that limit to use voice.',
   VOICE_QUOTA_EXHAUSTED:
-    'Your OpenAI project or organization has no available API quota. Check its usage limits and billing.',
-  VOICE_PROVIDER_UNAVAILABLE: 'OpenAI live voice is temporarily unavailable. Try again shortly.',
+    'Your voice provider account has no available quota. Check its usage limits and billing.',
+  VOICE_PROVIDER_UNAVAILABLE: 'Live voice is temporarily unavailable. Try again shortly.',
   VOICE_OFFER_REJECTED:
-    'OpenAI rejected the voice connection request. Check the configured model and endpoint in Hermes.',
-  VOICE_PROVIDER_TIMEOUT: 'OpenAI did not answer the voice connection request in time. Try again.',
+    'The voice provider rejected the connection request. Check voice settings in Hermes.',
+  VOICE_PROVIDER_TIMEOUT: 'The voice provider did not answer in time. Try again.',
   VOICE_PROVIDER_UNREACHABLE:
-    'Your Hermes server could not reach OpenAI. Check its network connection.',
+    'Your Hermes server could not reach the voice provider. Check its network connection.',
   VOICE_INVALID_ANSWER: 'The voice provider returned an invalid connection response.',
   VOICE_SETUP_FAILED:
     'Hermes could not confirm voice setup. Check this Pebble’s voice configuration.',

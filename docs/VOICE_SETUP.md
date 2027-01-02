@@ -119,8 +119,8 @@ leave no **Voice call ended** line or closing message. Start a new call sooner.
 | The voice connection timed out                                                          | Try again.                                                                |
 | A spoken request or reply could not be confirmed or read                                | Ask the pebble whether it ran before repeating it.                        |
 
-With Grok, some error messages say "OpenAI". They are about your xAI key or
-account. Failures your server sees are logged, with the operation and error code,
+In 0.7.25-preview.85, some error messages about Grok say "OpenAI". They are about
+your xAI key or account. Failures your server sees are logged, with the operation and error code,
 in `logs/pebble-bridge-errors.log` under its Hermes home.
 
 ## Dictation
