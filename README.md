@@ -113,7 +113,8 @@ Native Mac/Windows/iOS clients are later applications using the same owner-side
 contracts; their frameworks have not been selected. Project website: [pebblecrew.com](https://pebblecrew.com).
 
 Voice calls need a supported Hermes build and a key for a voice provider. A key
-already saved in Hermes can be reused, or the owner enters one privately in chat.
-Keys remain in native Hermes storage; audio and the text needed for the call go to
-the chosen provider. Agent work, tools and approvals stay with Hermes. See
+already saved in Hermes can be reused, or the owner enters one privately in the
+pebble's Voice settings. Keys remain in native Hermes storage; audio and the text
+needed for the call go to the chosen provider. Agent work, tools and approvals stay
+with Hermes. See the [voice setup guide](docs/VOICE_SETUP.md) and
 [what voice does today](docs/IMPLEMENTATION_STATUS.md#voice).
