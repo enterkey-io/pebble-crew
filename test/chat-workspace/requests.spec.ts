@@ -362,3 +362,42 @@ test('request changes wait for one active scan and then discover the newest appr
   await expect(page.locator('[data-request-id="newest-approval"]')).toBeVisible();
   expect(maximum).toBe(1);
 });
+
+test('a proposed pebble whose setup stopped is finished from its card in the chat', async ({
+  page,
+  context,
+}, testInfo) => {
+  const fixture = await installFixture(context);
+  fixture.setRequests([
+    {
+      id: 'proposed-pebble',
+      actor: 'aurora',
+      action: 'agent.create',
+      state: 'pending',
+      fingerprint: 'exact-proposal',
+      spec: { name: 'nova', display_name: 'Nova', role: 'Keeps the notes' },
+    },
+  ]);
+  fixture.failSetup(
+    'Hermes has not answered yet and may still be preparing this pebble. Finish setup in a few minutes.',
+  );
+  await openApp(page);
+  await page.getByRole('button', { name: '1 request to review', exact: true }).click();
+  const card = page.locator('.request-card').first();
+  await card.getByRole('button', { name: 'Approve exact request', exact: true }).click();
+  await expect(card.getByText(/may still be preparing this pebble/)).toHaveCount(1);
+  const finish = card.getByRole('button', { name: 'Finish setup', exact: true });
+  // Asked once: the button the message names arrives with it, not at the next refresh.
+  expect(await finish.count()).toBe(1);
+  await page.screenshot({
+    path: testInfo.outputPath('unfinished-proposal.png'),
+    animations: 'disabled',
+  });
+  await finish.click();
+  const dialog = page.getByRole('dialog', { name: 'New pebble', exact: true });
+  await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Nova');
+  expect(await dialog.getByRole('heading', { name: 'Finish setup', exact: true }).count()).toBe(1);
+  await dialog.getByRole('button', { name: 'Finish setup', exact: true }).click();
+  await expect(page.locator('.chat-title')).toContainText('Nova');
+  expect(fixture.state.bots.filter((bot) => bot.profile === 'nova')).toHaveLength(1);
+});

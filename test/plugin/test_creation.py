@@ -25,6 +25,7 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
                      'model_source': 'default', 'model_fingerprint': 'approved-model', 'skills': [],
                      'toolsets': ['workspace', 'skills'], 'manager': 'default', 'team': None, 'expected_revision': self.state['revision']}
         self.failure = None
+        created = []
         async def call(method, params):
             if method == self.failure:
                 raise NativeError('synthetic interrupted receipt')
@@ -35,6 +36,7 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(params['clone_channels'])
                 self.assertTrue(params['no_alias'] and params['no_skills'])
                 self.assertEqual(params['description'], self.role['description'])
+                created.append(params['name'])
                 return {'ok': True, 'soul_written': True}
             if method == 'profiles.describe':
                 return {'skills': [{'name': 'unreviewed-skill'}]}
@@ -45,7 +47,8 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
         self.gateway = SimpleNamespace(call=AsyncMock(side_effect=call))
         async def sync():
             state = self.store.read()
-            state['bots']['ron'] = {'id': 'new-ron', 'profile': 'ron'}
+            for name in created:
+                state['bots'].setdefault(name, {'id': 'new-' + name, 'profile': name, 'native_incarnation': 'f' * 64})
             self.store.save(state, state['revision'])
         self.service = SimpleNamespace(store=self.store, ops=SimpleNamespace(gateway=self.gateway, enable_existing=AsyncMock()), mirror=AsyncMock(), sync=sync)
 

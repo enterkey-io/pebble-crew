@@ -164,6 +164,7 @@ export async function installFixture(
   };
   let requests: Record<string, unknown>[] = [];
   let loseCreationReply = false;
+  let setupFailures: string[] = [];
   let routines = options.routines ?? [
     {
       job_id: 'routine-1',
@@ -484,6 +485,16 @@ export async function installFixture(
         await route.fulfill({ status: 400, json: { code: 'STALE_REVISION' } });
         return;
       }
+      const error = bot.unfinished && setupFailures.shift();
+      if (error) {
+        result = { state: 'partial', profile: params.profile, error };
+        await route.fulfill({ json: { result } });
+        return;
+      }
+      if (bot.unfinished)
+        for (const request of requests)
+          if ((request.result as { id?: string } | undefined)?.id === bot.id)
+            Object.assign(request, { state: 'completed', result: { id: bot.id } });
       Object.assign(
         bot,
         {
@@ -494,7 +505,7 @@ export async function installFixture(
           ...('manager' in params ? { manager: params.manager } : {}),
         },
         operation === 'agent.onboard'
-          ? { managed: true, enrolled: true, canonical: true, hidden: false }
+          ? { managed: true, enrolled: true, canonical: true, hidden: false, unfinished: false }
           : {},
       );
       state.revision++;
@@ -732,6 +743,7 @@ export async function installFixture(
           name: String(value.display_name),
           pinned: false,
           team: null,
+          manager: (value.manager as string | undefined) ?? null,
           role:
             typeof value.role === 'object' && value.role !== null
               ? decodeRole(value.role)
@@ -744,6 +756,18 @@ export async function installFixture(
                 },
         });
         state.revision++;
+        const error = setupFailures.shift();
+        if (error) {
+          const bot = state.bots.at(-1)!;
+          Object.assign(bot, { enrolled: false, canonical: false, unfinished: true });
+          result = { state: 'partial', result: { profile: bot.profile, id: bot.id, error } };
+          Object.assign(request, result);
+          if (loseCreationReply) {
+            loseCreationReply = false;
+            await route.abort('failed');
+          } else await route.fulfill({ json: { result } });
+          return;
+        }
       } else state.bots = state.bots.filter((b) => b.id !== spec.id);
       request.state = 'completed';
       result = {
@@ -774,6 +798,10 @@ export async function installFixture(
     },
     setPhoto(profile: string, data: string) {
       photos.set(profile, data);
+    },
+    /** The next creations or finishes stop with these messages, after the profile exists. */
+    failSetup(...messages: string[]) {
+      setupFailures = messages;
     },
     setRequests(value: Record<string, unknown>[]) {
       requests = value;

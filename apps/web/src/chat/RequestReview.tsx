@@ -24,6 +24,7 @@ export function RequestReview({
   targetName,
   decisionIssue,
   onCheck,
+  onFinish,
   client,
   draft,
   onDraft,
@@ -39,6 +40,8 @@ export function RequestReview({
   targetName?: string | undefined;
   decisionIssue?: string | undefined;
   onCheck?: (() => void) | undefined;
+  /** Set when this request's pebble exists and only its setup is missing. */
+  onFinish?: (() => void) | undefined;
 }) {
   const [local, setLocal] = useState<RequestReviewDraft>({
     confirmation: '',
@@ -306,9 +309,9 @@ export function RequestReview({
             type="button"
             variant="secondary"
             disabled={busy}
-            onClick={deleting ? onInspect : onCheck}
+            onClick={onFinish ?? (deleting ? onInspect : onCheck)}
           >
-            Check outcome
+            {onFinish ? 'Finish setup' : 'Check outcome'}
           </Button>
         )}
       </ApprovalSurface>

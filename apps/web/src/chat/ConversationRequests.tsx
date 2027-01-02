@@ -12,12 +12,14 @@ export function useConversationRequests({
   workspace,
   management,
   onOpen,
+  onFinish,
 }: {
   client: SessionClient | undefined;
   profile: string | undefined;
   workspace: WorkspaceSnapshot | undefined;
   management: ManagementRequests;
   onOpen: (profile: string, requestId: string) => void;
+  onFinish: (profile: string) => void;
 }): TranscriptCard[] {
   if (!client || !workspace || !profile) return [];
   // A denied or withdrawn request changed nothing, so it leaves the chat entirely.
@@ -47,6 +49,12 @@ export function useConversationRequests({
       : [];
   return [
     ...own.map((request): TranscriptCard => {
+      const { id, profile: created } = request.result ?? {};
+      const bot = workspace.bots.find((bot) => bot.profile === created);
+      // The workspace lists a pebble only some seconds after its request says it exists.
+      const unfinished = bot
+        ? bot.unfinished && bot.id === id
+        : request.state === 'partial' && typeof id === 'string';
       return {
         id: 'request:' + request.id,
         needsInput: request.state === 'pending',
@@ -61,6 +69,9 @@ export function useConversationRequests({
               onDraft={(value) => management.setReviewDraft(request, value)}
               decisionIssue={management.issueFor(request)}
               onCheck={() => void management.checkStatus(request)}
+              onFinish={
+                unfinished && typeof created === 'string' ? () => onFinish(created) : undefined
+              }
               targetName={workspace.bots.find((bot) => bot.profile === request.spec.profile)?.name}
               busy={management.busy === request.id}
               onDecision={(approve, confirmation, review) =>

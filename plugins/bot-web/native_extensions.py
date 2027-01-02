@@ -5,15 +5,22 @@ callers cannot choose filesystem paths, commands, repositories or credentials.
 """
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import tempfile
 from conversation_presentation import owner_input
 
 
+# How Hermes's downloader and uv word a request that got no answer.
+FAILED_DOWNLOAD = re.compile(r'download failed from|failed to (?:fetch|download)|error sending request|dns error', re.I)
+
+
 def register(source):
     from tui_gateway import server
     source = Path(source).resolve()
+    # Enabling the plugin can download for longer than a caller waits. Keep the native RPC reader free.
+    server._LONG_HANDLERS = getattr(server, '_LONG_HANDLERS', frozenset()) | {'bot_web.runtime.prepare'}
 
     def prepare(rid, params):
         try:
@@ -52,6 +59,8 @@ def register(source):
                 from hermes_cli.plugins_cmd import dashboard_set_agent_plugin_enabled
                 result = dashboard_set_agent_plugin_enabled('bot-web', enabled=True)
                 if result.get('ok') is not True:
+                    if FAILED_DOWNLOAD.search(str(result.get('error'))):
+                        return server._err(rid, 5083, 'Workspace runtime download failed')
                     raise ValueError('Native activation not confirmed')
             return server._ok(rid, {'prepared': True, 'runtime': 'refresh_required'})
         except Exception:

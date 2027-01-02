@@ -358,7 +358,10 @@ class WorkspaceService:
         if changed or json.dumps(state, sort_keys=True) != before:
             state = self.store.save(state, state['revision'])
         result = deepcopy(state)
-        result['bots'] = [{**state['bots'][r['name']], **self.ops.summary(r), 'enrolled': state['bots'][r['name']]['enrolled']} for r in profiles]
+        from .creation import unfinished
+        waiting = {identity for _, identity, _ in unfinished(self.store).values()}
+        result['bots'] = [{**state['bots'][r['name']], **self.ops.summary(r), 'enrolled': state['bots'][r['name']]['enrolled'],
+                           'unfinished': state['bots'][r['name']]['id'] in waiting} for r in profiles]
         return result, profiles
 
     async def mirror(self, profile, changes, description=None):
@@ -572,7 +575,7 @@ class WorkspaceService:
                     execution = {**execution, 'expected_revision': state['revision']}
             status = 'executing' if approving else 'denied'
             with self.store.db:
-                changed = self.store.db.execute('UPDATE requests SET state=? WHERE id=? AND state=? AND (SELECT revision FROM workspace WHERE id=1)=?', (status, request['id'], 'pending', state['revision'])).rowcount
+                changed = self.store.db.execute('UPDATE requests SET state=?,result=NULL WHERE id=? AND state=? AND (SELECT revision FROM workspace WHERE id=1)=?', (status, request['id'], 'pending', state['revision'])).rowcount
                 if changed != 1:
                     return {'state': 'pending', 'result': {'code': 'REVIEW_CHANGED', 'error': 'The request changed before dispatch. Check its current status.'}}
                 if approving:
@@ -597,8 +600,10 @@ class WorkspaceService:
                 self._approved_delete = None
                 self._creation_request = None
             with self.store.db:
-                self.store.db.execute('UPDATE requests SET state=?,result=? WHERE id=?', (status, json.dumps(result), request['id']))
-            return {'state': status, 'result': self.store.receipt(result)}
+                # A creation attempt records its own outcome, and another attempt may hold the request by now.
+                self.store.db.execute("UPDATE requests SET state=?,result=? WHERE id=? AND state='executing' AND result IS NULL", (status, json.dumps(result), request['id']))
+            saved = self.store.request_by_id(request['id'])
+            return {'state': saved['state'], 'result': saved['result']}
         if operation == 'workspace.initialize':
             fields(params, ['profile', 'handle', 'appearance', 'photo', 'expected_revision'])
             if state['initialized']:
@@ -638,12 +643,17 @@ class WorkspaceService:
             fields(params, ['profile', 'initialize_chat'])
             if params['initialize_chat'] is not True:
                 raise InvalidOperation('Explicit native initialization required')
-            await self.ops.gateway.call('bot_web.runtime.prepare', {'profile': params['profile']})
-            result = await self.ops.enable_existing(params['profile'])
-            state['bots'][params['profile']]['enrolled'] = True
-            self.store.save(state, state['revision'])
-            self.store.resolve_creation(params['profile'], state['bots'][params['profile']]['id'])
-            return result
+            async def enroll():
+                await self.ops.gateway.call('bot_web.runtime.prepare', {'profile': params['profile']})
+                result = await self.ops.enable_existing(params['profile'])
+                state['bots'][params['profile']]['enrolled'] = True
+                self.store.save(state, state['revision'])
+                return result
+            from .creation import Unfinished, finish
+            try:
+                return await finish(self, params['profile'], state['bots'].get(params['profile'], {}).get('id'), enroll)
+            except Unfinished as error:
+                raise InvalidOperation(str(error)) from error
         if operation == 'models.describe':
             fields(params, [])
             return await self.ops.gateway.call('bot_web.models', {'action': 'describe'})

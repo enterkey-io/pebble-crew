@@ -320,3 +320,82 @@ test('a lost creation reply checks the same request and finishes setup without c
   expect(operations.filter((o) => o === 'agent.propose')).toHaveLength(1);
   expect(operations.filter((o) => o === 'requests.approve')).toHaveLength(1);
 });
+
+const couldNotDownload =
+  'Hermes could not download what this pebble needs. Check the connection of the computer Hermes runs on, then finish setup.';
+for (const [device, viewport] of Object.entries({
+  desktop: { width: 1440, height: 900 },
+  phone: { width: 390, height: 844 },
+}))
+  test(`a pebble whose download failed is finished in the same form, or after a reload, on ${device}`, async ({
+    page,
+    context,
+  }, testInfo) => {
+    const fixture = await installFixture(context);
+    const calls: { operation: string; params: Record<string, unknown> }[] = [];
+    page.on('request', (r) => {
+      if (r.postData()?.includes('"operation"')) calls.push(r.postDataJSON());
+    });
+    const made = () => fixture.state.bots.filter((b) => b.profile === 'nova');
+    fixture.failSetup(couldNotDownload, couldNotDownload);
+    await ready(page);
+    await newPebble(page);
+    await page.setViewportSize(viewport);
+    await page.getByRole('button', { name: 'Create new pebble', exact: true }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Nova');
+    await page.getByLabel('Title', { exact: true }).fill('Archivist');
+    await page.getByRole('button', { name: 'Create pebble', exact: true }).click();
+    const finish = page.getByRole('button', { name: 'Finish setup', exact: true });
+    await expect(finish).toBeEnabled();
+    await expect(page.getByText(couldNotDownload)).toHaveCount(1);
+    await expect(page.getByText(couldNotDownload)).toBeInViewport({ ratio: 1 });
+    await expect(finish).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Archivist');
+    await page.screenshot({
+      path: testInfo.outputPath(`unfinished-${device}.png`),
+      animations: 'disabled',
+    });
+    await finish.click();
+    await expect(finish).toBeEnabled();
+    await expect(page.getByText(couldNotDownload)).toHaveCount(1);
+    expect(made()).toHaveLength(1);
+
+    await page.reload();
+    await page.getByRole('button', { name: /^Nova/ }).first().click();
+    await expect(page.getByRole('heading', { name: 'Finish setup', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Nova');
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Archivist');
+    await expect(page.getByRole('combobox', { name: 'Reports to', exact: true })).toContainText(
+      'No manager',
+    );
+    await page.screenshot({
+      path: testInfo.outputPath(`unfinished-reloaded-${device}.png`),
+      animations: 'disabled',
+    });
+    await finish.click();
+    await expect(page.locator('.chat-title')).toContainText('Nova');
+    expect(made()).toHaveLength(1);
+    expect(calls.filter((c) => c.operation === 'requests.approve')).toHaveLength(1);
+    const finished = calls.filter((c) => c.operation === 'agent.onboard');
+    expect(finished.map((c) => c.params.id)).toEqual(['created-nova', 'created-nova']);
+  });
+
+test('a lost reply to a creation that stopped is checked, then finished in the same form', async ({
+  page,
+  context,
+}) => {
+  const fixture = await installFixture(context);
+  fixture.failSetup(couldNotDownload);
+  fixture.loseNextCreationReply();
+  await ready(page);
+  await newPebble(page);
+  await page.getByRole('button', { name: 'Create new pebble', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Nova');
+  await page.getByRole('button', { name: 'Create pebble', exact: true }).click();
+  await page.getByRole('button', { name: 'Check status', exact: true }).click();
+  await expect(page.getByText(couldNotDownload)).toHaveCount(1);
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Nova');
+  await page.getByRole('button', { name: 'Finish setup', exact: true }).click();
+  await expect(page.locator('.chat-title')).toContainText('Nova');
+  expect(fixture.state.bots.filter((b) => b.profile === 'nova')).toHaveLength(1);
+});

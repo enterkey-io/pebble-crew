@@ -172,6 +172,11 @@ initializes the existing profile's canonical Bot Chat. It does not submit a mode
 prompt. The browser then opens that chat and, unless the owner opted out, calls
 `agent.welcome` with `profile` and `id`.
 
+When the profile is a pebble whose creation is `partial`, `agent.onboard` and
+`agent.enable` also supply the approved model access and tools it still lacks, and
+the request becomes `completed`. A finish that stops returns `state: partial` with
+`profile` and an owner-facing `error` from `agent.onboard`, and can be repeated.
+
 `agent.welcome` submits one native hidden user seed. The visible response is the
 agent's own reply. Its per-incarnation status is durable: `submitting`, `accepted`
 or `uncertain`. Later requests do not replay the prompt, including after a lost
@@ -384,6 +389,12 @@ Bot Chat setup, with fresh persona and explicit capability restrictions.
 Creation records a stage before native dispatch. A pre-dispatch rejection is
 `failed`; a confirmed profile with incomplete setup is `partial`; a missing
 creation receipt is `uncertain`. These attempts are never replayed automatically.
+The result carries the created profile's `id` as soon as Hermes confirms it, before
+any download. Without a confirmed `id` the request is `uncertain`, never `partial`.
+A workspace bot with `unfinished: true` is the profile of a `partial` request and
+can be finished with that `id`; a replaced profile has another `id` and is refused.
+One bridge at a time may run a request. Each of its writes replaces exactly the
+row that attempt last saw, and nothing is sent to Hermes when the claim fails.
 Incomplete creation profiles stay unenrolled across refreshes. Explicit owner
 enrollment of a repaired existing profile supersedes its incomplete request,
 retains its previous result and records the current stable identity. This does

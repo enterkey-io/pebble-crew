@@ -955,6 +955,9 @@
   overflow: auto;
   padding: 4px 3px 24px;
 }
+.profile-content > [data-slot='alert'] {
+  margin-bottom: 16px;
+}
 .profile-footer {
   display: flex;
   align-items: center;
