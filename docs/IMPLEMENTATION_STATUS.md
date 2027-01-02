@@ -1,5 +1,73 @@
 # Installed-owner implementation status
 
+Checked on 1 January 2027.
+
+## Now
+
+- **Live version:** 0.7.25-preview.85, commit `470f609` (#114), a development
+  preview. To check again, open `version.json` on the running app and compare it
+  with [release.json](../release.json).
+- **What that proves:** `version.json` shows the web release being served. It does
+  not show which copy of the plugin a running Hermes process has loaded. See
+  [updates](UPDATES.md).
+- **Supported Hermes builds:** 0.21.0, 0.21.7 and two revisions of 0.23.5, all
+  listed in `release.json`.
+- **Not released:** pull requests #121 to #131 are on `main` only. They change
+  tests, checks and dependencies, plus a small change to attachment uploads.
+- **Published packages:** GitHub Releases stop at v0.7.21-preview.1. Later versions
+  were installed from the package that the release check verified.
+
+The [request log](BUGS_AND_IMPROVEMENTS.md) has the state and evidence of every
+owner request. [DESIGN.md](../DESIGN.md) describes the current design.
+
+## What is live
+
+- Sections and explicit group chats. They replaced Crews.
+- The redesign: phone home with chats pushed over it, swipe navigation, desktop
+  sidebar, search palette, grouped settings and pebble details.
+- Recent-first history, and recovery that keeps drafts and open screens.
+- Approval and question cards in the chat, and approval scopes.
+- Tasks with an off switch, Plans/goals, and the org chart.
+- Files, photos, video and documents in chat.
+- Voice calls and dictation. See [voice setup](VOICE_SETUP.md).
+- Device enrollment.
+
+Video calls were removed in 0.7.22-preview.61 (#33).
+
+## Test record
+
+The release check ran on exactly the released source. The full suite ran on the
+commit just before it, which lacks only the last release change (#114). The earlier
+full suite ran on an older commit and is listed because it is the last iPhone-sized
+run that finished.
+
+| Check                                                                                                                                           | Result                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [Release check](https://github.com/enterkey-io/pebble-crew/actions/runs/50979753494), 22 December 2026                                          | Passed on Hermes 0.21.7: install, upgrade from v0.7.21-preview.1, restart, update, rollback and failed activation. |
+| [Full suite](https://github.com/enterkey-io/pebble-crew/actions/runs/50970984040): desktop browser, components, native Hermes 0.21.7 and 0.21.0 | Passed.                                                                                                            |
+| Same run: Android-sized Chromium                                                                                                                | Failed: 342 passed, 8 skipped, 2 failed (`chat-notice.spec.ts`, `section-motion.spec.ts`).                         |
+| Same run: iPhone-sized WebKit                                                                                                                   | Cancelled before it finished.                                                                                      |
+| [Earlier full suite](https://github.com/enterkey-io/pebble-crew/actions/runs/50964505887): iPhone-sized WebKit                                  | Failed: 334 passed, 16 skipped, 2 failed (`message-focus.spec.ts`, `message-motion.spec.ts`).                      |
+
+So no complete phone-suite pass is on record for the live code. No native suite
+runs on Hermes 0.23.5; unit tests cover it (`test/plugin/test_hermes_0235.py`).
+These browsers are simulations, not a real iPhone.
+
+## Still open
+
+- Every real-iPhone check in the
+  [request log](BUGS_AND_IMPROVEMENTS.md#checks-only-a-real-iphone-can-settle).
+- Creating a pebble with a shared Codex login on Hermes 0.23.5 (PC-127).
+- The Computer viewer is off by default and supports Hermes 0.21.7 only (PC-019).
+- A manual screen-reader and device review (PC-023).
+- The list “Still required before the full plan is complete” at the end of the
+  history below. Its items were not checked again for this summary.
+
+## History
+
+Everything below is the older record, kept as it was written. “Candidate” and
+“unreleased” were true at the time. The sections above replace it.
+
 **0.7.8-preview.22 candidate:** Approval and question cards share the native
 conversation timeline. Persistent management requests use their original creation
 time, and observed cards keep their message anchors through sends, reloads and

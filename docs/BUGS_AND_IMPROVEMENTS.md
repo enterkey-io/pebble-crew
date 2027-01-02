@@ -1,10 +1,255 @@
 # Pebble Crew bugs and improvements
 
-Track owner reports here through implementation, verification and release. A
-published fix is separate from updating and verifying the owner's installation.
-New reports receive a stable ID; later work updates the existing entry.
+This is the request log. Each owner report has a stable ID. New reports get a new
+ID; later work updates the existing row.
 
-## Current queue
+States were checked on 1 January 2027 against the live version, 0.7.25-preview.85
+(commit `470f609`). Changes merged to `main` after that commit are not released.
+The current live version is in `version.json` on the running app. See
+[implementation status](IMPLEMENTATION_STATUS.md).
+
+## How to read a state
+
+| State                   | Meaning                                                                  |
+| ----------------------- | ------------------------------------------------------------------------ |
+| Live                    | The code is in the live version.                                         |
+| Live, iPhone check open | The code is live. Only a real iPhone can confirm the result.             |
+| Superseded              | Something newer replaced it. The row names the replacement.              |
+| Open                    | Work remains. The row says what is missing.                              |
+| Not verified            | The available evidence does not settle it. The row says what is missing. |
+
+A named test exercises the code at the live commit. “Code only” means no test
+was found that checks it. Tests ran in simulated browsers, not on a real iPhone;
+read the [test record](IMPLEMENTATION_STATUS.md#test-record) for what passed.
+“Live” does not mean the owner accepted the result.
+
+Test names without a folder are in `test/chat-workspace/`. `mobile/` and `plugin/`
+are folders in `test/`. `owner` is `test/owner-browser/owner.spec.ts`. `UI-…` names
+are decisions in the [UI standards](UI_STANDARDS.md). `#` numbers are pull requests.
+
+Do not mark a row done because it is probably done. A published fix is separate
+from updating and checking the owner's installation.
+
+## Still open
+
+| ID     | What is missing                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------ |
+| PC-127 | Creating a pebble with a shared Codex login on Hermes 0.23.5. The code allows it on 0.21.7 only. |
+| PC-019 | The Computer viewer is off by default and supports Hermes 0.21.7 only.                           |
+| PC-023 | A manual screen-reader and device review.                                                        |
+| PC-140 | The reported slowdown was never reproduced. It needs the owner's device.                         |
+| PC-151 | A recorded unslop pass on the current screens, and owner acceptance.                             |
+| PC-051 | A test of a fresh agent's introduction on Hermes 0.21.0.                                         |
+
+### Checks only a real iPhone can settle
+
+No result is recorded for any of these on the live version.
+
+- PC-144 and PC-160: composer position and a cold open of the installed app.
+- PC-157: header and composer inside both safe areas.
+- PC-146: the phone home that replaced the full-page list.
+- PC-150 and PC-163: the page swipe that replaced the edge swipes.
+- PC-164: hold, drag and menus in the list.
+- PC-148, PC-154 and PC-134: returning to the app without a keyboard, loader or scroll jump.
+- PC-052: typing with the real iOS keyboard.
+- PC-079: pinch and pan in the photo viewer.
+- PC-147: heat and memory during replies.
+- PC-159: cold and warm history loads, memory and heat.
+- UI-installed-sidebar-scroll-to-top: tapping the status bar scrolls the list to the top.
+
+## Deferred requests — retain for later
+
+| ID       | Request                                                                                        | Boundary                                                                                                                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LATER-01 | Hermes-local Wiki/llm-wiki view, organized knowledge and interconnected note graph             | Needs product definition. Preserve the earlier research; not implemented as a side effect of sections/groups. Existing Plans/project goals are already implemented and must survive their coordination migration. |
+| LATER-02 | Agent Computer view/takeover through optional Hermes CUA Spaces                                | Research/documentation requested; implementation explicitly deferred by owner. Preserve the sidebar integration concept without adding a computer dependency.                                                     |
+| LATER-03 | Native Mac/Windows/iOS clients, plugin-assisted enrollment and possible same-tailnet discovery | Later work; do not ship connection assumptions before the enrollment protocol is implemented and tested. Existing separate Apple work is not overwritten by this web batch.                                       |
+| LATER-04 | Other agent-system adapters beyond Hermes                                                      | High-level feasibility belongs to future product scope. Keep Hermes authoritative today and do not change branding or route work into a central data service.                                                     |
+
+## State of every request
+
+PC-071, PC-121 to PC-124 and PC-133 were never used in this file.
+
+| ID     | Request                                                                             | State                   | Evidence, or what is missing                                                                                                                                                                                                                                                                    |
+| ------ | ----------------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PC-165 | Agent tools for sidebar, groups, own avatar, and Main Pebble avatar/routine changes | Live                    | #17. `plugin/test_agent_management.py`, `plugin/test_organization.py`; `scripts/fixture/management_smoke.py` runs in the native suites on Hermes 0.21.0 and 0.21.7. No native run on 0.23.5.                                                                                                    |
+| PC-164 | Long press starts a drag and leaves a menu stuck                                    | Live, iPhone check open | #17; later revised by UI-touch-hold-drag (#42) and UI-hold-pop (#118). `mobile/sidebar.spec.ts`. Open: hold, drag and scroll on the phone.                                                                                                                                                      |
+| PC-163 | Swipe from the list back to the chat                                                | Superseded              | Arrived in #17. Replaced by UI-swipe-pages (#82, #91): the page follows the finger from anywhere. `mobile/composition-and-gesture.spec.ts`. The iPhone check moves to the new gesture.                                                                                                          |
+| PC-162 | Row titles and pinned titles differ; mobile icons too small                         | Live                    | #17. `mobile/installed-shell.spec.ts` measures glyphs. The label style is superseded by UI-role-text (#76): plain text, cut to one line.                                                                                                                                                        |
+| PC-161 | User and agent messages use different font sizes                                    | Live                    | #17. `message-typography.spec.ts`.                                                                                                                                                                                                                                                              |
+| PC-160 | Installed app clips the composer and search on a cold open                          | Live, iPhone check open | #17. `mobile/installed-shell.spec.ts`, `test/mobile-shell-contract.test.mjs`. Header and search placement is superseded by UI-phone-home (#76). Open: cold open on the phone.                                                                                                                   |
+| PC-159 | 32 MiB transport repair and recent-first history                                    | Live, iPhone check open | #16. `history-window.spec.ts`, `plugin/test_transport_frames.py`, `plugin/test_history_pages.py`. Open: phone cold/warm load, memory and heat ([benchmark](HISTORY_PERFORMANCE_ACCEPTANCE.md)).                                                                                                 |
+| PC-158 | Failed approval traps the composer                                                  | Live                    | #15. `conversation-cards.spec.ts`. UI-request-cards later added Dismiss for blocked cards.                                                                                                                                                                                                      |
+| PC-157 | Header too close to the iPhone status area                                          | Live, iPhone check open | #15. `mobile/pwa-viewport.spec.ts`, `safe-area.spec.ts`. Spacing is now owned by UI-safe-areas (#76) and UI-status-band (#100). Open: both safe areas on the phone.                                                                                                                             |
+| PC-156 | Hide Tasks and stop using Plans/goals                                               | Live                    | #16. `optional-tasks.spec.ts`, `plugin/test_plans.py`, `owner`.                                                                                                                                                                                                                                 |
+| PC-155 | Return inserts a new line on phones                                                 | Live                    | #15. `composer-enter.spec.ts`.                                                                                                                                                                                                                                                                  |
+| PC-154 | Loader shows again after a short absence                                            | Live, iPhone check open | #15. `apps/web/src/connection/session.test.ts` (ten-minute absence), `mobile/resume-focus.spec.ts`. Open: return on the phone. iOS can still discard the app; a fresh open lands on home (#102).                                                                                                |
+| PC-153 | Outgoing phone bubbles at 80–85% width                                              | Live                    | #15. `mobile/bubbles.spec.ts`, `mobile/composition-and-gesture.spec.ts`.                                                                                                                                                                                                                        |
+| PC-152 | Misaligned card actions; paging shown for one card                                  | Live                    | #15; later revised by UI-request-cards. `conversation-cards.spec.ts`.                                                                                                                                                                                                                           |
+| PC-151 | Run unslop across every screen and menu                                             | Not verified            | The 0.7.16 audit (#15) covered screens that were redesigned from #41 on. UI-shared-control-polish (#119) is a later review of shared controls. Missing: a recorded unslop pass on the current screens, and owner acceptance.                                                                    |
+| PC-150 | Edge swipe returns from chat to the list                                            | Superseded              | Arrived in #15. Replaced by UI-swipe-pages (#82, #91). `mobile/composition-and-gesture.spec.ts`. The iPhone check moves to the new gesture.                                                                                                                                                     |
+| PC-149 | One composer action; no separate Stop square                                        | Live                    | #15. `composer-entry.spec.ts`, `owner`. The idle Voice action is superseded by UI-header-call (#96): Call is in the chat header.                                                                                                                                                                |
+| PC-148 | Returning to the app opens the keyboard                                             | Live, iPhone check open | #15. `mobile/resume-focus.spec.ts`. Open: return on the phone.                                                                                                                                                                                                                                  |
+| PC-147 | App heats the phone; memory and typing feel heavy                                   | Live, iPhone check open | #15. `input-performance.spec.ts`, `long-chat-resources.spec.ts`, `media-resources.spec.ts` cover bounded work in a browser. Open: heat and memory on the phone. No physical measurement exists.                                                                                                 |
+| PC-146 | Full-page phone list with Back navigation                                           | Superseded              | Arrived in #15. Replaced by UI-phone-home (#76) and UI-phone-home-root (#102). `phone-home.spec.ts`, `mobile/navigation-page.spec.ts`. The iPhone check moves to the new home.                                                                                                                  |
+| PC-145 | Mobile text too small                                                               | Live                    | #15; sizes later revised by UI-phone-home (#76). `mobile-typography.spec.ts`, `mobile/keyboard.spec.ts`.                                                                                                                                                                                        |
+| PC-144 | Composer sits too far above the phone bottom                                        | Live, iPhone check open | #15, then #17. `mobile/pwa-viewport.spec.ts`, `mobile/installed-shell.spec.ts`. Open: composer position on the phone.                                                                                                                                                                           |
+| PC-143 | Replace Crews with sections and explicit group chats                                | Live                    | #17. `plugin/test_organization.py` (old Crews convert with no new chat and no model call), `crew-rail.spec.ts`, `crew-chats.spec.ts`, `owner`. The owner’s own converted data was not inspected.                                                                                                |
+| PC-142 | 0.7.11 to 0.7.12 update rejects an installed runtime                                | Live                    | #12. `plugin/test_payload_imports.py`.                                                                                                                                                                                                                                                          |
+| PC-141 | Library scans the whole conversation on open                                        | Live                    | #12. `agent-media.spec.ts`.                                                                                                                                                                                                                                                                     |
+| PC-140 | A deployment introduced slow, choppy interaction                                    | Not verified            | Never reproduced, and no cause was found. Later performance work (#15, #16, #44, #46) is live but does not show that it fixed this report. Missing: a measurement or confirmation on the owner’s device.                                                                                        |
+| PC-139 | Images accumulate resources while scrolling                                         | Live                    | #12. `media-resources.spec.ts`.                                                                                                                                                                                                                                                                 |
+| PC-138 | Unread dot touches the sidebar edge                                                 | Superseded              | Fixed in #12, then replaced by avatar badges: UI-avatar-status-colors, UI-phone-row-unread (#107). `unread.spec.ts`.                                                                                                                                                                            |
+| PC-137 | Background process output appears as a human message                                | Live                    | #12. `background-authorship.spec.ts`, `plugin/test_conversation_presentation.py`.                                                                                                                                                                                                               |
+| PC-136 | Crew portraits show two icons; Crew goals and proactive setup                       | Live                    | #11. Group portraits: `group-count.spec.ts`. Plans: `plans-proactive.spec.ts`, `plugin/test_plans.py`, `plugin/test_proactive.py`. Crew managers and purpose ended with PC-143.                                                                                                                 |
+| PC-135 | Markdown uploads expand into the owner’s bubble                                     | Live                    | #11. `plugin/test_attachment_presentation.py`, `owner`.                                                                                                                                                                                                                                         |
+| PC-134 | Returning from another app scrolls a settled chat                                   | Live, iPhone check open | #11, #12; revised by #111. `message-motion.spec.ts`. Open: return on the phone.                                                                                                                                                                                                                 |
+| PC-132 | Creating a group can clear its selection                                            | Live                    | `9858710`. `crew-chats.spec.ts`, `plugin/test_presentation.py`.                                                                                                                                                                                                                                 |
+| PC-131 | Shared photos missing from Files                                                    | Live                    | `9858710`. `agent-media.spec.ts`, `photo-gallery.spec.ts`.                                                                                                                                                                                                                                      |
+| PC-130 | Pending creation missing from its chat                                              | Live                    | `9858710`. `plugin/test_request_journal.py`, `conversation-cards.spec.ts`, `owner`.                                                                                                                                                                                                             |
+| PC-129 | Approval cards disappear while scrolling; cards too large                           | Live                    | `9858710`. `conversation-cards.spec.ts`.                                                                                                                                                                                                                                                        |
+| PC-128 | Failed approval leaves Approve available                                            | Live                    | #9. `conversation-cards.spec.ts`, `packages/hermes-client/src/request-domain.test.ts`.                                                                                                                                                                                                          |
+| PC-127 | Creating a pebble rejects a shared Codex login                                      | Open                    | #9 fixed this on Hermes 0.21.7: `plugin/test_creation.py`, `scripts/fixture/codex_grant_smoke.py`. In the code, `plugins/bot-web/models_native.py` allows it for the 0.21.7 revision only, so 0.23.5 should still refuse it. Read from code, not run. Missing: 0.23.5 support and a native run. |
+| PC-126 | Stream recovery falsely disconnects Hermes                                          | Live                    | #8. `live-updates-recovery.spec.ts`, `apps/web/src/connection/session.test.ts`. The original trigger was never confirmed.                                                                                                                                                                       |
+| PC-125 | Tasks reload shows a board error                                                    | Live                    | #8. `work-loading.spec.ts`. The original error was never captured.                                                                                                                                                                                                                              |
+| PC-120 | Completed approval cards waste space                                                | Live                    | Revised by UI-request-cards. `conversation-cards.spec.ts`.                                                                                                                                                                                                                                      |
+| PC-119 | New messages appear above earlier approvals                                         | Live                    | `conversation-cards.spec.ts`, `plugin/test_conversation_requests.py`.                                                                                                                                                                                                                           |
+| PC-118 | Dark rail too gray; details differ from chat                                        | Superseded              | Replaced by the redesign tokens (#41, #63) in [DESIGN.md](../DESIGN.md).                                                                                                                                                                                                                        |
+| PC-117 | Sidebar menus should use right-click                                                | Live                    | `mobile/sidebar.spec.ts`, `design-system.spec.ts`.                                                                                                                                                                                                                                              |
+| PC-116 | Crew drag highlights members; collapse hidden                                       | Superseded              | Crews became sections (PC-143). `section-reorder.spec.ts`.                                                                                                                                                                                                                                      |
+| PC-115 | Slash picker reloads for each letter                                                | Live                    | Menu surface revised in #115. `commands.spec.ts`.                                                                                                                                                                                                                                               |
+| PC-114 | Agent MP4 appears only as a download                                                | Live                    | `video-viewer.spec.ts`.                                                                                                                                                                                                                                                                         |
+| PC-113 | Stop replaces Send while a pebble works                                             | Live                    | `send-while-working.spec.ts`. The separate Stop is superseded by PC-149.                                                                                                                                                                                                                        |
+| PC-112 | Group sends stay provisional                                                        | Live                    | `packages/hermes-client/src/conversation-domain.test.ts`, `owner`.                                                                                                                                                                                                                              |
+| PC-111 | Reactions follow the message side                                                   | Live                    | `reaction-placement.spec.ts`.                                                                                                                                                                                                                                                                   |
+| PC-110 | Group chats lack reactions                                                          | Live                    | `crew-chats.spec.ts`, `plugin/test_room_reactions.py`.                                                                                                                                                                                                                                          |
+| PC-109 | No way to create an ad hoc group                                                    | Live                    | `crew-chats.spec.ts`, `crew-rail.spec.ts`.                                                                                                                                                                                                                                                      |
+| PC-108 | Crew setup omits members; no mentions or speaker avatars                            | Live                    | Mentions and speaker avatars: `crew-chats.spec.ts`. Crew setup is superseded by PC-143.                                                                                                                                                                                                         |
+| PC-107 | Role labels truncate early                                                          | Superseded              | Replaced by UI-role-text (#76). `sidebar-titles.spec.ts`.                                                                                                                                                                                                                                       |
+| PC-106 | Chat photos have square corners                                                     | Live                    | `agent-media.spec.ts`, `photo-gallery.spec.ts`.                                                                                                                                                                                                                                                 |
+| PC-105 | Attachment and action styling; voice-to-send action                                 | Superseded              | Dictation was added later and Call moved to the header (#96). `composer-dictation.spec.ts`, `composer-entry.spec.ts`.                                                                                                                                                                           |
+| PC-104 | Agents rarely acknowledge with reactions alone                                      | Live                    | `plugin/test_reaction_display.py`, `scripts/fixture/reactions_smoke.py`.                                                                                                                                                                                                                        |
+| PC-103 | Messages waiting are easy to miss                                                   | Superseded              | Replaced by one avatar badge: UI-single-avatar-badge, UI-avatar-status-colors, UI-phone-row-unread. `unread.spec.ts`.                                                                                                                                                                           |
+| PC-102 | Off-center wheel zoom moves photos                                                  | Live                    | `image-viewer.spec.ts`.                                                                                                                                                                                                                                                                         |
+| PC-101 | Approvals require leaving chat                                                      | Live                    | `conversation-cards.spec.ts`, `plugin/test_conversation_requests.py`.                                                                                                                                                                                                                           |
+| PC-100 | Activity clips its comment form                                                     | Live                    | `chart-task-polish.spec.ts`.                                                                                                                                                                                                                                                                    |
+| PC-099 | Board colors, drop targets and card reorder                                         | Live                    | `chart-task-polish.spec.ts`, `plugin/test_work_store.py`.                                                                                                                                                                                                                                       |
+| PC-098 | Org card hover, canvas cursor and zoom                                              | Live                    | `chart-task-polish.spec.ts`.                                                                                                                                                                                                                                                                    |
+| PC-097 | Brown actions and square composer button                                            | Live                    | `chart-task-polish.spec.ts`.                                                                                                                                                                                                                                                                    |
+| PC-096 | Slash selector wider than the composer                                              | Live                    | Surface revised in #115. `commands.spec.ts`.                                                                                                                                                                                                                                                    |
+| PC-095 | Primary actions have no accent                                                      | Superseded              | The accent was withdrawn in PC-097.                                                                                                                                                                                                                                                             |
+| PC-094 | Task history and outcomes do not reach the owner                                    | Live                    | `work.spec.ts`, `owner`, `scripts/fixture/work_model_smoke.py`.                                                                                                                                                                                                                                 |
+| PC-093 | Unrelated native edits cause movement conflicts                                     | Live                    | `work.spec.ts`.                                                                                                                                                                                                                                                                                 |
+| PC-092 | Task creation and editing differ                                                    | Live                    | `work.spec.ts`.                                                                                                                                                                                                                                                                                 |
+| PC-091 | Inconsistent task dragging and navigation                                           | Live                    | `work.spec.ts`.                                                                                                                                                                                                                                                                                 |
+| PC-090 | Org cards stretch and lack reporting lines                                          | Live                    | `org-chart.spec.ts`.                                                                                                                                                                                                                                                                            |
+| PC-089 | A switch blocks requested Main Pebble changes                                       | Live                    | `plugin/test_reporting.py`, `org-chart.spec.ts`.                                                                                                                                                                                                                                                |
+| PC-088 | App wordmark differs from the website                                               | Live                    | Code only: bundled Caprasimo in `apps/web/src/ui/foundation.css`.                                                                                                                                                                                                                               |
+| PC-087 | Old CSS overrides the shared UI                                                     | Live                    | Enforced by `npm run check:ui`.                                                                                                                                                                                                                                                                 |
+| PC-086 | Incomplete task controls and card movement                                          | Live                    | `work.spec.ts`.                                                                                                                                                                                                                                                                                 |
+| PC-085 | Reporting structure is hard to inspect                                              | Live                    | `org-chart.spec.ts`, `owner`.                                                                                                                                                                                                                                                                   |
+| PC-084 | Text attachments only offer Download                                                | Live                    | `documents.spec.ts`, `owner`.                                                                                                                                                                                                                                                                   |
+| PC-083 | Reconnecting removes composer controls                                              | Live                    | `connection-recovery.spec.ts`.                                                                                                                                                                                                                                                                  |
+| PC-082 | Writing status duplicates the reply                                                 | Live                    | `live-feedback.spec.ts`.                                                                                                                                                                                                                                                                        |
+| PC-081 | Voice asks to approve the same key again                                            | Live                    | `voice.spec.ts`, `scripts/fixture/voice_preferences_smoke.py`.                                                                                                                                                                                                                                  |
+| PC-080 | Cramped role responsibility boxes                                                   | Live                    | `role-instructions.spec.ts`.                                                                                                                                                                                                                                                                    |
+| PC-079 | Chat photos cannot open at full size                                                | Live, iPhone check open | `image-viewer.spec.ts`. Open: pinch and pan on the phone.                                                                                                                                                                                                                                       |
+| PC-078 | Mobile voice errors or navigation disappear                                         | Live                    | `voice.spec.ts`. Weaker evidence: it covers the phone voice dialog, not the original double-close order.                                                                                                                                                                                        |
+| PC-077 | Voice names are hard to compare                                                     | Live                    | `apps/web/src/voice/voice-groups.test.ts`.                                                                                                                                                                                                                                                      |
+| PC-076 | Speed affects preview but not calls                                                 | Live                    | Control removed. `plugin/test_live_voice.py`.                                                                                                                                                                                                                                                   |
+| PC-075 | Personal photo is a top-level account item                                          | Live                    | `account-photo.spec.ts`, `owner`.                                                                                                                                                                                                                                                               |
+| PC-074 | Details shows an edit label and loses Files                                         | Superseded              | Tabs were replaced by UI-pebble-details-stack (#81). `details-navigation.spec.ts`.                                                                                                                                                                                                              |
+| PC-073 | Pinned titles wrap and tiles look dimmed                                            | Live                    | `interface-preferences.spec.ts`.                                                                                                                                                                                                                                                                |
+| PC-072 | Chat kept the legacy layout after the migration                                     | Superseded              | Shared message parts are live. Unboxed replies were replaced by UI-pebble-bubbles (#56). `transcript-layout.spec.ts`.                                                                                                                                                                           |
+| PC-070 | Owner bubble color and the name Snow                                                | Live                    | `interface-preferences.spec.ts`. Bubbles are now neutral by default with the pebble color optional (#41).                                                                                                                                                                                       |
+| PC-069 | Voice needs guided private setup                                                    | Live                    | `voice.spec.ts`, `plugin/test_live_voice.py`. More voice providers were added later.                                                                                                                                                                                                            |
+| PC-068 | Agents infer a separate boss above the Main Pebble                                  | Live                    | `plugin/test_workspace.py`, `scripts/fixture/workspace_smoke.py`.                                                                                                                                                                                                                               |
+| PC-067 | New messages pop into view                                                          | Live                    | `message-motion.spec.ts`. One iPhone-sized case failed in an earlier run; see the [test record](IMPLEMENTATION_STATUS.md#test-record).                                                                                                                                                          |
+| PC-066 | Malformed nested workspace data accepted                                            | Live                    | `packages/hermes-client/src/workspace.test.ts`.                                                                                                                                                                                                                                                 |
+| PC-065 | Detailed photos fail Add/Edit requests                                              | Live                    | `plugin/test_protocol_catalog.py`, `owner`.                                                                                                                                                                                                                                                     |
+| PC-064 | Connections loses unsaved tool access                                               | Live                    | `connection-recovery.spec.ts`.                                                                                                                                                                                                                                                                  |
+| PC-063 | Returning shows a false red banner                                                  | Live                    | `setup-continuity.spec.ts`.                                                                                                                                                                                                                                                                     |
+| PC-062 | Sidebar cramped; New and Close too close                                            | Superseded              | Replaced by the later desktop sidebar and phone home (#76).                                                                                                                                                                                                                                     |
+| PC-061 | Switching away closes setup                                                         | Live                    | `setup-continuity.spec.ts`.                                                                                                                                                                                                                                                                     |
+| PC-060 | Add lacks reporting and detailed role fields                                        | Live                    | `owner-ui.spec.ts`, `owner`.                                                                                                                                                                                                                                                                    |
+| PC-059 | “Introduce them in chat” is unclear                                                 | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-058 | Sidebar menus too far left on mobile                                                | Superseded              | The overflow buttons were removed in PC-117.                                                                                                                                                                                                                                                    |
+| PC-057 | Reactions have a border or background                                               | Live                    | `reaction-placement.spec.ts`.                                                                                                                                                                                                                                                                   |
+| PC-056 | Installable app and icon                                                            | Live                    | `mobile/pwa.spec.ts`. Icon replaced in #41 and #77.                                                                                                                                                                                                                                             |
+| PC-055 | Connections poorly formatted                                                        | Live                    | `connections.spec.ts`. Now grouped lists (#87).                                                                                                                                                                                                                                                 |
+| PC-054 | Move menus blank without destinations                                               | Superseded              | The menu now offers creation instead of a disabled None. `live-feedback.spec.ts`.                                                                                                                                                                                                               |
+| PC-053 | Activity always says Thinking; replies jump                                         | Live                    | `live-feedback.spec.ts`, `public-captions.spec.ts`.                                                                                                                                                                                                                                             |
+| PC-052 | Focusing the phone composer zooms the page                                          | Live, iPhone check open | `mobile/keyboard.spec.ts`. Open: the real iOS keyboard.                                                                                                                                                                                                                                         |
+| PC-051 | Creating a fresh pebble fails on Hermes 0.21.0                                      | Not verified            | `scripts/fixture/workspace_smoke.py` creates an agent and completes a model turn on 0.21.0, so the failure is not reproduced. Missing: the change that fixed it, and a test of a fresh agent’s introduction on that build.                                                                      |
+| PC-050 | Cannot rename a pebble                                                              | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-049 | Stock photo and disappearing avatar choices                                         | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-048 | Added pebble does not introduce itself                                              | Live                    | `owner-ui.spec.ts`, `scripts/fixture/native_smoke.py`.                                                                                                                                                                                                                                          |
+| PC-047 | Setup skips profile choices                                                         | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-046 | Search spacing and purple focus                                                     | Live                    | `owner-ui.spec.ts`. Search is now the command palette (#76).                                                                                                                                                                                                                                    |
+| PC-045 | Missing connected dot                                                               | Superseded              | Replaced by the badge on the owner avatar: UI-hermes-status-dot.                                                                                                                                                                                                                                |
+| PC-044 | Files flashes loading text                                                          | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-043 | Expanded header arrow jumps                                                         | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-042 | Uneven account menu                                                                 | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-041 | Composer menu opens over navigation                                                 | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-040 | Handles, reorder menus and section types                                            | Live                    | `owner-ui.spec.ts`. The Crews part is superseded by PC-143.                                                                                                                                                                                                                                     |
+| PC-039 | Empty Pebbles and Crews headings                                                    | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-038 | Owner messages too wide; replies too bright                                         | Superseded              | Replaced by UI-pebble-bubbles (#56).                                                                                                                                                                                                                                                            |
+| PC-037 | More avatar choices                                                                 | Live                    | `design-system.spec.ts`.                                                                                                                                                                                                                                                                        |
+| PC-036 | Minimal Thinking/Working label                                                      | Live                    | Now public activity captions. `public-captions.spec.ts`.                                                                                                                                                                                                                                        |
+| PC-035 | White menu borders and loud scrollbars                                              | Live                    | Code only: shared theme and scrollbar styles in `apps/web/src/ui/layout.css`.                                                                                                                                                                                                                   |
+| PC-034 | Custom sections and rearrangement                                                   | Live                    | `section-reorder.spec.ts`, `plugin/test_organization.py`.                                                                                                                                                                                                                                       |
+| PC-033 | Crew click opens settings                                                           | Superseded              | Crews became sections (PC-143).                                                                                                                                                                                                                                                                 |
+| PC-032 | Editor jumps between tabs                                                           | Live                    | `design-system.spec.ts`.                                                                                                                                                                                                                                                                        |
+| PC-031 | Integrated persistent details panel                                                 | Live                    | `details-navigation.spec.ts`. On phones it is a full screen (#93).                                                                                                                                                                                                                              |
+| PC-030 | Controls lack a shared foundation                                                   | Live                    | Enforced by `npm run check:ui`.                                                                                                                                                                                                                                                                 |
+| PC-029 | Copy word clutters metadata                                                         | Superseded              | Copy moved into the message menu: UI-message-actions-reply (#55). `message-actions.spec.ts`.                                                                                                                                                                                                    |
+| PC-028 | Timestamp appears late                                                              | Live                    | `apps/web/src/chat/send-projection.test.ts`. The time moved into the message menu (#55).                                                                                                                                                                                                        |
+| PC-027 | Sent message jumps or remounts                                                      | Live                    | `apps/web/src/chat/send-projection.test.ts`.                                                                                                                                                                                                                                                    |
+| PC-026 | Search breaks the rail and only filters names                                       | Live                    | `plugin/test_search.py`, `search-pebbles-first.spec.ts`.                                                                                                                                                                                                                                        |
+| PC-025 | Overflow overlaps names or avatars                                                  | Superseded              | The overflow buttons were removed in PC-117.                                                                                                                                                                                                                                                    |
+| PC-024 | Avatar rest and pointer motion                                                      | Live                    | `design-system.spec.ts`, `test/avatar-lab/avatar.spec.ts`. Motion on every device and owner acceptance are not verified.                                                                                                                                                                        |
+| PC-023 | Full keyboard, screen-reader and small-screen acceptance                            | Open                    | Automated checks are live. Missing: the manual screen-reader and device review.                                                                                                                                                                                                                 |
+| PC-022 | Composer focus and file support                                                     | Live                    | `design-system.spec.ts`, `plugin/test_attachment_presentation.py`, `owner`. Direct chats only; no file support was found for group chats.                                                                                                                                                       |
+| PC-021 | Cohesive motion                                                                     | Live                    | `message-motion.spec.ts`, `section-motion.spec.ts`. Shared timing in `apps/web/src/ui/motion.ts` (#51).                                                                                                                                                                                         |
+| PC-020 | Footer actions move to the owner menu                                               | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-019 | Details toggle; Routines, Files and Computer tabs                                   | Open                    | The tabs are superseded by UI-pebble-details-stack (#81). Still open: the Computer viewer is off by default, and `plugins/bot-web/computer.py` supports Hermes 0.21.7 only.                                                                                                                     |
+| PC-018 | Use “Main Pebble” in all prose                                                      | Live                    | `plugin/test_reporting.py`, `org-chart.spec.ts`.                                                                                                                                                                                                                                                |
+| PC-017 | Show the role beside sidebar names                                                  | Superseded              | Replaced by UI-role-text (#76).                                                                                                                                                                                                                                                                 |
+| PC-016 | Center pinned pebbles                                                               | Live                    | Code only: `apps/web/src/ui/layout.css`.                                                                                                                                                                                                                                                        |
+| PC-015 | Pin responds promptly and animates                                                  | Live                    | `design-system.spec.ts`.                                                                                                                                                                                                                                                                        |
+| PC-014 | Transparent three-dot triggers                                                      | Superseded              | The overflow buttons were removed in PC-117.                                                                                                                                                                                                                                                    |
+| PC-013 | Design tokens covering every surface                                                | Superseded              | Replaced by [DESIGN.md](../DESIGN.md) (#41).                                                                                                                                                                                                                                                    |
+| PC-012 | Redesign Add/Edit pebble                                                            | Live                    | `owner-ui.spec.ts`.                                                                                                                                                                                                                                                                             |
+| PC-011 | Rename Teams to Crews                                                               | Superseded              | Crews became sections (PC-143).                                                                                                                                                                                                                                                                 |
+| PC-010 | Settings uses the shared design                                                     | Live                    | Now grouped lists (#84, #87). `connections.spec.ts`.                                                                                                                                                                                                                                            |
+| PC-009 | Pinned menu leaves the viewport                                                     | Superseded              | Replaced by context menus (PC-117).                                                                                                                                                                                                                                                             |
+| PC-008 | Empty and tool-only chat bubbles                                                    | Live                    | `design-system.spec.ts`.                                                                                                                                                                                                                                                                        |
+| PC-007 | Clear, reversible Hide                                                              | Live                    | `workspace.spec.ts`.                                                                                                                                                                                                                                                                            |
+| PC-006 | Excess setup text and avatar controls                                               | Live                    | `owner`. The design has changed since.                                                                                                                                                                                                                                                          |
+| PC-005 | Product name and branding                                                           | Live                    | Brand artwork replaced in #41 and #63.                                                                                                                                                                                                                                                          |
+| PC-004 | “Set up your agent” is unclear                                                      | Live                    | `owner`; the heading names the detected agent.                                                                                                                                                                                                                                                  |
+| PC-003 | Match the dark reference design                                                     | Superseded              | Replaced by [DESIGN.md](../DESIGN.md) (#41).                                                                                                                                                                                                                                                    |
+| PC-002 | Delete an agent, separately from hiding it                                          | Live                    | `workspace.spec.ts`, `requests.spec.ts`, `plugin/test_presentation.py`.                                                                                                                                                                                                                         |
+| PC-001 | Removed pebble stays in the sidebar                                                 | Live                    | `workspace.spec.ts`, `plugin/test_presentation.py`.                                                                                                                                                                                                                                             |
+
+These reports were never given an ID:
+
+| Report                                                 | State | Evidence                                                                      |
+| ------------------------------------------------------ | ----- | ----------------------------------------------------------------------------- |
+| Device enrollment (0.7.14)                             | Live  | #13. `device-settings.spec.ts`, `packages/owner-service/src/devices.test.ts`. |
+| Background photo regression in the transcript (0.7.14) | Live  | #13. `transcript-lineage.spec.ts`.                                            |
+| Native approval scope choices (0.7.14)                 | Live  | #13. `approval-scopes.spec.ts`.                                               |
+| Request discovery and typing responsiveness (0.7.15)   | Live  | #14. `requests.spec.ts`, `input-performance.spec.ts`.                         |
+
+## History
+
+Everything below is the older record, kept as it was written. Words such as
+“candidate”, “unreleased”, “implemented locally” and “owner installation pending”
+were true at the time. The state tables above replace them. Old release notes do
+not close a newly reported regression or prove acceptance on the current owner
+device.
+
+### Queue as it stood at 0.7.17
 
 This is the canonical request log. The live progress board tracks execution.
 “Implemented locally” does not mean released or installed. A new request does not
@@ -43,19 +288,7 @@ remain model-free. Do not mark the reply-heat investigation or all-screen audit
 complete from focused tests. The owner app and domain are not changed by updating
 this backlog.
 
-## Deferred requests — retain for later
-
-| ID       | Request                                                                                        | Boundary                                                                                                                                                                                                          |
-| -------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LATER-01 | Hermes-local Wiki/llm-wiki view, organized knowledge and interconnected note graph             | Needs product definition. Preserve the earlier research; not implemented as a side effect of sections/groups. Existing Plans/project goals are already implemented and must survive their coordination migration. |
-| LATER-02 | Agent Computer view/takeover through optional Hermes CUA Spaces                                | Research/documentation requested; implementation explicitly deferred by owner. Preserve the sidebar integration concept without adding a computer dependency.                                                     |
-| LATER-03 | Native Mac/Windows/iOS clients, plugin-assisted enrollment and possible same-tailnet discovery | Later work; do not ship connection assumptions before the enrollment protocol is implemented and tested. Existing separate Apple work is not overwritten by this web batch.                                       |
-| LATER-04 | Other agent-system adapters beyond Hermes                                                      | High-level feasibility belongs to future product scope. Keep Hermes authoritative today and do not change branding or route work into a central data service.                                                     |
-
-Historical reports and their evidence remain below. Old release notes do not
-close a newly reported regression or prove acceptance on the current owner device.
-
-## 0.7.13-preview.1 corrections
+### 0.7.13-preview.1 corrections
 
 These changes are included in the 0.7.13-preview.1 candidate. They are not
 installed on the owner's server.
@@ -74,7 +307,7 @@ changes. Returning to the app restores the latest position or the saved reading
 position. Manual wheel, touch and keyboard input cancel restoration. Desktop and
 phone journeys cover both reading modes.
 
-## 0.7.12-preview.1 coordination and chat
+### 0.7.12-preview.1 coordination and chat
 
 | ID     | Report                                                     | Change and verification                                                                                                                                                                                                                                                                           |
 | ------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,7 +323,7 @@ The final archive passes installation, host-first update, restart recovery,
 explicit rollback and failed activation. CI and publication are tracked in PR #11;
 upgrading the owner's installation remains a separate action.
 
-## Additional reports under investigation
+### Additional reports under investigation
 
 | ID     | Report                                                                                                                 | Status                                                                                                                                                                                                                                                                                                                                                |
 | ------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -98,20 +331,20 @@ upgrading the owner's installation remains a separate action.
 | PC-131 | Shared chat photos are missing from the sidebar Files tab                                                              | Implemented Library with owner uploads and native agent media, including older canonical history and existing viewers. Production desktop/iPhone/Android Library journeys and both supported native media fixtures passed. Publication and owner activation remain separate.                                                                          |
 | PC-132 | Creating a group can clear its selection when a cached or older roster omits it                                        | Room creation serializes cache invalidation with snapshots; invalidated client reads cannot publish. The old bundle reproduces selection loss, and the fixed production journey, authenticated ASGI regression and nine native owner journeys pass. Release verification continues in PR #10.                                                         |
 
-## 0.7.11-preview.1 approval review
+### 0.7.11-preview.1 approval review
 
 | ID     | Report                                                                          | Change and status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PC-129 | Back-to-back approval cards disappear while scrolling; full cards are too large | Preserve observed requests when refreshed lists omit them, without retaining stale approval authority. Fence concurrent native reads so older snapshots cannot overwrite newer requests. A fixed composer queue presents one pending approval, question or secret request at a time, with navigation and expandable details; confirmed or inactive requests leave receipts. Production checks passed: 29 desktop, 57 phone journeys (one WebKit voice-probe skip), and 9 native owner journeys. Settled desktop/iPhone/Android screenshots inspected. The exact cause in the owner's tab was not captured. |
 
-## 0.7.10-preview.1 creation and approval outcomes
+### 0.7.10-preview.1 creation and approval outcomes
 
 | ID     | Report                                                                                          | Change and status                                                                                                                                                                                                                                             |
 | ------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PC-127 | Creating a pebble rejects an existing shared Codex OAuth login and loses structured role fields | Native login reference on the safe pinned current build, source-aware refresh remains in Hermes, complete roles and staged creation receipts. Legacy shared OAuth is explicitly upgrade-required. Verification in disposable homes; owner activation pending. |
 | PC-128 | A failed management approval leaves Approve available and hides its cause                       | Shared chat/Settings decision state, immediate full receipts, generation-fenced status reads, per-request uncertainty and visible failure cause. Desktop and phone verification; owner activation pending.                                                    |
 
-## 0.7.9-preview.1 connection and board recovery
+### 0.7.9-preview.1 connection and board recovery
 
 | ID     | Report                                                                           | Change and status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -119,14 +352,14 @@ upgrading the owner's installation remains a separate action.
 
 | PC-126 | Repeated stream recovery falsely disconnects Hermes and blocks chat. | One OwnerSession owns authority, lease, stream and resource recovery. Stream-only failure keeps RPC and drafts usable. Per-tab lease isolation, scoped queues, subscription identities, model-free health, target-only rebind, safe renewal and dispatch certainty address reproduced failure paths. Final release verification is recorded in the release notes. The owner's original trigger remains unconfirmed. |
 
-## 0.7.8-preview.22 corrections
+### 0.7.8-preview.22 corrections
 
 | ID     | Report                                                      | Change                                                                                                                                                             |
 | ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | PC-119 | New owner and agent messages appear above earlier approvals | Put request cards in the conversation timeline using persisted creation times and stable native message anchors; retain order after reload and stream restoration. |
 | PC-120 | Completed approval cards waste chat space                   | Collapse confirmed terminal requests to compact expandable action, agent and outcome records; keep pending and uncertain requests fully reviewable.                |
 
-## 0.7.8-preview.21 corrections
+### 0.7.8-preview.21 corrections
 
 | ID     | Report                                                                | Change                                                                                                                                                                                                           |
 | ------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -157,7 +390,7 @@ Source verification and publication do not establish an owner's installed versio
 | PC-117 | Sidebar overflow menus should use right-click | Shared ContextMenu on rows, pins, Crews and custom sections; touch press-and-hold and Shift+F10. Placement lists end with separated creation actions; the selected pebble is carried into creation. |
 | PC-118 | Dark rail is too gray and details differ from the chat | Darker neutral left rail; details use the main background in dark and light themes. |
 
-## 0.7.8-preview.20 corrections
+### 0.7.8-preview.20 corrections
 
 | ID     | Report                                                                               | Change                                                                                                                                                                                                                                                                                                                        |
 | ------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -170,7 +403,7 @@ Source verification and publication do not establish an owner's installed versio
 | PC-095 | Primary actions and notification indicators have no accent                           | Initial terracotta theme reverted in PC-097. Unread indicators use the blue treatment requested in PC-103; primary actions remain neutral.                                                                                                                                                                                    |
 | PC-096 | Slash-command selector spans the chat area instead of the composer                   | One shared composer-width constraint for suggestions, the chat bar and attachments. Browser checks compare both edges and the attachment gap on desktop and phones.                                                                                                                                                           |
 
-## 0.7.8-preview.19 published
+### 0.7.8-preview.19 published
 
 | ID     | Report                                                                     | Change                                                                                                                                                                                                                                                                          |
 | ------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -181,7 +414,7 @@ Source verification and publication do not establish an owner's installed versio
 Source and isolated browser/native checks passed. Final release-package and CI
 checks run before publication. The owner’s installed URL is verified separately.
 
-## Org chart phase one
+### Org chart phase one
 
 | ID     | Report                                                              | Change                                                                                                                                                                                                                                                                                                                                                |
 | ------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -189,13 +422,13 @@ checks run before publication. The owner’s installed URL is verified separatel
 
 Verification: 172 client unit checks, 307 plugin checks, both pinned native Hermes builds, desktop/iPhone/Android journeys, native owner persistence and exact-package install/update/rollback checks passed. Evidence is kept in `.audit/org-phase1/evidence/proof.json`.
 
-## Document viewing
+### Document viewing
 
 | ID     | Report                                            | Planned behavior                                                                                                                                                                                                                                                                                                                 |
 | ------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PC-084 | Markdown and text attachments only offer Download | Add View beside Download, opening an in-app side panel with formatted Markdown/plain text. Let agents request opening a verified conversation file; preserve chat position and drafts. Implemented in preview.16. Native direct-chat sharing is an explicit tool action; normal Markdown links remain available to reopen files. |
 
-## Unreleased reply activity
+### Unreleased reply activity
 
 | ID     | Report                                                        | Change                                                                                                                                            |
 | ------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -205,7 +438,7 @@ Verification: 172 client unit checks, 307 plugin checks, both pinned native Herm
 Implemented locally. Browser verification and publication are separate from
 updating the owner's installation.
 
-## 0.7.8-preview.15 role editing and shared voice setup
+### 0.7.8-preview.15 role editing and shared voice setup
 
 | ID     | Report                                                    | Change                                                                                                                                                                            |
 | ------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -215,7 +448,7 @@ updating the owner's installation.
 Source, browser, native and exact-package verification passed. Publication is
 separate from updating the owner's installation.
 
-## 0.7.8-preview.15 chat photo viewer
+### 0.7.8-preview.15 chat photo viewer
 
 | ID     | Report                               | Change                                                                                                        |
 | ------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -226,7 +459,7 @@ journeys and screenshot review. These exercise the production bundle with a
 synthetic Hermes boundary; physical-device gestures and owner acceptance remain
 separate. Publication does not update the owner's Hermes.
 
-## 0.7.8-preview.14 voice choices
+### 0.7.8-preview.14 voice choices
 
 | ID     | Report                                               | Change                                                                                                                             |
 | ------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -238,7 +471,7 @@ Implemented and verified locally with source checks, desktop/phone browser flows
 and isolated native acceptance. Release-package verification and publication are
 separate from upgrading the owner's installation.
 
-## 0.7.8-preview.8 navigation corrections
+### 0.7.8-preview.8 navigation corrections
 
 | ID     | Report                                      | Change                                                                                                                                                             |
 | ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -246,7 +479,7 @@ separate from upgrading the owner's installation.
 | PC-074 | Details shows an edit label and loses Files | A labeled edit icon opens the existing editor. Files stays visible, reports unsupported connections and retains its selected tab through transport restoration.    |
 | PC-075 | Personal photo is a top-level account item  | Photo management lives in Settings → Account. The duplicate menu action and dialog are removed; photo save, failure, restoration and removal use that single flow. |
 
-## PC-072 — chat retained legacy layout after the component migration
+### PC-072 — chat retained legacy layout after the component migration
 
 Owner report confirmed: preview.5 rendered only shared bubble-content and
 metadata wrappers. Legacy CSS still owned row widths, bubble padding/radius,
@@ -267,7 +500,7 @@ acceptance passed. Screenshot review caught and corrected a touch tooltip left
 over the conversation, with failing-before/passing-after phone coverage. Package
 acceptance/publication remain separate from updating the owner's installation.
 
-## 0.7.8-preview.4 candidate
+### 0.7.8-preview.4 candidate
 
 | ID     | Report                                             | Change                                                                                                                                                                                              |
 | ------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -278,7 +511,7 @@ acceptance/publication remain separate from updating the owner's installation.
 Publication is separate from upgrading the owner's installation. Verification
 limits and voice provenance are recorded in [the voice plan](VOICE_IMPLEMENTATION_PLAN.md).
 
-## 0.7.7 reliability and message motion
+### 0.7.7 reliability and message motion
 
 See the [implementation plan](AGENT_RELIABILITY_PLAN.md) for the retained baseline
 and verification limits. These changes require updating the installed plugin;
@@ -303,7 +536,7 @@ result. Final-package acceptance includes changed tool definitions and historica
 Python-runtime rollback, with current packaged web assets. Update checks do not
 run models or edit personas.
 
-## 0.7.6 setup and return-to-app corrections
+### 0.7.6 setup and return-to-app corrections
 
 | ID     | Report                                                             | Repair and verification                                                                                                                                                                                                                                     |
 | ------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -317,7 +550,7 @@ PC-057's standalone reaction fix is retained. An installed version and an open
 browser can lag a published release; update instructions now require checking
 the served version and reopening the browser once, without clearing login or data.
 
-## 0.7.5 review corrections
+### 0.7.5 review corrections
 
 | ID     | Report                                          | Repair and verification                                                                                                                                                                            |
 | ------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -330,9 +563,9 @@ scroll-context findings were repaired and reviewed again. CI retains synthetic
 UI screenshots on successful and failed runs for subsequent review. This does
 not establish owner acceptance or testing on a physical phone.
 
-## Owner corrections after 0.7.0
+### Owner corrections after 0.7.0
 
-### Mobile, activity and Connections — 0.7.2 candidate
+#### Mobile, activity and Connections — 0.7.2 candidate
 
 | ID     | Report                                                                   | Repair and verification                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -372,9 +605,9 @@ introduction are verified on 0.21.7; the older grant path needs separate repair.
 Verification and release status belong in [UI_RESET_WORKLOG.md](UI_RESET_WORKLOG.md).
 The owner's installed host and visual acceptance remain separate from local tests.
 
-## UI foundation reset — latest 16 October reports
+### UI foundation reset — latest 16 October reports
 
-### 0.7 production implementation
+#### 0.7 production implementation
 
 Historical claim from the 0.7.0 release: the reference shared a foundation with
 the app. The later owner report showed that this did not establish matching screens. The independent production review and its limits are recorded
@@ -404,7 +637,7 @@ do not establish all-device animation performance. The full matrix remains in th
 [review checklist](UI_RESET_REVIEW_CHECKLIST.md); no formal accessibility or platform
 certification is claimed. Owner visual acceptance after installation remains open.
 
-## Historical 16 October 2026 — implementation in the rejected 0.6.0 candidate
+### Historical 16 October 2026 — implementation in the rejected 0.6.0 candidate
 
 The owner authorized inline implementation after the Astra-high audit and plan.
 The shared system now covers the production screens. Automated validation is
@@ -441,13 +674,13 @@ Product terms are **Main Pebble** and **Crews**. Stable internal
 canonical histories and reporting are preserved. A published candidate and an
 owner-host update are separate checkpoints.
 
-## Additional avatar feedback — 16 October 2026
+### Additional avatar feedback — 16 October 2026
 
 | ID     | Report                                                                                                                                                                    | Status                                                                                                                                                                                                                                          |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PC-024 | Rest looking up/right, wake and follow the pointer over rows/details/settings, restore fluid eye/body motion from the demo, and avoid a permanent frozen completion pose. | Implemented in the shared app/lab renderer: seeded idle breathing/gaze, local eased hover/focus, one scheduler, visible-instance budgets, static reduced motion, completion → rest. Unit, app and dense-roster browser checks cover the change. |
 
-## Implemented in 0.5.0
+### Implemented in 0.5.0
 
 | ID     | Report                                                                                             | Required result                                                                                                                                                                                                                                                                                                                    | Status                                                                                                                                                                                                                                    |
 | ------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -470,7 +703,7 @@ membership, canonical history and profile assets need explicit handling before
 the operation is offered. Uncertain results require reconciliation; do not
 automatically replay deletion. No owner's agents have been deleted by this work.
 
-## Earlier implemented reports
+### Earlier implemented reports
 
 | ID     | Report                                                                                                                | Implementation                                                                                                                                                                           | Deployment status                                                                                             |
 | ------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -482,7 +715,7 @@ The 0.5.0 release is a development preview. No remote owner installation has bee
 updated by this work. Local evidence is recorded in
 [the 0.5.0 verification report](compatibility/preview-0.5.0-local.json).
 
-## 2026-10-25 — Device enrollment and inline requests
+### 2026-10-25 — Device enrollment and inline requests
 
 - Integrate the native enrollment implementation into the current combined plugin,
   preserving the separate Apple checkout. Verify QR → Connecting → native
@@ -493,7 +726,7 @@ updated by this work. Local evidence is recorded in
 - Release candidate: 0.7.14-preview.1. Owner-host installation is a separate
   upgrade after publication and package acceptance.
 
-### Background-photo transcript regression
+#### Background-photo transcript regression
 
 Reproduced the failed premise in SendProjection: an active user anchor does not
 prove every later stored assistant reply belongs to that live turn. The previous
@@ -504,7 +737,7 @@ in its pre-turn exclusion set and rejects stale queued rows from that prefix.
 Unit and production desktop/phone recovery checks cover multi-day history while
 background photo work is running. Exact owner trigger remains unobserved locally.
 
-### Native approval scope choices
+#### Native approval scope choices
 
 Direct tool approvals expose only the once/session/always/deny choices offered
 by the current native pending request. The bridge rechecks request identity and
@@ -514,7 +747,7 @@ deny, as required by the pinned Hermes room service. Agent-management proposals
 remain individually bound to their proposed change. Real-Hermes acceptance uses
 separate disposable profiles and the deterministic local model for both scopes.
 
-## Request discovery and typing responsiveness — 0.7.15-preview.1
+### Request discovery and typing responsiveness — 0.7.15-preview.1
 
 - Reproduced: one background request read failure replaced the composer with a
   false approval card. Known pending decisions now remain visible while the

@@ -5,10 +5,10 @@ installable plugin. It includes the web app, local administrator login and nativ
 integration, served through one owner-controlled address. All state stays on the
 owner's infrastructure; no vendor account, content store or relay is required.
 
-The combined-plugin candidate is **0.7.22-preview.11** (integration 0.7.22). This is a
-development preview, not production certification. A version in source does not
-mean its release is published or an owner's host was upgraded. See
-[implementation status](docs/IMPLEMENTATION_STATUS.md).
+This is a development preview, not production certification. [release.json](release.json)
+names the version in this source. `version.json` on a running app names the version
+it serves. The two can differ. See [implementation status](docs/IMPLEMENTATION_STATUS.md)
+for what is live and what is still open.
 
 ## Installation and first use
 
@@ -34,7 +34,7 @@ valid TLS and any local-network permission.
 ## Workspace features
 
 Existing-agent discovery/enrollment, native canonical chats, streaming, approvals,
-Stop, existing crews and bot-owned routine controls. A sectioned rail with pins, native previews and read state, crew participants, per-conversation drafts and scroll positions, and integrated details panels and responsive navigation. Native Hide/Unhide and owner-reviewed Delete update the roster automatically, including changes made outside the app. Crews and editable roles/reporting,
+Stop, group chats and bot-owned routine controls. A sidebar with sections, pins, native previews and read state, per-conversation drafts and scroll positions, integrated details and a phone home screen. Native Hide/Unhide and owner-reviewed Delete update the roster automatically, including changes made outside the app. Editable roles/reporting, Tasks,
 one starred Main Pebble, public-handle routing and saved appearances. A real
 `workspace_agents` plugin tool and bundled skill submit exact management proposals
 for owner review. The current Main Pebble can manage reporting and Instructions
@@ -57,16 +57,17 @@ Hermes or model requests. See the [avatar plan](docs/AVATAR_SYSTEM_PLAN.md).
 Direct pebble chats support private file pick/paste/drop and authenticated downloads in Files. On supported Linux Hermes hosts, the experimental native Computer viewer (disabled by default pending host acceptance) uses one-use tickets and native watch/control leases. It shares the host security boundary; it is not an isolated computer per pebble.
 
 Owner-local search covers visible native Bot Chat history, routines and supported
-sent-file text with explicit limits. Custom sections/Crews persist independently
-of profile roles; a Crew opens or reuses a real native room.
+sent-file text with explicit limits. Sections only organize the sidebar: moving a
+row never creates a chat or changes its members. A group chat is a real native room
+with members the owner picks.
 
 ## Interface work and owner reports
 
-The [UI standards](docs/UI_STANDARDS.md) are the current reference for product
-patterns and their decision log.
-
-The [interface implementation plan](docs/PEBBLE_CREW_UI_PLAN.md) records the
-Astra review and the completed conversation/UI implementation. The [bug and improvement list](docs/BUGS_AND_IMPROVEMENTS.md) tracks owner reports, acceptance criteria and release status.
+[DESIGN.md](DESIGN.md) is the source of truth for the design. The
+[UI standards](docs/UI_STANDARDS.md) hold the product patterns and their decision
+log. The [request log](docs/BUGS_AND_IMPROVEMENTS.md) has the state and evidence of
+each owner report. The [interface implementation plan](docs/PEBBLE_CREW_UI_PLAN.md)
+is an earlier record.
 
 ## Development
 
@@ -110,9 +111,8 @@ Source: [enterkey-io/pebble-crew](https://github.com/enterkey-io/pebble-crew).
 Native Mac/Windows/iOS clients are later applications using the same owner-side
 contracts; their frameworks have not been selected. Project website: [pebblecrew.com](https://pebblecrew.com).
 
-Live voice uses Hermes’s native OpenAI GPT-Live mode on the supported 0.21.7
-build. The owner can enter a key privately in chat and choose a voice per pebble,
-preview without a microphone, then start a continuous call. Keys remain in native
-Hermes storage; audio and bounded chat context go to OpenAI. Native agent tools,
-reasoning models, approvals and canonical Bot Chat remain authoritative. See
-[voice setup and verification limits](docs/VOICE_IMPLEMENTATION_PLAN.md).
+Voice calls need a supported Hermes build and the owner's own key for a voice
+provider. The owner enters the key privately in chat and chooses a voice per pebble.
+Keys remain in native Hermes storage; audio and the text needed for the call go to
+the chosen provider. Native agent tools, reasoning models, approvals and canonical
+Bot Chat remain authoritative. See [voice setup](docs/VOICE_SETUP.md).
