@@ -11,7 +11,7 @@ export const noChatPointerInVoice = {
     schema: [],
     messages: {
       pointer:
-        'Call turns are left out of the chat. Don’t send the owner there; name the voice transcript or ask the Pebble.',
+        'Call turns are left out of the chat. Don’t send the owner there; say to ask the Pebble.',
     },
   },
   create(context) {

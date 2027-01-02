@@ -25,7 +25,7 @@ it.each([
   "setError('Try again; your text chat is still available.')",
   "setError('Open the Pebble’s Bot Chat before calling')",
   "setError('Its reply will stay in chat.')",
-  "setError('It’s in the voice transcript until this call ends.')",
+  "setError('The answer is in the Pebble’s history.')",
   'const help = <p>It knows your recent chat.</p>',
 ])('allows %s', (code) => {
   expect(problems(code)).toEqual([]);
