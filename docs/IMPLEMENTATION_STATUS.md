@@ -12,7 +12,7 @@ Checked on 1 January 2027.
   [updates](UPDATES.md).
 - **Supported Hermes builds:** 0.21.0, 0.21.7 and two revisions of 0.23.5, all
   listed in `release.json`.
-- **Not released:** pull requests #121 to #131 are on `main` only. They change
+- **Not released:** pull requests from #121 on are on `main` only. So far they change
   tests, checks and dependencies, plus a small change to attachment uploads.
 - **Published packages:** GitHub Releases stop at v0.7.21-preview.1. Later versions
   were installed from the package that the release check verified.
