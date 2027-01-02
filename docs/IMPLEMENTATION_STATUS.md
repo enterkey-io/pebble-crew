@@ -11,28 +11,56 @@ Checked on 1 January 2027.
   not show which copy of the plugin a running Hermes process has loaded. See
   [updates](UPDATES.md).
 - **Supported Hermes builds:** 0.21.0, 0.21.7 and two revisions of 0.23.5, all
-  listed in `release.json`.
+  listed in `release.json`. Some features need a particular build. Voice calls are
+  not offered on 0.21.0. Only 0.21.7 can share a Codex login with a new pebble or
+  turn on the experimental Computer viewer.
 - **Not released:** pull requests from #121 on are on `main` only. So far they change
   tests, checks and dependencies, plus a small change to attachment uploads.
-- **Published packages:** GitHub Releases stop at v0.7.21-preview.1. Later versions
-  were installed from the package that the release check verified.
+- **Packages:** GitHub Releases stop at v0.7.21-preview.1. For 0.7.25-preview.85, the
+  page the live app serves, with its 10 script and style files, is identical to the
+  package its release check verified. That check began on 13 December 2026 (#72).
+  0.7.22-preview.60 was installed privately before it existed. This page makes no
+  claim about how other versions were installed.
 
 The [request log](BUGS_AND_IMPROVEMENTS.md) has the state and evidence of every
 owner request. [DESIGN.md](../DESIGN.md) describes the current design.
 
 ## What is live
 
-- Sections and explicit group chats. They replaced Crews.
+The main features, not a full list:
+
+- Sections and explicit group chats. They replaced Crews. The owner or an agent can
+  create a group from a chosen list of members.
 - The redesign: phone home with chats pushed over it, swipe navigation, desktop
   sidebar, search palette, grouped settings and pebble details.
 - Recent-first history, and recovery that keeps drafts and open screens.
 - Approval and question cards in the chat, and approval scopes.
-- Tasks with an off switch, Plans/goals, and the org chart.
-- Files, photos, video and documents in chat.
-- Voice calls and dictation. See [voice setup](VOICE_SETUP.md).
-- Device enrollment.
+- Tasks with an off switch, and the org chart.
+- Plans and project goals, written for pebbles and boards. Goals for Crews ended
+  with Crews: old links are archived and new ones are refused.
+- Proactive setup: an optional routine the owner reviews before it is saved.
+- Sending files in direct chats. Photos, video and documents from agents open in chat.
+- Message alerts on each device.
+- Linking a native device from Settings. No native app is in this repository.
 
-Video calls were removed in 0.7.22-preview.61 (#33).
+### Voice
+
+[Voice setup](VOICE_SETUP.md) is partly out of date. These are the current facts:
+
+- **OpenAI and Grok** hold a live spoken call and hand work to the pebble.
+- **ElevenLabs** transcribes the microphone and reads the pebble's own Hermes reply
+  aloud.
+- **Keys:** a voice key already saved in Hermes can be reused. Otherwise the owner
+  enters one privately in chat.
+- **Dictation** appears only in Safari, where Apple's built-in speech recognition is
+  available. Other browsers do not offer it.
+- **Not verified:** calls with a configured provider on a real iPhone.
+
+### Video calls
+
+The app stopped offering video calls in 0.7.22-preview.61 (#33). Saved video calls
+show as “Call ended”. The bridge still has the video-call operations, including
+starting a call.
 
 ## Test record
 
@@ -50,18 +78,23 @@ run that finished.
 | [Earlier full suite](https://github.com/enterkey-io/pebble-crew/actions/runs/50964505887): iPhone-sized WebKit                                  | Failed: 334 passed, 16 skipped, 2 failed (`message-focus.spec.ts`, `message-motion.spec.ts`).                      |
 
 So no complete phone-suite pass is on record for the live code. No native suite
-runs on Hermes 0.23.5; unit tests cover it (`test/plugin/test_hermes_0235.py`).
-These browsers are simulations, not a real iPhone.
+runs on Hermes 0.23.5; only unit tests exercise that build's support
+(`test/plugin/test_hermes_0235.py`). These browsers are simulations, not a real
+iPhone.
 
 ## Still open
 
-- Every real-iPhone check in the
-  [request log](BUGS_AND_IMPROVEMENTS.md#checks-only-a-real-iphone-can-settle).
+- Every check in the
+  [real-iPhone list](BUGS_AND_IMPROVEMENTS.md#checks-only-a-real-iphone-can-settle).
 - Creating a pebble with a shared Codex login on Hermes 0.23.5 (PC-127).
-- The Computer viewer is off by default and supports Hermes 0.21.7 only (PC-019).
+- The Computer viewer (PC-019).
 - A manual screen-reader and device review (PC-023).
+- Three requests whose state could not be verified: PC-051, PC-140 and PC-151.
 - The list “Still required before the full plan is complete” at the end of the
-  history below. Its items were not checked again for this summary.
+  history below. It was not checked again, and its first item is partly out of date:
+  it lists OAuth model grants as missing, but the shared Codex login has worked on
+  Hermes 0.21.7 since #9. It is refused on 0.21.0 and, by reading the code, on both
+  0.23.5 revisions. This page makes no claim about other OAuth or credential-pool grants.
 
 ## History
 

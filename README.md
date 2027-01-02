@@ -42,7 +42,8 @@ directly: it asks before unsolicited changes, while an owner request already
 authorizes its requested change. Models cannot self-approve unrelated privileges.
 
 New agent creation uses a fresh native profile/persona and an explicit selected
-primary API-key/custom-provider grant, with minimal reviewed toolsets. Unsupported
+primary API-key/custom-provider grant, with minimal reviewed toolsets. Hermes 0.21.7
+can also share its Codex login with the new agent. Unsupported
 model authorization stays unavailable/partial rather than copying all credentials.
 Connections reuse native inventory/catalog, supported setup/authentication, native
 OAuth/PKCE and individual tool selection. Configuration and successful discovery
@@ -54,12 +55,12 @@ independently validated/re-encoded before native Hermes asset storage. The isola
 `/avatar-lab.html` remains available for motion/performance experiments without any
 Hermes or model requests. See the [avatar plan](docs/AVATAR_SYSTEM_PLAN.md).
 
-Direct pebble chats support private file pick/paste/drop and authenticated downloads in Files. On supported Linux Hermes hosts, the experimental native Computer viewer (disabled by default pending host acceptance) uses one-use tickets and native watch/control leases. It shares the host security boundary; it is not an isolated computer per pebble.
+Direct pebble chats support private file pick/paste/drop and authenticated downloads in Files. On Linux hosts with Hermes 0.21.7, the experimental native Computer viewer (disabled by default pending host acceptance) uses one-use tickets and native watch/control leases. It shares the host security boundary; it is not an isolated computer per pebble.
 
 Owner-local search covers visible native Bot Chat history, routines and supported
 sent-file text with explicit limits. Sections only organize the sidebar: moving a
 row never creates a chat or changes its members. A group chat is a real native room
-with members the owner picks.
+with an explicit list of members, created by the owner or by an agent.
 
 ## Interface work and owner reports
 
@@ -111,8 +112,8 @@ Source: [enterkey-io/pebble-crew](https://github.com/enterkey-io/pebble-crew).
 Native Mac/Windows/iOS clients are later applications using the same owner-side
 contracts; their frameworks have not been selected. Project website: [pebblecrew.com](https://pebblecrew.com).
 
-Voice calls need a supported Hermes build and the owner's own key for a voice
-provider. The owner enters the key privately in chat and chooses a voice per pebble.
+Voice calls need a supported Hermes build and a key for a voice provider. A key
+already saved in Hermes can be reused, or the owner enters one privately in chat.
 Keys remain in native Hermes storage; audio and the text needed for the call go to
-the chosen provider. Native agent tools, reasoning models, approvals and canonical
-Bot Chat remain authoritative. See [voice setup](docs/VOICE_SETUP.md).
+the chosen provider. Agent work, tools and approvals stay with Hermes. See
+[what voice does today](docs/IMPLEMENTATION_STATUS.md#voice).
