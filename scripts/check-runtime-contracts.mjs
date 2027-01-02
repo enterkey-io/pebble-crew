@@ -46,29 +46,9 @@ else {
       errors.push(`${socket} is missing from the owner content security policy.`);
 }
 
-const plugin = 'plugins/bot-web';
-const nativeCall = (method) => new RegExp(`\\.call\\(\\s*['"]${method.replaceAll('.', '\\.')}['"]`);
-let creations = 0;
-for (const entry of readdirSync(plugin, { recursive: true }).filter((name) => /\.py$/.test(name))) {
-  const code = readFileSync(join(plugin, entry), 'utf8').replace(/^\s*#.*$/gm, '');
-  for (const block of code.split(/^(?=(?:async )?def |class )/m)) {
-    const created = block.search(nativeCall('profiles.create'));
-    if (created < 0) continue;
-    creations++;
-    const ready = block.search(nativeCall('bot_web.runtime.ready'));
-    if (ready < 0 || ready > created)
-      errors.push(
-        `${join(plugin, entry)} creates a profile before bot_web.runtime.ready. A failed download would leave it half made.`,
-      );
-  }
-}
-if (!creations) errors.push('The plugin must create profiles through a native call.');
-
 if (errors.length) {
   errors.forEach((error) => console.error('Runtime contract: ' + error));
   process.exitCode = 1;
 } else {
-  console.log(
-    'Runtime contracts passed: catalog operations, owner sockets and downloads before creation.',
-  );
+  console.log('Runtime contracts passed: catalog operations and owner sockets.');
 }

@@ -14,6 +14,8 @@ export type ChatBot = {
   id?: string;
   preview?: string;
   hidden?: boolean;
+  /** Its profile exists, but its setup still has to be finished. */
+  unfinished?: boolean;
 };
 export function PebbleAvatar({
   bot,

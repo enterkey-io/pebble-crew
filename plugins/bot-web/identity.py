@@ -116,15 +116,21 @@ async def invoke(service, operation, params, state, profiles):
             raise NativeError('Photo save could not be confirmed')
     elif look['kind'] == 'photo' and not (await service.ops.gateway.call('profiles.get_asset', {'name': profile, 'asset': 'avatar'})).get('found'):
         raise InvalidOperation('Choose a photo first')
-    if operation == 'agent.onboard':
-        await service.ops.gateway.call('bot_web.runtime.prepare', {'profile': profile})
-        await service.ops.enable_existing(profile)
-    await service.mirror(profile, {'title': name, 'workspaceNameConfigured': True, 'workspaceHandle': handle, 'workspaceAppearance': look, 'workspaceRole': role, 'description': role['description'],
-        **({'hidden': False} if operation == 'agent.onboard' else {})})
-    bot.update(appearance=look, role=role)
-    if operation == 'agent.onboard':
-        bot.update(enrolled=True, role=role)
-    service.store.save(state, state['revision'])
-    if operation == 'agent.onboard':
-        service.store.resolve_creation(profile, bot['id'])
-    return {'state': 'completed', 'profile': profile}
+    async def save():
+        if operation == 'agent.onboard':
+            await service.ops.gateway.call('bot_web.runtime.prepare', {'profile': profile})
+            await service.ops.enable_existing(profile)
+        await service.mirror(profile, {'title': name, 'workspaceNameConfigured': True, 'workspaceHandle': handle, 'workspaceAppearance': look, 'workspaceRole': role, 'description': role['description'],
+            **({'hidden': False} if operation == 'agent.onboard' else {})})
+        bot.update(appearance=look, role=role)
+        if operation == 'agent.onboard':
+            bot['enrolled'] = True
+        service.store.save(state, state['revision'])
+        return {'state': 'completed', 'profile': profile}
+    if operation != 'agent.onboard':
+        return await save()
+    from .creation import Unfinished, finish
+    try:
+        return await finish(service, profile, bot['id'], save)
+    except Unfinished as error:
+        return {'state': 'partial', 'profile': profile, 'error': str(error)}

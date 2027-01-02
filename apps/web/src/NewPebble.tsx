@@ -49,10 +49,13 @@ export function NewPebble({
   onClose,
   onDone,
   onDirtyChange,
+  finish,
 }: {
   client: SessionClient;
   state: WorkspaceState;
   connected: boolean;
+  /** Opens on finishing this profile's setup. */
+  finish?: string | undefined;
   onClose: () => void;
   onDone: (profile?: string, introduce?: boolean) => Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
@@ -68,7 +71,9 @@ export function NewPebble({
     },
     [onDirtyChange],
   );
-  const [step, setStep] = useState<Step>({ kind: 'choose' });
+  const [step, setStep] = useState<Step>(
+    finish ? { kind: 'configure', profile: finish } : { kind: 'choose' },
+  );
   const [edit, dispatch] = useReducer(profileReducer, undefined, () =>
     profileSession(emptyProfile()),
   );
@@ -152,7 +157,19 @@ export function NewPebble({
       setError(profileWriteError(result));
       return;
     }
+    if (result.value.state === 'partial') {
+      setError(result.value.message);
+      return;
+    }
     await onDone(target.profile, introduce);
+  }
+  /** Keeps a pebble that exists but is not set up, with what stopped it. */
+  function keepUnfinished(saved: Row) {
+    const receipt = saved.result as Row | undefined;
+    if (saved.state !== 'partial' || typeof receipt?.id !== 'string') return false;
+    setCreatedIdentity(creationIdentity(saved));
+    setError(String(receipt.error));
+    return true;
   }
   function creationIdentity(completed: Row) {
     const receipt = completed.result as Row | undefined;
@@ -178,6 +195,7 @@ export function NewPebble({
         saved = { ...saved, ...(await domain.decide(saved, decision, undefined, review)) };
       setRequestIssue(undefined);
       setRequest(saved);
+      if (keepUnfinished(saved)) return;
       if (saved.state === 'completed') await finishProfile(creationIdentity(saved));
     } catch (e) {
       setRequestIssue('The decision could not be confirmed. Check status before trying again.');
@@ -229,11 +247,14 @@ export function NewPebble({
         deciding = false;
         setRequestIssue(undefined);
         setRequest({ ...exact, ...approved });
-        if (approved.state !== 'completed') {
-          // The request card shows this outcome, with the decision that is still open.
-          if (typeof approved.result?.error === 'string') return;
-          throw new Error('Creation needs review before another attempt.');
-        }
+        if (keepUnfinished(approved)) return;
+        if (approved.state !== 'completed')
+          throw new Error(
+            String(
+              (approved.result as Row | undefined)?.error ??
+                'Creation needs review before another attempt.',
+            ),
+          );
         target = creationIdentity(approved);
         setCreatedIdentity(target);
       }
@@ -252,7 +273,9 @@ export function NewPebble({
       : step.kind === 'existing'
         ? 'Choose a Hermes agent'
         : step.kind === 'configure'
-          ? 'Add your agent'
+          ? state.bots.some((bot) => bot.profile === step.profile && bot.unfinished)
+            ? 'Finish setup'
+            : 'Add your agent'
           : 'Create a pebble';
   usePageTitle(title);
   return (
@@ -332,7 +355,6 @@ export function NewPebble({
                 <RequestReview
                   client={client}
                   request={request}
-                  compactResolved
                   decisionIssue={requestIssue}
                   busy={busy}
                   onDecision={(approve, _confirmation, context) =>

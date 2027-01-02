@@ -24,6 +24,7 @@ export function RequestReview({
   targetName,
   decisionIssue,
   onCheck,
+  onFinish,
   client,
   draft,
   onDraft,
@@ -39,6 +40,8 @@ export function RequestReview({
   targetName?: string | undefined;
   decisionIssue?: string | undefined;
   onCheck?: (() => void) | undefined;
+  /** Set when this request's pebble exists and only its setup is missing. */
+  onFinish?: (() => void) | undefined;
 }) {
   const [local, setLocal] = useState<RequestReviewDraft>({
     confirmation: '',
@@ -195,9 +198,6 @@ export function RequestReview({
                 : 'Returns it to the sidebar.'}
             </p>
           )}
-          {Boolean(result.reason || result.error) && (
-            <p role="status">{String(result.reason ?? result.error)}</p>
-          )}
           {compactPending ? (
             <CollapsibleContent className="space-y-3">{fields}</CollapsibleContent>
           ) : (
@@ -207,6 +207,9 @@ export function RequestReview({
             <p role="status">
               This request is no longer available. Ask the pebble for a new request.
             </p>
+          )}
+          {Boolean(result.reason || result.error) && (
+            <p role="status">{String(result.reason ?? result.error)}</p>
           )}
           {client && r.state === 'pending' && review?.kind === 'ready' && review.legacy && (
             <div className="space-y-2 text-sm text-muted-foreground">
@@ -306,9 +309,9 @@ export function RequestReview({
             type="button"
             variant="secondary"
             disabled={busy}
-            onClick={deleting ? onInspect : onCheck}
+            onClick={onFinish ?? (deleting ? onInspect : onCheck)}
           >
-            Check outcome
+            {onFinish ? 'Finish setup' : 'Check outcome'}
           </Button>
         )}
       </ApprovalSurface>

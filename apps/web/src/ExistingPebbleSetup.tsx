@@ -117,6 +117,10 @@ export function ExistingPebbleSetup({
         setError(profileWriteError(result));
         return;
       }
+      if (result.value.state === 'partial') {
+        setError(result.value.message);
+        return;
+      }
       await onDone(profile, introduce);
     } catch {
       setError('Could not finish adding this agent. Reopen it to review the saved profile.');
@@ -192,7 +196,7 @@ export function ExistingPebbleSetup({
             avatarBusy
           }
         >
-          Add pebble
+          {bot?.unfinished ? 'Finish setup' : 'Add pebble'}
         </Button>
       </footer>
     </Form>

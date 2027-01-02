@@ -90,6 +90,7 @@ function decodeBot(value: unknown) {
     ...optional(data, 'pin_configured', boolean),
     ...optional(data, 'unread', boolean),
     ...optional(data, 'deleted', boolean),
+    ...optional(data, 'unfinished', boolean),
     ...optional(data, 'preview', (v) => text(v, 500)),
     ...optional(data, 'cursor', counter),
     ...optional(data, 'read_cursor', counter),

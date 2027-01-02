@@ -29,11 +29,20 @@ export type WriteOutcome<T> =
   | { kind: 'uncertain'; evidence: { code: ErrorCode } };
 
 type ProfileReceipt = { state: 'completed'; profile: string };
+/** The pebble exists and its setup can be finished later; the message says what stopped it. */
+type SetupReceipt = ProfileReceipt | { state: 'partial'; message: string };
 function profileReceipt(value: unknown, profile: string): ProfileReceipt {
   const data = record(value);
   if (data.state !== 'completed' || data.profile !== profile)
     throw new ClientError('INVALID_RESPONSE');
   return { state: 'completed', profile };
+}
+function setupReceipt(value: unknown, profile: string): SetupReceipt {
+  const data = record(value);
+  if (data.state !== 'partial') return profileReceipt(value, profile);
+  if (data.profile !== profile || typeof data.error !== 'string')
+    throw new ClientError('INVALID_RESPONSE');
+  return { state: 'partial', message: data.error };
 }
 function roleReceipt(value: unknown, profile: string) {
   const data = record(value);
@@ -170,12 +179,12 @@ export class WorkspaceDomain {
     });
   }
 
-  onboardExisting(edit: ProfileEdit): Promise<WriteOutcome<ProfileReceipt>> {
-    return this.saveProfile('agent.onboard', edit);
+  onboardExisting(edit: ProfileEdit): Promise<WriteOutcome<SetupReceipt>> {
+    return this.saveProfile('agent.onboard', edit, setupReceipt);
   }
 
   updateProfile(edit: ProfileEdit): Promise<WriteOutcome<ProfileReceipt>> {
-    return this.saveProfile('bots.profile.update', edit);
+    return this.saveProfile('bots.profile.update', edit, profileReceipt);
   }
 
   updateRoleAssignment(edit: RoleAssignmentEdit) {
@@ -193,9 +202,13 @@ export class WorkspaceDomain {
     );
   }
 
-  private saveProfile(operation: 'agent.onboard' | 'bots.profile.update', edit: ProfileEdit) {
+  private saveProfile<T>(
+    operation: 'agent.onboard' | 'bots.profile.update',
+    edit: ProfileEdit,
+    receipt: (value: unknown, profile: string) => T,
+  ) {
     return write(async () =>
-      profileReceipt(
+      receipt(
         await this.bridge.invoke(operation, {
           profile: edit.target.profile,
           id: edit.target.id,

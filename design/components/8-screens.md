@@ -37,7 +37,7 @@
 
 - **Source:** `apps/web/src/NewPebble.tsx`, `apps/web/src/FirstRun.tsx`, `apps/web/src/WorkspaceSetup.tsx`, `apps/web/src/ExistingPebbleSetup.tsx`
 - **Anatomy:** a choice between Create new and Add existing, each with one factual line, then profile fields, role and reporting, a model, and Create. First run adds owner sign-in and the Main pebble.
-- **States:** choosing, editing, creating (progress), created (opens the chat), failed (fields kept), and a draft kept until it's discarded.
+- **States:** choosing, editing, creating (progress), created (opens the chat), failed (fields kept), unfinished (the pebble exists; Finish setup completes it), and a draft kept until it's discarded.
 - **Light and dark:** a sheet or dialog with grouped fields.
 - **Phone and desktop:** a sheet on phone, a dialog on desktop.
 - **Motion:** steps push with `smooth`.

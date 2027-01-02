@@ -220,8 +220,7 @@ export function useManagementRequests({
       );
       if (current.current.client !== connection || current.current.scope !== workspaceId) return;
       apply(request, receipt);
-      // Nothing ran, so the same request can be approved again without another status check.
-      if (receipt.state === 'pending' && receipt.result?.code !== 'RUNTIME_UNAVAILABLE')
+      if (receipt.state === 'pending')
         setIssue(
           request,
           typeof receipt.result?.error === 'string'

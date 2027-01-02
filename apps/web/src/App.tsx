@@ -504,6 +504,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
         }
       }
     },
+    onFinish: (profile) => navigate(() => addPebble(profile)),
   });
   const questionCards = useQuestionCards({
     client: client?.supportsQuestions ? client : undefined,
@@ -618,6 +619,13 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   }, [nav, phone]);
   const closeReview = useCallback(() => setReview(undefined), []);
   const [pickingAgents, setPickingAgents] = useState(false);
+  const [finishing, setFinishing] = useState<string>();
+  /** Opens New pebble, or finishing the setup of a pebble that already exists. */
+  function addPebble(finish?: string) {
+    setFinishing(finish);
+    setPickingAgents(true);
+    setSettings(false);
+  }
   const followLiveText = useCallback(() => {
     if (
       !pickingAgents &&
@@ -1702,7 +1710,9 @@ export function App({ owner }: { owner?: OwnerConnection }) {
   ): Promise<'opened' | 'unavailable' | 'recovering' | 'superseded'> {
     if (!client || !connectionAvailable) return 'unavailable';
     if (!bot.canonical) {
-      if (!restore) setUnavailableChat(bot.name);
+      if (restore) return 'unavailable';
+      if (bot.unfinished) addPebble(bot.profile);
+      else setUnavailableChat(bot.name);
       return 'unavailable';
     }
     rememberScroll();
@@ -2669,12 +2679,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
           void loadRoster(client, true).catch(fail);
         })
       }
-      onAdd={() =>
-        navigate(() => {
-          setPickingAgents(true);
-          setSettings(false);
-        })
-      }
+      onAdd={() => navigate(() => addPebble())}
       onOrgChart={openOrgChart}
       onSettings={() =>
         navigate(() => {
@@ -3319,7 +3324,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
                                 {streamState !== 'live' ? 'Connecting…' : 'Choose a conversation'}
                               </h2>
                               {streamState === 'live' && !bots.length && (
-                                <Button variant="secondary" onClick={() => setPickingAgents(true)}>
+                                <Button variant="secondary" onClick={() => addPebble()}>
                                   Add existing agents
                                 </Button>
                               )}
@@ -3693,6 +3698,7 @@ export function App({ owner }: { owner?: OwnerConnection }) {
               <Suspense fallback={<LoadingBar active label="Loading pebble setup" />}>
                 <NewPebble
                   client={client}
+                  finish={finishing}
                   state={workspace!}
                   onDirtyChange={onDirtyChange}
                   connected={connectionAvailable}
