@@ -2,9 +2,9 @@
 
 Planning baseline: 2026-10-17; Pebble Crew `4b511af6ae6c681a214eb67731266dc36947da46`; Hermes `af0cd4df34c73e41bcfcfa46c4081d1d83bdc81a` (0.21.7). Implementation follows this baseline; the candidate scope and remaining acceptance limits are recorded below. [Assessment and pinned sources](VOICE_FEASIBILITY.md).
 
-First use includes [in-chat setup, private credential capture and voice selection](VOICE_SETUP.md).
+First use includes [in-chat setup, private credential capture and voice selection](VOICE_SETUP.md#history-october-2026-research).
 Reuse Hermes's native secret-request mechanism. A missing key must open guided
-setup, not end at an error. The same document records Grok live voice as an
+setup, not end at an error. The same research records Grok live voice as an
 optional additional adapter; it is not included in Hermes's inspected live code.
 
 ## 1. Reuse boundary and compatibility
