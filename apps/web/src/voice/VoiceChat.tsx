@@ -348,12 +348,10 @@ export const VoiceChat = forwardRef<
                   : 'That finished, but its answer could not be read here. Say so briefly. The owner can ask what the answer was; do not run the request again.',
               );
           } catch {
+            // These alerts stay up while later turns arrive, so none of them may rest on
+            // "this" turn or on what the capped transcript still holds.
             if (generation.current === epoch)
-              setError(
-                typeof result.assistant_text === 'string' && result.assistant_text.trim()
-                  ? 'Voice could not read the reply. It’s in the voice transcript until this call ends.'
-                  : `Voice could not read the reply. Ask ${agentName} for it.`,
-              );
+              setError(`Voice could not read a reply. Ask ${agentName} for it.`);
           }
           return;
         }
@@ -366,7 +364,7 @@ export const VoiceChat = forwardRef<
             'That request could not be finished. Say so briefly. Some of it may have run, so find out what happened before running it again.',
           );
           setError(
-            `Hermes could not finish this turn. Ask ${agentName} what ran before repeating it.`,
+            `Hermes could not finish a spoken request. Ask ${agentName} what ran before repeating it.`,
           );
           return;
         }
@@ -382,7 +380,7 @@ export const VoiceChat = forwardRef<
       );
       if (generation.current === epoch && mounted.current)
         setError(
-          `Hermes could not confirm the spoken reply. Ask ${agentName} whether it ran before repeating it.`,
+          `Hermes could not confirm a spoken request. Ask ${agentName} whether it ran before repeating it.`,
         );
     } finally {
       if (generation.current === epoch) active.current = false;

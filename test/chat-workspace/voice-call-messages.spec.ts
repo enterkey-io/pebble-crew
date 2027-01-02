@@ -102,16 +102,15 @@ const failureNote = {
   text: 'Your request was not processed.',
 };
 
-test('what a call says about a turn sends the owner somewhere they can find it', async ({
-  page,
-  context,
-}, info) => {
-  const { submitted } = await callFixture(context, page, 'elevenlabs', [
-    { status: ready('The report is ready.') },
-    { status: { state: 'failed' }, left: [failureNote] },
-    { status: { state: 'uncertain' } },
-    { status: ready() },
-  ]);
+/** A started ElevenLabs call. `say` is one thing the owner says, submitted as a turn. */
+async function spokenCall(
+  context: BrowserContext,
+  page: Page,
+  turns: Turn[],
+  /** Whether the nth request for a reply's audio gets audio. */
+  plays: (request: number) => boolean = () => false,
+) {
+  const { submitted } = await callFixture(context, page, 'elevenlabs', turns);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'mediaDevices', {
       value: {
@@ -143,8 +142,11 @@ test('what a call says about a turn sends the owner somewhere they can find it',
       route.send(JSON.stringify({ message_type: 'session_started' }));
     },
   );
+  let speechRequests = 0;
   await page.route('**/v1/voice/speech', (route) =>
-    route.fulfill({ status: 400, json: { code: 'ELEVEN_SPEECH_UNAVAILABLE' } }),
+    plays(++speechRequests)
+      ? route.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(4800) })
+      : route.fulfill({ status: 400, json: { code: 'ELEVEN_SPEECH_UNAVAILABLE' } }),
   );
   await openApp(page);
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
@@ -162,19 +164,30 @@ test('what a call says about a turn sends the owner somewhere they can find it',
     await expect.poll(() => submitted.length).toBe(turn);
   };
   const surface = page.locator('[data-slot="voice-call-surface"]');
-  const alert = surface.getByRole('alert');
-  const log = page.getByRole('log');
+  return {
+    say,
+    alert: surface.getByRole('alert'),
+    transcript: page.getByRole('region', { name: 'Voice transcript' }),
+    log: page.getByRole('log'),
+  };
+}
+
+test('what a call says about a turn sends the owner somewhere they can find it', async ({
+  page,
+  context,
+}, info) => {
+  const { say, alert, transcript, log } = await spokenCall(context, page, [
+    { status: ready('The report is ready.') },
+    { status: { state: 'failed' }, left: [failureNote] },
+    { status: { state: 'uncertain' } },
+    { status: ready() },
+  ]);
   const settled = async (name: string) =>
     page.screenshot({ path: info.outputPath(`${name}.png`), animations: 'disabled' });
 
   await say('Check the report.');
-  await expect
-    .soft(alert)
-    .toHaveText(
-      'Voice could not read the reply. It’s in the voice transcript until this call ends.',
-    );
+  await expect.soft(alert).toHaveText('Voice could not read a reply. Ask Arlo for it.');
   await page.getByRole('button', { name: 'Show voice transcript' }).click();
-  const transcript = page.getByRole('region', { name: 'Voice transcript' });
   await expect(transcript).toContainText('The report is ready.');
   await expect(log).not.toContainText('The report is ready.');
   await settled('reply-not-read');
@@ -182,7 +195,7 @@ test('what a call says about a turn sends the owner somewhere they can find it',
   await say('Send the summary.');
   await expect
     .soft(alert)
-    .toHaveText('Hermes could not finish this turn. Ask Arlo what ran before repeating it.');
+    .toHaveText('Hermes could not finish a spoken request. Ask Arlo what ran before repeating it.');
   await expect(log).toContainText('Your request was not processed.');
   await settled('turn-failed');
 
@@ -190,12 +203,12 @@ test('what a call says about a turn sends the owner somewhere they can find it',
   await expect
     .soft(alert)
     .toHaveText(
-      'Hermes could not confirm the spoken reply. Ask Arlo whether it ran before repeating it.',
+      'Hermes could not confirm a spoken request. Ask Arlo whether it ran before repeating it.',
     );
   await settled('turn-unconfirmed');
 
   await say('Read the notes.');
-  await expect.soft(alert).toHaveText('Voice could not read the reply. Ask Arlo for it.');
+  await expect.soft(alert).toHaveText('Voice could not read a reply. Ask Arlo for it.');
   await settled('reply-without-text');
 
   await page.getByRole('button', { name: 'Stop voice call' }).click();
@@ -204,6 +217,60 @@ test('what a call says about a turn sends the owner somewhere they can find it',
   await expect(log.getByText('Voice call ended', { exact: true })).toBeVisible();
   await expect(log).not.toContainText('The report is ready.');
   await settled('after-reload');
+});
+
+test('the message about an unread reply stays true after the transcript drops the reply', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(150_000);
+  // The transcript keeps 40 entries, and each turn adds what was said and its reply.
+  const later = Array.from({ length: 20 }, (_, index) => `Answer number ${index + 1}.`);
+  const { say, alert, transcript } = await spokenCall(
+    context,
+    page,
+    [{ status: ready('The report is ready.') }, ...later.map((text) => ({ status: ready(text) }))],
+    (request) => request > 1,
+  );
+  await say('Check the report.');
+  await expect(alert).toBeVisible();
+  await page.getByRole('button', { name: 'Show voice transcript' }).click();
+  await expect(transcript).toContainText('The report is ready.');
+  for (const text of later) {
+    await say(`Question for ${text}`);
+    await expect(transcript).toContainText(text);
+  }
+  await expect(transcript).not.toContainText('The report is ready.');
+  await expect(alert).toHaveText('Voice could not read a reply. Ask Arlo for it.');
+});
+
+test('a warning about an earlier request stays true after a later turn succeeds', async ({
+  page,
+  context,
+}) => {
+  const { say, alert, transcript } = await spokenCall(
+    context,
+    page,
+    [
+      { status: { state: 'failed' } },
+      { status: ready('Sent.') },
+      { status: { state: 'uncertain' } },
+      { status: ready('Noted.') },
+    ],
+    () => true,
+  );
+  await page.getByRole('button', { name: 'Show voice transcript' }).click();
+  for (const [request, reply, warning] of [
+    ['Send the summary.', 'Sent.', 'finish a spoken request. Ask Arlo what ran'],
+    ['Book the room.', 'Noted.', 'confirm a spoken request. Ask Arlo whether it ran'],
+  ]) {
+    await say(request!);
+    await expect.soft(alert).toContainText(warning!);
+    await say('Something else.');
+    await expect(transcript).toContainText(reply!);
+    // The earlier request may still have done part of its work, so the warning stays.
+    await expect.soft(alert).toContainText(warning!);
+  }
 });
 
 test('a live voice model is never told that a call turn is in the chat', async ({
