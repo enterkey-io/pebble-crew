@@ -37,11 +37,11 @@
 
 - **Source:** `apps/web/src/NewPebble.tsx`, `apps/web/src/FirstRun.tsx`, `apps/web/src/WorkspaceSetup.tsx`, `apps/web/src/ExistingPebbleSetup.tsx`
 - **Anatomy:** a choice between Create new and Add existing, each with one factual line, then profile fields, role and reporting, a model, and Create. First run adds owner sign-in and the Main pebble.
-- **States:** choosing, editing, creating (progress), created (opens the chat), failed (fields kept), and a draft kept until it's discarded.
+- **States:** choosing, editing, creating (progress), created (opens the chat), failed (fields kept), a draft kept until it's discarded, and blocked by the model: Create is disabled and the reason sits as muted text directly above the footer. While a phone keyboard is open the reason is out of sight, so the focused field has room.
 - **Light and dark:** a sheet or dialog with grouped fields.
 - **Phone and desktop:** a sheet on phone, a dialog on desktop.
 - **Motion:** steps push with `smooth`.
-- **Do:** show progress only for real steps.
+- **Do:** show progress only for real steps, and say why Create is off without opening anything.
 - **Don't:** promise setup before the server confirms it.
 
 ## Tasks board {#tasks-board}
