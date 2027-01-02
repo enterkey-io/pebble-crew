@@ -103,7 +103,7 @@ def explain(error):
     if isinstance(error, Unfinished):
         return str(error)
     if isinstance(error, NativeError) and isinstance(error.__cause__, TimeoutError):
-        return 'Hermes is still preparing this pebble. Finish setup in a few minutes.'
+        return 'Hermes has not answered yet and may still be preparing this pebble. Finish setup in a few minutes.'
     if isinstance(error, NativeError) and error.native_code == DOWNLOAD_FAILED:
         return 'Hermes could not download what this pebble needs. Check the connection of the computer Hermes runs on, then finish setup.'
     return 'This pebble exists, but its setup did not finish. You can finish setup.'

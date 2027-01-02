@@ -334,7 +334,7 @@ class UnfinishedCreationTests(unittest.IsolatedAsyncioTestCase):
     async def test_the_owner_reads_what_is_known_about_the_failure(self):
         slow = NativeError('synthetic')
         slow.__cause__ = TimeoutError()
-        for failure, said, unsaid in ((slow, 'still preparing', 'connection'),
+        for failure, said, unsaid in ((slow, 'may still be preparing', 'connection'),
                                       (NativeError('synthetic', native_code=5083), 'could not download', 'still'),
                                       (NativeError('synthetic', native_code=5069), 'did not finish', 'connection')):
             with self.subTest(said=said):

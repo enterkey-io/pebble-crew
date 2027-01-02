@@ -62,7 +62,7 @@ async def verify(home, network):
         for _ in range(8):
             if outcome['state'] == 'completed':
                 return
-            assert outcome['state'] == 'partial' and 'still preparing' in outcome['error'], outcome
+            assert outcome['state'] == 'partial' and 'may still be preparing' in outcome['error'], outcome
             outcome = await finish(name, identity)
         raise AssertionError('The download never finished')
 
