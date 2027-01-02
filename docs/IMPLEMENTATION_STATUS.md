@@ -17,7 +17,7 @@ Checked on 1 January 2027.
 - **Not released:** pull requests from #121 on are on `main` only. So far they change
   tests, checks and dependencies, plus a small change to attachment uploads.
 - **Packages:** GitHub Releases stop at v0.7.21-preview.1. For 0.7.25-preview.85, the
-  page the live app serves, with its 10 script and style files, is identical to the
+  page the live app serves, with its 11 script and style files, is identical to the
   package its release check verified. That check began on 13 December 2026 (#72).
   0.7.22-preview.60 was installed privately before it existed. This page makes no
   claim about how other versions were installed.
