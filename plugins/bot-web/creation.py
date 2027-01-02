@@ -4,6 +4,14 @@ from .operations import InvalidOperation, fields
 from .native import NativeError
 from .workspace import bounded, normalize_role
 
+# Saved before any native create is sent, so an interrupted request can go back to the owner.
+PREPARING = '{"stage": "preparing"}'
+
+
+def recover(store):
+    with store.db:
+        store.db.execute("UPDATE requests SET state='pending',result=NULL WHERE action='agent.create' AND state='executing' AND result=?", (PREPARING,))
+
 
 async def create(service, params, state):
     if params.get('team') is not None:
@@ -33,6 +41,14 @@ async def create(service, params, state):
         raise InvalidOperation('Fresh bots start with reviewed workspace/skills tools only; attach other installed resources separately')
     manager_id = state['bots'].get(params['manager'], {}).get('id')
     request_id = getattr(service, '_creation_request', None)
+    if request_id:
+        with service.store.db:
+            service.store.db.execute("UPDATE requests SET result=? WHERE id=? AND state='executing'", (PREPARING, request_id))
+    try:
+        await service.ops.gateway.call('bot_web.runtime.ready', {'profile': name})
+    except NativeError as error:
+        raise InvalidOperation('Nothing was created. Hermes could not get the files a new pebble needs. '
+                               'Check that its computer is online, then try again.', 'RUNTIME_UNAVAILABLE') from error
     if request_id is None:
         request_id, status = service.store.request('owner', 'agent.create', params)
         if status != 'pending':

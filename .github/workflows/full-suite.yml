@@ -111,6 +111,7 @@ jobs:
       - run: python scripts/fixture/model_grant_smoke.py
       - run: python scripts/fixture/voice_preferences_smoke.py
       - run: python scripts/fixture/workspace_smoke.py
+      - run: python scripts/fixture/creation_download_smoke.py
       - run: python scripts/fixture/exchange_smoke.py
       - run: npm run test:owner-browser
       - run: python scripts/fixture/reactions_smoke.py
@@ -171,6 +172,7 @@ jobs:
       - run: '"$RUNNER_TEMP/hermes-legacy-env/bin/python" scripts/fixture/media_smoke.py'
       - run: '"$RUNNER_TEMP/hermes-legacy-env/bin/python" scripts/fixture/documents_smoke.py'
       - run: '"$RUNNER_TEMP/hermes-legacy-env/bin/python" scripts/fixture/workspace_smoke.py'
+      - run: '"$RUNNER_TEMP/hermes-legacy-env/bin/python" scripts/fixture/creation_download_smoke.py'
       - run: '"$RUNNER_TEMP/hermes-legacy-env/bin/python" scripts/fixture/exchange_smoke.py'
       - run: '"$RUNNER_TEMP/hermes-legacy-env/bin/python" scripts/fixture/projects_smoke.py'
       - run: '"$RUNNER_TEMP/hermes-legacy-env/bin/python" scripts/fixture/work_model_smoke.py'

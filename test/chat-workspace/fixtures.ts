@@ -164,6 +164,7 @@ export async function installFixture(
   };
   let requests: Record<string, unknown>[] = [];
   let loseCreationReply = false;
+  let blockedCreations = 0;
   let routines = options.routines ?? [
     {
       job_id: 'routine-1',
@@ -722,6 +723,20 @@ export async function installFixture(
     if (operation === 'requests.approve') {
       const request = requests[0]!;
       const spec = request.spec as { id: string };
+      if (blockedCreations && request.action === 'agent.create') {
+        blockedCreations--;
+        result = {
+          state: 'pending',
+          result: {
+            code: 'RUNTIME_UNAVAILABLE',
+            error:
+              'Nothing was created. Hermes could not get the files a new pebble needs. Check that its computer is online, then try again.',
+          },
+        };
+        Object.assign(request, result);
+        await route.fulfill({ json: { result } });
+        return;
+      }
       if (request.action === 'agent.create') {
         const value = request.spec as Record<string, unknown>;
         state.bots.push({
@@ -771,6 +786,9 @@ export async function installFixture(
   return {
     loseNextCreationReply() {
       loseCreationReply = true;
+    },
+    blockNextCreation() {
+      blockedCreations++;
     },
     setPhoto(profile: string, data: string) {
       photos.set(profile, data);

@@ -11,9 +11,51 @@ import tempfile
 from conversation_presentation import owner_input
 
 
+def build_plugin_environment(source, profile):
+    """Download and build what Hermes needs to enable this plugin in ``profile``.
+
+    Hermes builds one dependency environment for every home's enabled plugins and keys it by
+    their paths. Naming the path ``profile`` will use needs no profile on disk, and enabling the
+    plugin there afterwards finds the environment current. Builds without plugin environments
+    only write configuration when a plugin is enabled."""
+    from importlib.util import find_spec
+    if find_spec('hermes_cli.plugins_admission') is None:
+        return
+    from hermes_cli.plugins_admission import candidate_member_dirs
+    from hermes_cli.profiles import get_profile_dir
+    from pm.client import sync_venv
+    from pm.plugin_inputs import Members
+    enabled = {path.resolve() for path in candidate_member_dirs((), ())}
+    members = {path.resolve(): path for path in candidate_member_dirs((), (), extra_dirs=[source])}
+    if source in members:
+        if source not in enabled:
+            del members[source]
+        members[Path(get_profile_dir(profile)).resolve() / 'plugins' / 'bot-web'] = source
+    # Hermes 0.23.5 adds the extras it finds in a new environment on the sync after it. Settle that
+    # here too; a sync that finds nothing to change builds and downloads nothing.
+    for _ in range(2):
+        sync_venv(explicit=True, plugins=Members(members))
+
+
 def register(source):
     from tui_gateway import server
     source = Path(source).resolve()
+    # A download can outlast the caller's wait. Keep the native RPC reader available for a retry.
+    server._LONG_HANDLERS = getattr(server, '_LONG_HANDLERS', frozenset()) | {'bot_web.runtime.ready'}
+
+    def ready(rid, params):
+        """Everything ``prepare`` downloads, before the profile exists. Creates no profile."""
+        try:
+            if not isinstance(params, dict) or set(params) != {'profile'}:
+                raise ValueError()
+            from hermes_cli.profiles import validate_profile_name
+            validate_profile_name(params['profile'])
+            build_plugin_environment(source, params['profile'])
+            return server._ok(rid, {'ready': True})
+        except Exception:
+            return server._err(rid, 5073, 'Workspace runtime dependencies not available')
+
+    server.method('bot_web.runtime.ready')(ready)
 
     def prepare(rid, params):
         try:
@@ -35,6 +77,7 @@ def register(source):
                     if not target.is_file() or target.is_symlink() or hashlib.sha256(path.read_bytes()).digest() != hashlib.sha256(target.read_bytes()).digest():
                         raise ValueError('Installed integration needs a coordinated update')
             else:
+                build_plugin_environment(source, profile)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 temporary = Path(tempfile.mkdtemp(prefix='.bot-web-', dir=destination.parent))
                 try:

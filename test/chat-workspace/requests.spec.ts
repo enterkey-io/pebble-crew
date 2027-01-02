@@ -362,3 +362,34 @@ test('request changes wait for one active scan and then discover the newest appr
   await expect(page.locator('[data-request-id="newest-approval"]')).toBeVisible();
   expect(maximum).toBe(1);
 });
+
+test('a proposed pebble whose download was blocked can be approved again from the chat', async ({
+  page,
+  context,
+}, testInfo) => {
+  const fixture = await installFixture(context);
+  fixture.setRequests([
+    {
+      id: 'proposed-pebble',
+      actor: 'aurora',
+      action: 'agent.create',
+      state: 'pending',
+      fingerprint: 'exact-proposal',
+      spec: { name: 'nova', display_name: 'Nova', role: 'Keeps the notes' },
+    },
+  ]);
+  fixture.blockNextCreation();
+  await openApp(page);
+  await page.getByRole('button', { name: '1 request to review', exact: true }).click();
+  const card = page.locator('.request-card').first();
+  const approve = card.getByRole('button', { name: 'Approve exact request', exact: true });
+  await approve.click();
+  await expect(card.getByText(/Nothing was created\..*try again\./)).toHaveCount(1);
+  await expect(approve).toBeEnabled();
+  await page.screenshot({
+    path: testInfo.outputPath('blocked-proposal.png'),
+    animations: 'disabled',
+  });
+  await approve.click();
+  await expect(page.getByText('Create pebble · Nova · Approved', { exact: true })).toBeVisible();
+});

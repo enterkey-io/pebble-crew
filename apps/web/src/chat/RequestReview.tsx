@@ -195,6 +195,9 @@ export function RequestReview({
                 : 'Returns it to the sidebar.'}
             </p>
           )}
+          {Boolean(result.reason || result.error) && (
+            <p role="status">{String(result.reason ?? result.error)}</p>
+          )}
           {compactPending ? (
             <CollapsibleContent className="space-y-3">{fields}</CollapsibleContent>
           ) : (
@@ -204,9 +207,6 @@ export function RequestReview({
             <p role="status">
               This request is no longer available. Ask the pebble for a new request.
             </p>
-          )}
-          {Boolean(result.reason || result.error) && (
-            <p role="status">{String(result.reason ?? result.error)}</p>
           )}
           {client && r.state === 'pending' && review?.kind === 'ready' && review.legacy && (
             <div className="space-y-2 text-sm text-muted-foreground">

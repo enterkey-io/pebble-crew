@@ -229,13 +229,11 @@ export function NewPebble({
         deciding = false;
         setRequestIssue(undefined);
         setRequest({ ...exact, ...approved });
-        if (approved.state !== 'completed')
-          throw new Error(
-            String(
-              (approved.result as Row | undefined)?.error ??
-                'Creation needs review before another attempt.',
-            ),
-          );
+        if (approved.state !== 'completed') {
+          // The request card shows this outcome, with the decision that is still open.
+          if (typeof approved.result?.error === 'string') return;
+          throw new Error('Creation needs review before another attempt.');
+        }
         target = creationIdentity(approved);
         setCreatedIdentity(target);
       }
@@ -334,6 +332,7 @@ export function NewPebble({
                 <RequestReview
                   client={client}
                   request={request}
+                  compactResolved
                   decisionIssue={requestIssue}
                   busy={busy}
                   onDecision={(approve, _confirmation, context) =>

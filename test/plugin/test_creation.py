@@ -6,10 +6,12 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock
-from bot_web.workspace import WorkspaceStore, normalize_role
+from test_workspace import WorkspaceNative
+from bot_web.workspace import WorkspaceService, WorkspaceStore, normalize_role
 from bot_web.creation import create
-from bot_web.operations import InvalidOperation
+from bot_web.operations import BotOperations, InvalidOperation
 from bot_web.native import NativeError
+from bot_web.request_delivery import recover
 
 
 class CreationTests(unittest.IsolatedAsyncioTestCase):
@@ -107,3 +109,108 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(normalize_role(self.role), self.role)
         with self.assertRaises(InvalidOperation):
             normalize_role({**self.role, 'command': 'unreviewed'})
+
+
+class DownloadingNative(WorkspaceNative):
+    """Hermes that needs the network until the new profile's files have been downloaded once."""
+    online = False
+    downloaded = False
+    lost = None
+
+    async def call(self, method, params):
+        if method == self.lost:
+            raise NativeError('synthetic interrupted receipt')
+        if method in {'bot_web.runtime.ready', 'bot_web.runtime.prepare'}:
+            self.downloaded = self.downloaded or self.online
+            if not self.downloaded:
+                raise NativeError('synthetic blocked download')
+        if method == 'bot_web.models':
+            return {'supported': True, 'fingerprint': 'approved-model', 'configured': True}
+        if method == 'profiles.create':
+            self.profiles.append({'name': params['name'], 'is_default': False, 'ui_meta': {}, 'canonical_session': {'id': params['name'] + '-root'}})
+            return {'ok': True, 'soul_written': True}
+        if method == 'profiles.configure' and 'enabled_toolsets' in params:
+            return {'applied': {'skills': True, 'toolsets': True}}
+        return await super().call(method, params)
+
+
+class BlockedDownloadTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.store = WorkspaceStore(Path(self.directory.name) / 'workspace.sqlite')
+        self.addCleanup(self.store.db.close)
+        self.native = DownloadingNative()
+        self.service = WorkspaceService(BotOperations(self.native), self.store)
+        self.service.ops.enable_existing = AsyncMock()
+        await self.service.invoke('workspace.describe', {})
+        state = self.store.read()
+        state.update(initialized=True, orchestrator='default')
+        state['bots']['default']['enrolled'] = True
+        state['bots']['amy']['enrolled'] = True
+        revision = self.store.save(state, state['revision'])['revision']
+        self.spec = {'name': 'ron', 'display_name': 'Ron', 'soul': 'Fresh persona', 'role': 'Runs the server',
+                     'model_source': 'default', 'model_fingerprint': 'approved-model', 'skills': [],
+                     'toolsets': ['workspace'], 'manager': 'default', 'team': None, 'expected_revision': revision}
+
+    async def approve(self, request_id):
+        review = await self.service.invoke('requests.review', {'id': request_id})
+        self.assertEqual(review['kind'], 'ready', review)
+        return await self.service.invoke('requests.approve', {'id': request_id,
+            'fingerprint': review['request']['fingerprint'], 'review_digest': review['digest']})
+
+    def names(self):
+        return [row['name'] for row in self.native.profiles]
+
+    async def test_a_blocked_download_creates_nothing_and_the_same_proposal_succeeds_on_retry(self):
+        for actor, name in (('amy', 'ron'), ('owner', 'ada')):
+            self.native.online = self.native.downloaded = False
+            before = self.names()
+            request_id, _ = self.store.request(actor, 'agent.create', {**self.spec, 'name': name})
+            for _ in range(2):
+                blocked = await self.approve(request_id)
+                self.assertEqual(self.names(), before, 'A failed download left a profile behind')
+                self.assertEqual(blocked['state'], 'pending')
+                self.assertIn('Nothing was created', blocked['result']['error'])
+                self.assertIn('try again', blocked['result']['error'])
+                self.assertEqual(self.store.incomplete_creations(), set())
+            self.native.online = True
+            created = await self.approve(request_id)
+            self.assertEqual(created['state'], 'completed', created)
+            self.assertEqual(self.names(), [*before, name])
+            self.assertTrue(self.store.read()['bots'][name]['enrolled'])
+            self.assertEqual(self.store.request_by_id(request_id)['state'], 'completed')
+
+    async def test_a_blocked_direct_creation_leaves_no_request_that_refuses_the_retry(self):
+        with self.assertRaises(InvalidOperation) as blocked:
+            await self.service.invoke('agent.create', self.spec)
+        self.assertIn('Nothing was created', str(blocked.exception))
+        self.assertNotIn('ron', self.names())
+        self.native.online = True
+        self.assertEqual((await self.service.invoke('agent.create', self.spec))['state'], 'completed')
+
+    async def test_an_approval_that_fails_after_the_download_is_partial_and_cannot_be_approved_again(self):
+        self.native.online, self.native.lost = True, 'bot_web.runtime.prepare'
+        request_id, _ = self.store.request('amy', 'agent.create', self.spec)
+        self.assertEqual((await self.approve(request_id))['state'], 'partial')
+        self.native.lost = None
+        with self.assertRaises(InvalidOperation):
+            await self.service.invoke('requests.approve', {'id': request_id,
+                'fingerprint': self.store.request_by_id(request_id)['fingerprint']})
+        self.assertEqual(self.store.request_by_id(request_id)['state'], 'partial')
+        self.assertEqual(self.names().count('ron'), 1)
+
+    async def test_a_restart_returns_only_a_request_that_was_still_downloading(self):
+        request_id, _ = self.store.request('amy', 'agent.create', self.spec)
+        for stopped_in, expected in (('bot_web.runtime.ready', 'pending'), ('profiles.create', 'executing')):
+            native_call = self.native.call
+            async def stop(method, params):
+                if method == stopped_in:
+                    raise KeyboardInterrupt
+                return await native_call(method, params)
+            self.native.online, self.native.call = True, stop
+            with self.assertRaises(KeyboardInterrupt):
+                await self.approve(request_id)
+            self.native.call = native_call
+            recover(self.store)
+            self.assertEqual(self.store.request_by_id(request_id)['state'], expected)

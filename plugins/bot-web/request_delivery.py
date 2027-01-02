@@ -4,6 +4,8 @@ def recover(store):
     with store.db:
         store.db.execute("UPDATE request_notifications SET state='uncertain' WHERE state='sending'")
         store.db.execute("UPDATE native_approval_notifications SET state='uncertain' WHERE state='sending'")
+    from .creation import recover as recover_creations
+    recover_creations(store)
 
 
 async def deliver(workspace):

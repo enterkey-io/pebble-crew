@@ -297,6 +297,39 @@ test('whole rows drag between sections, pins and crews without exposed handles',
   await expect(first.getByRole('button', { name: /^Rowan / })).toBeVisible();
 });
 
+for (const [device, viewport] of Object.entries({
+  desktop: { width: 1440, height: 900 },
+  phone: { width: 390, height: 844 },
+}))
+  test(`a blocked download says once that nothing was created, and approving again finishes on ${device}`, async ({
+    page,
+    context,
+  }, testInfo) => {
+    const fixture = await installFixture(context);
+    fixture.blockNextCreation();
+    await ready(page);
+    await newPebble(page);
+    await page.setViewportSize(viewport);
+    await page.getByRole('button', { name: 'Create new pebble', exact: true }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Nova');
+    await page.getByRole('button', { name: 'Create pebble', exact: true }).click();
+    const retry = page.getByRole('button', { name: 'Approve exact request', exact: true });
+    await expect(retry).toBeEnabled();
+    const outcome = page.getByText(/Nothing was created\..*try again\./);
+    await expect(outcome).toHaveCount(1);
+    await expect(outcome).toBeInViewport({ ratio: 1 });
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('The request failed.')).toHaveCount(0);
+    expect(fixture.state.bots.filter((b) => b.profile === 'nova')).toHaveLength(0);
+    await page.screenshot({
+      path: testInfo.outputPath(`blocked-creation-${device}.png`),
+      animations: 'disabled',
+    });
+    await retry.click();
+    await expect(page.locator('.chat-title')).toContainText('Nova');
+    expect(fixture.state.bots.filter((b) => b.profile === 'nova')).toHaveLength(1);
+  });
+
 test('a lost creation reply checks the same request and finishes setup without creating twice', async ({
   page,
   context,
