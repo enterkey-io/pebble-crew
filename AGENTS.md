@@ -9,7 +9,9 @@ Every change follows [Pull requests](docs/PULL_REQUESTS.md): one issue each, rev
 didn't write it against [REVIEW.md](REVIEW.md), recorded when a screen changes, and merged by itself.
 Only a change to sign-in or payments waits for Elliott.
 
-This project's lead follows the [lead handbook](/Users/assistant/Projects/juno/docs/handbook.md).
+On the owner's host, this project's lead also follows the lead handbook at
+`/Users/assistant/Projects/juno/docs/handbook.md`. It is not part of this repository, and work from any
+other checkout doesn't need it. Where the two differ, this file wins.
 
 | Recurring failure                                       | Structural enforcement                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
