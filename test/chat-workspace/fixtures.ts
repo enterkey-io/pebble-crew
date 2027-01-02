@@ -743,6 +743,7 @@ export async function installFixture(
           name: String(value.display_name),
           pinned: false,
           team: null,
+          manager: (value.manager as string | undefined) ?? null,
           role:
             typeof value.role === 'object' && value.role !== null
               ? decodeRole(value.role)

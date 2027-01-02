@@ -334,7 +334,7 @@ for (const [device, viewport] of Object.entries({
     const fixture = await installFixture(context);
     const calls: { operation: string; params: Record<string, unknown> }[] = [];
     page.on('request', (r) => {
-      if (new URL(r.url()).pathname === '/v1/rpc') calls.push(r.postDataJSON());
+      if (r.postData()?.includes('"operation"')) calls.push(r.postDataJSON());
     });
     const made = () => fixture.state.bots.filter((b) => b.profile === 'nova');
     fixture.failSetup(couldNotDownload, couldNotDownload);
@@ -365,6 +365,9 @@ for (const [device, viewport] of Object.entries({
     await expect(page.getByRole('heading', { name: 'Finish setup', exact: true })).toBeVisible();
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Nova');
     await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Archivist');
+    await expect(page.getByRole('combobox', { name: 'Reports to', exact: true })).toContainText(
+      'No manager',
+    );
     await page.screenshot({
       path: testInfo.outputPath(`unfinished-reloaded-${device}.png`),
       animations: 'disabled',
