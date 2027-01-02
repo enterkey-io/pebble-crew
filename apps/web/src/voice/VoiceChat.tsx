@@ -120,7 +120,9 @@ export const VoiceChat = forwardRef<
       throw new Error('Voice operation was closed.');
     return value;
   };
-  const provider = settings?.supported ? settings.provider : 'openai';
+  /** Undefined until the bridge has said which provider this pebble uses. */
+  const knownProvider = settings?.supported ? settings.provider : undefined;
+  const provider = knownProvider ?? 'openai';
   async function savePreferences(
     complete: boolean,
     selection = value,
@@ -213,8 +215,9 @@ export const VoiceChat = forwardRef<
       }
     } catch (cause) {
       if (mounted.current && generation.current === epoch) {
-        if (mode === 'chat') onOpenSettings?.({ kind: 'failure', message: voiceFailure(cause) });
-        else setError(voiceFailure(cause));
+        const message = voiceFailure(cause, knownProvider);
+        if (mode === 'chat') onOpenSettings?.({ kind: 'failure', message });
+        else setError(message);
       }
     } finally {
       if (mounted.current && generation.current === epoch) setOpening(false);
@@ -410,7 +413,7 @@ export const VoiceChat = forwardRef<
       }
     },
   }));
-  async function playElevenSample(voice: string, epoch: number) {
+  async function playSample(voice: string, epoch: number, selected: VoiceProvider) {
     // Plays through the iPhone silent switch, like a media app.
     setAudioSession('playback');
     const context = new AudioContext();
@@ -418,7 +421,9 @@ export const VoiceChat = forwardRef<
     void context.resume().catch(() => undefined);
     const data = record(await rpc('voice.sample', { voice }));
     if (typeof data.audio !== 'string' || !data.audio || data.audio.length > 11_184_812)
-      throw new ClientError('ELEVEN_SAMPLE_UNAVAILABLE');
+      throw selected === 'elevenlabs'
+        ? new ClientError('ELEVEN_SAMPLE_UNAVAILABLE')
+        : new Error('Invalid voice sample');
     const bytes = Uint8Array.from(atob(data.audio), (byte) => byte.charCodeAt(0));
     const buffer = await context.decodeAudioData(bytes.buffer);
     if (generation.current !== epoch) return;
@@ -469,13 +474,13 @@ export const VoiceChat = forwardRef<
     setState('starting');
     if (preview && selected !== 'openai') {
       try {
-        await playElevenSample(selection.voice, epoch);
+        await playSample(selection.voice, epoch, selected);
       } catch (cause) {
         if (generation.current === epoch) {
           end();
           reportFailure(
             cause instanceof ClientError
-              ? cause.message
+              ? voiceFailure(cause, selected)
               : `This ${providerNames[selected]} sample could not play. Try again.`,
             rejectedVoiceKey(cause),
           );
@@ -546,7 +551,7 @@ export const VoiceChat = forwardRef<
       } catch (cause) {
         if (generation.current !== epoch) return;
         end();
-        reportFailure(voiceFailure(cause), rejectedVoiceKey(cause));
+        reportFailure(voiceFailure(cause, selected), rejectedVoiceKey(cause));
       }
       return;
     }
@@ -605,7 +610,7 @@ export const VoiceChat = forwardRef<
       } catch (cause) {
         if (generation.current !== epoch) return;
         end();
-        reportFailure(voiceFailure(cause), rejectedVoiceKey(cause));
+        reportFailure(voiceFailure(cause, selected), rejectedVoiceKey(cause));
       }
       return;
     }
@@ -719,7 +724,7 @@ export const VoiceChat = forwardRef<
     } catch (cause) {
       if (generation.current === epoch) {
         end();
-        reportFailure(voiceFailure(cause, preview), rejectedVoiceKey(cause));
+        reportFailure(voiceFailure(cause, selected, preview), rejectedVoiceKey(cause));
       }
     }
   }
@@ -831,7 +836,7 @@ export const VoiceChat = forwardRef<
                 setStep('settings');
                 onCredentialConfirmed?.();
               })
-              .catch((cause) => setError(voiceFailure(cause)))
+              .catch((cause) => setError(voiceFailure(cause, provider)))
               .finally(() => setSaving(false));
           }}
           onProvider={(next) => {
@@ -840,7 +845,7 @@ export const VoiceChat = forwardRef<
             setNotice('');
             void rpc('voice.provider', { provider: next })
               .then((value) => applySettings(decodeSettings(value)))
-              .catch((cause) => setError(voiceFailure(cause)))
+              .catch((cause) => setError(voiceFailure(cause, next)))
               .finally(() => setSaving(false));
           }}
           onPreview={() => void start(true)}
@@ -849,7 +854,7 @@ export const VoiceChat = forwardRef<
             setError('');
             void savePreferences(true)
               .then(() => onReady?.())
-              .catch((cause) => setError(voiceFailure(cause)))
+              .catch((cause) => setError(voiceFailure(cause, provider)))
               .finally(() => setSaving(false));
           }}
           onSave={() => {
@@ -858,7 +863,7 @@ export const VoiceChat = forwardRef<
             setNotice('');
             void savePreferences(true)
               .then(() => setNotice('Saved.'))
-              .catch((cause) => setError(voiceFailure(cause)))
+              .catch((cause) => setError(voiceFailure(cause, provider)))
               .finally(() => setSaving(false));
           }}
         />

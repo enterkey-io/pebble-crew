@@ -182,3 +182,58 @@ test('a Grok call knows the Pebble, hands real work to it and plays Grok’s voi
   await page.getByRole('button', { name: 'Stop voice call' }).click();
   await expect.poll(() => ends).toBe(1);
 });
+
+test('a failing Grok call or preview tells the owner about xAI and Grok', async ({
+  page,
+  context,
+}, info) => {
+  await installFixture(context, { voice: true });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia: async () => new AudioContext().createMediaStreamDestination().stream,
+      },
+    });
+  });
+  const samples = [
+    { status: 400, json: { code: 'VOICE_RATE_LIMITED' } },
+    { status: 200, json: { result: { audio: '' } } },
+  ];
+  await page.route('**/v1/rpc', async (route) => {
+    const { operation } = route.request().postDataJSON();
+    const reply = (result: unknown) => route.fulfill({ json: { result } });
+    if (operation === 'secrets.pending') return reply({ requests: [] });
+    if (operation === 'voice.credential') return reply({ saved: true, validated: false });
+    if (operation === 'voice.status' || operation === 'voice.preferences')
+      return reply({
+        supported: true,
+        provider: 'grok',
+        providers: ['openai', 'elevenlabs', 'grok'],
+        configured: true,
+        voice: 'eve',
+        voices: ['eve', 'leo'],
+        voice_labels: {},
+        setup_complete: true,
+        key_confirmed: true,
+      });
+    if (operation === 'voice.start')
+      return route.fulfill({ status: 400, json: { code: 'VOICE_KEY_REJECTED' } });
+    if (operation === 'voice.sample') return route.fulfill(samples.shift()!);
+    await route.fallback();
+  });
+  await openApp(page);
+  await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('xAI rejected this saved key.');
+  await expect(page.getByRole('form', { name: 'Grok API key' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('grok-key-rejected.png'), animations: 'disabled' });
+  await page.getByLabel('API key', { exact: true }).fill('synthetic-private-replacement');
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'xAI limited this request. Wait a moment, then try again. If it continues, check your xAI account’s limits.',
+  );
+  await page.screenshot({ path: info.outputPath('grok-rate-limited.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('This Grok sample could not play. Try again.');
+});

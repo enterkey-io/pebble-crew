@@ -23,6 +23,9 @@ building blocks came from. Earlier design plans are historical.
 Chat bubbles offer Pebble color and Neutral in General settings. Neutral uses the
 current theme’s muted surface and foreground. The device remembers the choice.
 
+A voice failure names the provider in use and gives advice that fits it
+(UI-voice-provider-errors).
+
 ## Open choices
 
 - **Order of the connection dot and label.** The current footer inherits the
@@ -991,3 +994,10 @@ and name the earlier ID when a rule is superseded.
 - Decision: Revises UI-swoosh-balance. The shared dark colors go back to the approved draft-2 values (core #22115a, glow #3a2788; light #cdbcf7, #a68bea), undoing the dimming that faded the chat too. The sidebar rises to 0.6 (dark) and 0.55 (light), and the chat sits at 0.45 and 0.4, so the chat reads at about half to 60% of the sidebar. The balance check now caps the chat at 80% of the sidebar.
 - Why: Elliott: the sidebar never really got dimmed, both should be reset, and the sidebar should be brighter than the chat for sure.
 - Evidence: The [swoosh balance check](../test/chat-workspace/swoosh-balance.spec.ts) reads sidebar 62 / chat 31-35 in dark and 45 / 23-26 in light, on desktop and phone. Before/after screenshots were shown to Elliott, who left the call to us (2026-12-22); shipped as shown.
+
+### UI-voice-provider-errors Voice failures name the provider in use
+
+- Date: 2027-01-02
+- Decision: A failed call or preview names the provider the pebble was using and gives that provider's advice: xAI for the key and account and Grok for the voice. OpenAI's projects, organizations and prepaid credits appear only for OpenAI. When the app doesn't know the provider, the message names none. The app chooses the wording from the bridge's error code and the selected provider, so the bridge sends the same codes as before.
+- Why: The shared codes carried OpenAI's wording, so a Grok owner was told that OpenAI rejected the key and could go and check the wrong account.
+- Evidence: The [Grok journeys](../test/chat-workspace/grok-voice.spec.ts) fail a call and two previews on desktop, iPhone and Android, and the [wording check](../apps/web/src/voice/errors.test.ts) reads every shared code for each provider. Both were red on the old messages.
