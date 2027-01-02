@@ -55,7 +55,7 @@ def register():
             elif provider == 'openai-codex':
                 kind = 'native_oauth'
                 if not current:
-                    raise BindingUnavailable('NATIVE_UPGRADE_REQUIRED', 'Update Hermes to a supported build with safe shared Codex login refresh before creating this pebble.')
+                    raise BindingUnavailable('NATIVE_UPGRADE_REQUIRED', 'This Hermes version can’t share a Codex login with a new pebble. To create one, choose an API key or custom provider for your primary model in Hermes.')
                 strategy = (raw.get('credential_pool_strategies') or {}).get(provider, 'fill_first')
                 if strategy not in {'fill_first', 'round_robin', 'random', 'least_used'}:
                     strategy = 'fill_first'

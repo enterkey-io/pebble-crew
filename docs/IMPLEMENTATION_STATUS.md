@@ -93,8 +93,9 @@ iPhone.
 - The list “Still required before the full plan is complete” at the end of the
   history below. It was not checked again, and its first item is partly out of date:
   it lists OAuth model grants as missing, but the shared Codex login has worked on
-  Hermes 0.21.7 since #9. It is refused on 0.21.0 and, by reading the code, on both
-  0.23.5 revisions. This page makes no claim about other OAuth or credential-pool grants.
+  Hermes 0.21.7 since #9. It is refused on 0.21.0 and on both 0.23.5 revisions. The
+  0.23.5 refusal was run in a disposable home on 2 January 2027 and left no profile
+  behind. This page makes no claim about other OAuth or credential-pool grants.
 
 ## History
 

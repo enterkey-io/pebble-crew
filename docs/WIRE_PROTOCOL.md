@@ -373,8 +373,10 @@ Codex login reference on supported Hermes 0.21.7. Grant checks observe local
 auth files without selecting, refreshing or importing credentials. Grants copy
 no OAuth tokens, pools or auth files. The fingerprint covers native account and
 route membership plus configured selection strategy; token rotation, cooldowns
-and request counters do not change it. Hermes 0.21.0 returns
-`NATIVE_UPGRADE_REQUIRED` for this path. API-key/custom grants remain separate.
+and request counters do not change it. Every other supported build (0.21.0 and
+both 0.23.5 revisions) returns `NATIVE_UPGRADE_REQUIRED` for this path. The code
+keeps that name, but its message asks for no update. API-key/custom grants remain
+separate.
 
 `agent.create.role` accepts the same five-field Role as update. Historical text
 normalizes to the description field when a new proposal is stored. Stored

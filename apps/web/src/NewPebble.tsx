@@ -5,8 +5,9 @@ import { Label } from './components/ui/label';
 import { Checkbox } from './components/ui/checkbox';
 import { Form } from './components/ui/form';
 import { Disclosure } from './components/ui/disclosure';
+import { Typography } from './components/ui/typography';
 import { EditorSurface } from './ui/EditorSurface';
-import { useEffect, useState, useCallback, useReducer } from 'react';
+import { useEffect, useState, useCallback, useReducer, useId } from 'react';
 import { ArrowLeft, ChevronRight, UserPlus, Users } from 'lucide-react';
 import type { SessionClient } from '@hermes-client/protocol';
 import { WorkspaceDomain, decodeModelGrant } from '@hermes-client/protocol';
@@ -105,6 +106,12 @@ export function NewPebble({
     };
   }, [client, step.kind, recovery]);
   const createDirty = profileDirty(edit) || !!soul;
+  const noModel = 'Configure your model in Hermes to create a new pebble.';
+  const refusal =
+    !loading && !createdIdentity && model && !model.supported
+      ? (model.reason?.message ?? noModel)
+      : '';
+  const refusalId = useId();
   useEffect(() => {
     if (step.kind !== 'configure') onDirtyChange(step.kind === 'create' && !request && createDirty);
     return () => onDirtyChange(false);
@@ -366,12 +373,7 @@ export function NewPebble({
                   />
                 </PebbleProfileFields>
                 <Disclosure title="Model and personality" className="mt-6">
-                  <p>
-                    {model?.supported
-                      ? `${model.provider} · ${model.model}`
-                      : (model?.reason?.message ??
-                        'Configure your model in Hermes to create a new pebble.')}
-                  </p>
+                  <p>{model ? `${model.provider} · ${model.model}` : noModel}</p>
                   <Label layout="stacked">
                     Personality
                     <Textarea
@@ -386,27 +388,38 @@ export function NewPebble({
             )}
           </div>
           {(!request || createdIdentity) && (
-            <footer className="profile-footer">
-              <Label className="intro-choice">
-                <Checkbox
-                  checked={introduce}
-                  onCheckedChange={(checked) => setIntroduce(checked === true)}
-                />
-                Send me a welcome message
-              </Label>
-              <Button
-                disabled={
-                  busy ||
-                  uncertain ||
-                  loading ||
-                  !connected ||
-                  (!createdIdentity && !model?.supported) ||
-                  avatarBusy
-                }
-              >
-                {createdIdentity ? 'Finish setup' : 'Create pebble'}
-              </Button>
-            </footer>
+            <>
+              {/* Present before the model loads, so a screen reader announces the reason. */}
+              <div role="status">
+                {refusal && (
+                  <Typography id={refusalId} className="pt-3 text-muted-foreground">
+                    {refusal}
+                  </Typography>
+                )}
+              </div>
+              <footer className="profile-footer">
+                <Label className="intro-choice">
+                  <Checkbox
+                    checked={introduce}
+                    onCheckedChange={(checked) => setIntroduce(checked === true)}
+                  />
+                  Send me a welcome message
+                </Label>
+                <Button
+                  aria-describedby={refusal ? refusalId : undefined}
+                  disabled={
+                    busy ||
+                    uncertain ||
+                    loading ||
+                    !connected ||
+                    (!createdIdentity && !model?.supported) ||
+                    avatarBusy
+                  }
+                >
+                  {createdIdentity ? 'Finish setup' : 'Create pebble'}
+                </Button>
+              </footer>
+            </>
           )}
         </Form>
       )}

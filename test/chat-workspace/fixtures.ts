@@ -106,6 +106,8 @@ export async function installFixture(
     routines?: Record<string, unknown>[];
     /** The first pebble's About text in the details panel. */
     about?: string;
+    /** Replaces the usable primary model a new pebble would be given. */
+    modelGrant?: () => Record<string, unknown> | Promise<Record<string, unknown>>;
   } = {},
 ) {
   const messages = options.messages ?? history;
@@ -438,14 +440,16 @@ export async function installFixture(
     if (operation === 'connections.list' || operation === 'services.catalog')
       result = { servers: [] };
     if (operation === 'models.describe')
-      result = {
-        supported: true,
-        fingerprint: 'synthetic-model-grant',
-        provider: 'Local fixture',
-        model: 'fixture-model',
-        source: 'default',
-        auth_kind: 'api_key',
-      };
+      result = options.modelGrant
+        ? await options.modelGrant()
+        : {
+            supported: true,
+            fingerprint: 'synthetic-model-grant',
+            provider: 'Local fixture',
+            model: 'fixture-model',
+            source: 'default',
+            auth_kind: 'api_key',
+          };
     if (operation === 'agent.capabilities')
       result = {
         skills: [{ name: 'example-skill', enabled: true }],
