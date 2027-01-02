@@ -45,13 +45,13 @@ The main features, not a full list:
 
 ### Voice
 
-[Voice setup](VOICE_SETUP.md) is partly out of date. These are the current facts:
+[Voice setup](VOICE_SETUP.md) is the owner's guide. In short:
 
 - **OpenAI and Grok** hold a live spoken call and hand work to the pebble.
 - **ElevenLabs** transcribes the microphone and reads the pebble's own Hermes reply
   aloud.
 - **Keys:** a voice key already saved in Hermes can be reused. Otherwise the owner
-  enters one privately in chat.
+  enters one privately in the pebble's Voice settings.
 - **Dictation** appears only in Safari, where Apple's built-in speech recognition is
   available. Other browsers do not offer it.
 - **Not verified:** calls with a configured provider on a real iPhone.

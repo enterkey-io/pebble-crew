@@ -1,13 +1,135 @@
-# Voice setup in chat
+# Voice setup
 
-## Hermes voice calls
+How voice works in Pebble Crew 0.7.25-preview.85. Voice works in a pebble's own
+chat, not in group chats. Automated tests use stand-in providers. Calls with a
+real provider account on a physical iPhone are not verified.
 
-Select ElevenLabs in the Pebble's Voice settings and choose a voice. ElevenLabs
-transcribes the microphone and reads replies aloud. The Pebble's existing Hermes
-chat handles the turn, including memory, tools, and approvals. OpenAI is available
-for voice previews. Live OpenAI read-aloud requires a separate verification.
+## What you need
 
-## 0.7.8-preview.15 implementation
+- A supported Hermes build: 0.21.7, or one of the two supported 0.23.5 builds (no
+  native test has run on 0.23.5). Hermes 0.21.0 has no calls, and no **Voice**
+  settings or call button.
+- An account and API key with OpenAI, ElevenLabs or xAI (for Grok). Calls and
+  previews use that account and its limits.
+- A browser with a microphone, with Pebble Crew opened over HTTPS.
+
+## Open voice setup
+
+Use any of these:
+
+- The **Voice chat** phone button in the chat. Before setup is finished it opens
+  the settings; afterward it starts a call. It is disabled while the pebble is
+  working.
+- **Edit pebble** → **Voice** tab, or **Voice** in the pebble's details.
+- Ask the pebble in its direct chat to set up voice.
+
+## Choose a provider
+
+Pick one under **Voice provider**. Each pebble keeps its own choice; OpenAI is the
+default.
+
+| Provider       | On a call                                                           |
+| -------------- | ------------------------------------------------------------------- |
+| **OpenAI**     | Talks with you live and hands real work to the pebble.              |
+| **Grok**       | Talks with you live and hands real work to the pebble.              |
+| **ElevenLabs** | Transcribes your microphone and reads the pebble's own reply aloud. |
+
+## Add your key
+
+One key per provider serves all your pebbles.
+
+- **Already saved in Hermes:** select **Use saved key**. ElevenLabs and Grok read
+  `ELEVENLABS_API_KEY` and `XAI_API_KEY` from the default Hermes profile. OpenAI
+  uses the voice key Hermes resolves for this pebble or the default profile.
+- **New key:** type it in the **API key** field and select **Submit**. **Skip**
+  closes voice setup. Never paste a key into a message.
+
+Saving a key does not prove the provider accepts it. Preview or call to check.
+
+## Choose a voice
+
+Pick one under **Voice**, then select **Preview** to hear it. Preview does not use
+your microphone. Stop a call before previewing.
+
+ElevenLabs offers Sawyer and the voices in your account. Listing them needs a key
+with Voices read access.
+
+Select **Save**. If you came from the phone button, select **Start call** instead.
+
+## Calls
+
+Select **Voice chat**, or **Start call** during setup, and allow the microphone.
+The call bar has:
+
+- **Mute microphone** / **Unmute microphone**
+- **Show voice transcript** / **Hide voice transcript**
+- **Voice settings**
+- **Stop voice call**
+
+If you see **Enable audio**, select it to hear the call.
+
+The pebble does the work with its usual tools, memory and approval rules. What you
+say and its replies during the call stay out of the chat, which records **Voice
+call ended**. If the pebble answered something during the call, it may also send a
+short closing message after you stop it.
+
+Requests stop reaching the pebble 30 minutes into a call. Start a new call.
+
+## Change or replace a key
+
+- **Replace it:** in the pebble's chat, ask it to replace your voice key. Private
+  key entry opens. A key the provider rejects also opens it.
+- **Changed it in Hermes yourself:** open voice settings and select **Use saved
+  key** again.
+- A new OpenAI key is saved as `VOICE_TOOLS_OPENAI_KEY` in the default profile. If
+  Hermes's voice settings set the key directly (`voice.gpt_live.api_key`), the app
+  will not overwrite it; change it there.
+
+## Privacy
+
+- A key you enter here goes to your own Hermes and is stored there. It does not go
+  into chat, the model or browser storage, and Pebble Crew keeps only a fingerprint
+  of it.
+- Your browser never receives the saved key. It gets a short-lived token
+  (ElevenLabs, Grok), or your server connects the call (OpenAI).
+- Microphone audio goes to the chosen provider. ElevenLabs also receives the
+  replies it reads.
+- OpenAI and Grok also receive the pebble's name, role, `SOUL.md`, what it
+  remembers about you and your work (`USER.md`, `MEMORY.md`) and recent chat, each
+  trimmed to a limit.
+
+## When something fails
+
+| What you see                              | What to do                                              |
+| ----------------------------------------- | ------------------------------------------------------- |
+| Microphone access is blocked              | Allow the microphone in your browser's site settings.   |
+| Microphone access is unavailable          | Open Pebble Crew over HTTPS in a supported browser.     |
+| No microphone was found, or it is in use  | Connect one, or close other audio apps.                 |
+| A key is rejected                         | Enter a new key in the field that opens.                |
+| An access, limit, credit or quota message | Check that account's permissions, limits and billing.   |
+| Accept the Scribe terms in ElevenLabs     | Accept them in ElevenLabs, then call again.             |
+| Couldn't load ElevenLabs voices           | Give the key Voices read access, then select **Retry**. |
+| The voice connection timed out            | Try again.                                              |
+| Hermes could not confirm the spoken reply | Check the chat before repeating the request.            |
+
+With Grok, some error messages say "OpenAI". They are about your xAI key or
+account. For other failures, your server records the operation and error code in
+`logs/pebble-bridge-errors.log` under its Hermes home.
+
+## Dictation
+
+Dictation is separate from calls and needs no key. It appears only in Safari with
+Apple speech recognition (Mac, iPhone and iPad). Select **Dictate** by the message
+box. Your words appear as you speak, a pause of about three seconds sends them,
+and it keeps listening until you select **Stop dictation**.
+
+## History: October 2026 research
+
+**This does not describe the current app.** It is the earlier implementation note
+and research, kept as written. Statements such as "not implemented" and
+"currently rejects" were about that time.
+
+### 0.7.8-preview.15 implementation
 
 The owner approves a saved voice key once for this Hermes installation. The
 integration keeps a reference to its native credential source and a private
@@ -21,13 +143,13 @@ slot in the default profile through its native secure-save lifecycle. Other
 profiles' credentials and reasoning-provider keys remain intact. The value never
 appears in chat, model context, browser storage or the app's metadata store.
 
-## Earlier research
+### Earlier research
 
 Research and proposed product flow, 17 October 2026. This extends the
 [live integration plan](VOICE_IMPLEMENTATION_PLAN.md). No credential, provider
 call, microphone or owner configuration was used during this research.
 
-## First use
+### First use
 
 Tapping Call must offer setup when voice is unavailable, rather than sending the
 owner to a terminal or a second agent.
@@ -56,7 +178,7 @@ deterministically from Call; successful first use must not depend on the model
 guessing how to start onboarding. Neither path may accept keys as model tool
 arguments or ordinary chat messages.
 
-## Reuse native credential capture
+### Reuse native credential capture
 
 The inspected Hermes build already has the required distinction between private
 entry and model-visible results:
@@ -97,7 +219,7 @@ do not promise that all sources accept writes. Never label an ordinary local
 credential file encrypted. This UI prevents disclosure through the conversation;
 it does not remove the privileges of tools already authorized on the host.
 
-## Voice choices, preview and delivery
+### Voice choices, preview and delivery
 
 Store a Pebble's selection in its scoped native voice configuration where that
 provider is supported. Save only the changed voice fields and preserve the
@@ -119,7 +241,7 @@ another, and close provider resources after completion. Do not preview a
 different TTS voice and imply it is the selected Live voice. There is no assumed
 universal preview endpoint or permission to bundle third-party recordings.
 
-## Optional Grok live provider
+### Optional Grok live provider
 
 The inspected Hermes build supports xAI transcription and speech synthesis. Its
 built-in full-duplex live implementation is OpenAI-specific. Grok live calls need
@@ -142,7 +264,7 @@ can support the picker. Grok still requires its own transport/event and
 Hermes-delegation mapping; this research does not add it to the implemented
 provider list or claim a measured speed advantage.
 
-## Verification additions
+### Verification additions
 
 Test native secret capture through the real web bridge in an isolated home using
 synthetic keys. Prove profile routing, metadata-only receipts, no value in model
