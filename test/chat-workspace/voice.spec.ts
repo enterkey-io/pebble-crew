@@ -636,10 +636,15 @@ test('OpenAI preview plays without the microphone and a GPT-Live call hands work
   await expect(page.getByRole('button', { name: 'Mute microphone' })).toBeVisible({
     timeout: 20000,
   });
+  // The fault ends the call; let its voice.end finish before the test does.
+  const ended = page.waitForResponse(
+    (response) => response.request().postDataJSON()?.operation === 'voice.end',
+  );
   await providerFault();
   await expect(page.getByRole('alert')).toHaveText(
     'The voice provider ended the audio connection. Ask Arlo what got done before repeating anything.',
   );
+  await ended;
 });
 
 test('denied microphone returns to intact text chat without creating a provider session', async ({
