@@ -345,11 +345,15 @@ export const VoiceChat = forwardRef<
               answerLive(
                 typeof result.assistant_text === 'string' && result.assistant_text.trim()
                   ? result.assistant_text
-                  : 'The answer is in the chat, but it could not be read here. Say so briefly.',
+                  : 'That finished, but its answer could not be read here. Say so briefly. The owner can ask what the answer was; do not run the request again.',
               );
           } catch {
             if (generation.current === epoch)
-              setError('The reply is in chat. Voice could not read it.');
+              setError(
+                typeof result.assistant_text === 'string' && result.assistant_text.trim()
+                  ? 'Voice could not read the reply. It’s in the voice transcript until this call ends.'
+                  : `Voice could not read the reply. Ask ${agentName} for it.`,
+              );
           }
           return;
         }
@@ -358,22 +362,28 @@ export const VoiceChat = forwardRef<
           return;
         }
         if (result.state === 'failed') {
-          answerLive('That request failed. Say so briefly; details are in the chat.');
-          setError('Hermes could not finish this turn. Check chat for details.');
+          answerLive(
+            'That request could not be finished. Say so briefly. Some of it may have run, so find out what happened before running it again.',
+          );
+          setError(
+            `Hermes could not finish this turn. Ask ${agentName} what ran before repeating it.`,
+          );
           return;
         }
         if (result.state !== 'pending' || Date.now() >= deadline)
-          throw new Error(
-            'Hermes could not confirm the spoken reply. Check chat before repeating it.',
-          );
+          throw new Error('Unconfirmed spoken turn');
         await new Promise<void>((resolve) => setTimeout(resolve, 750));
         if (generation.current !== epoch) return;
         result = record(await rpc('voice.turn', params));
       }
     } catch {
-      answerLive('The request could not be confirmed. Ask the owner to check the chat.');
+      answerLive(
+        'That request could not be confirmed and may have run or still be running. Tell the owner to ask whether it ran before repeating it.',
+      );
       if (generation.current === epoch && mounted.current)
-        setError('Hermes could not confirm the spoken reply. Check chat before repeating it.');
+        setError(
+          `Hermes could not confirm the spoken reply. Ask ${agentName} whether it ran before repeating it.`,
+        );
     } finally {
       if (generation.current === epoch) active.current = false;
     }
@@ -663,7 +673,11 @@ export const VoiceChat = forwardRef<
       },
       onError() {
         if (generation.current === epoch) {
-          setError('The voice provider ended the audio connection. Your work remains in chat.');
+          setError(
+            preview
+              ? 'The voice provider ended the audio connection.'
+              : `The voice provider ended the audio connection. Ask ${agentName} what got done before repeating anything.`,
+          );
           end();
         }
       },
