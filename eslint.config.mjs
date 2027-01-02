@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import { everyTestRuns } from './scripts/lint/every-test-runs.mjs';
+import { noChatPointerInVoice } from './scripts/lint/no-chat-pointer-in-voice.mjs';
 import { noSourceTextInTests } from './scripts/lint/no-source-text-in-tests.mjs';
 
 export default tseslint.config(
@@ -37,6 +38,12 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ['apps/web/src/voice/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.*'],
+    plugins: { voice: { rules: { 'no-chat-pointer': noChatPointerInVoice } } },
+    rules: { 'voice/no-chat-pointer': 'error' },
   },
   {
     files: ['test/**/*', '**/*.test.*'],

@@ -44,6 +44,9 @@ On the newer pin it verifies native credential/preferences scope, exact SDP, the
 selected normal model despite a distinct auxiliary voice model, canonical saved
 row receipts and Main Pebble context. The older pin must keep text functionality
 and report live voice unsupported. Install/update never runs owner models or
-paid provider checks. End closes media; accepted agent work remains in chat.
+paid provider checks. End closes media; accepted agent work keeps running in the
+Bot Chat. A call's requests, tool steps and replies stay out of the app's
+transcript, so call messages say to ask the Pebble
+(`test/chat-workspace/voice-call-messages.spec.ts`).
 
 `test/chat-workspace/commands.spec.ts` and its phone import cover native slash suggestions, keyboard selection and command execution without a model prompt. The native workspace fixture exercises completion and model switching against both pins with a localhost model.

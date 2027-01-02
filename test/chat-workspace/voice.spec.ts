@@ -580,8 +580,26 @@ test('OpenAI preview plays without the microphone and a GPT-Live call hands work
   expect(followups).toEqual([]);
   expect(await page.evaluate(() => window.__voiceTest.micReads())).toBe(0);
 
-  // A GPT-Live call: the live model talks, and real work goes to the Pebble.
   await page.evaluate(() => window.__voiceTest.silenceOutput(false));
+  const providerFault = () =>
+    page.evaluate(() =>
+      window.__voiceTest.send({ type: 'error', error: { message: 'Synthetic provider fault' } }),
+    );
+  const spoken = () =>
+    page.evaluate(
+      () =>
+        window.__voiceTest.commands().filter((event) => event.type === 'session.commentary.append')
+          .length,
+    );
+  const before = await spoken();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect.poll(spoken).toBeGreaterThan(before);
+  await providerFault();
+  await expect
+    .soft(page.getByRole('alert'))
+    .toHaveText('The voice provider ended the audio connection.');
+
+  // A GPT-Live call: the live model talks, and real work goes to the Pebble.
   await page.getByRole('button', { name: 'Start call', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Mute microphone' })).toBeVisible({
     timeout: 20000,
@@ -613,6 +631,20 @@ test('OpenAI preview plays without the microphone and a GPT-Live call hands work
     .toEqual(['Three tasks are open.']);
   await page.getByRole('button', { name: 'Stop voice call' }).click();
   await expect.poll(() => callRecords.length).toBe(1);
+
+  await page.getByRole('button', { name: 'Voice chat', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mute microphone' })).toBeVisible({
+    timeout: 20000,
+  });
+  // The fault ends the call; let its voice.end finish before the test does.
+  const ended = page.waitForResponse(
+    (response) => response.request().postDataJSON()?.operation === 'voice.end',
+  );
+  await providerFault();
+  await expect(page.getByRole('alert')).toHaveText(
+    'The voice provider ended the audio connection. Ask Arlo what got done before repeating anything.',
+  );
+  await ended;
 });
 
 test('denied microphone returns to intact text chat without creating a provider session', async ({
