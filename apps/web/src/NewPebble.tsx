@@ -84,6 +84,8 @@ export function NewPebble({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [request, setRequest] = useState<Row>();
+  // The latest model lookup failed, so an earlier answer no longer counts.
+  const [modelUnread, setModelUnread] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [requestIssue, setRequestIssue] = useState<string>();
   useEffect(() => {
@@ -93,10 +95,12 @@ export function NewPebble({
     void client
       .invoke('models.describe', {})
       .then((v) => {
-        if (live) setModel(decodeModelGrant(v));
+        if (!live) return;
+        setModel(decodeModelGrant(v));
+        setModelUnread(false);
       })
       .catch(() => {
-        if (live) setError('Model settings could not be loaded.');
+        if (live) setModelUnread(true);
       })
       .finally(() => {
         if (live) setLoading(false);
@@ -105,11 +109,23 @@ export function NewPebble({
       live = false;
     };
   }, [client, step.kind, recovery]);
+  const grant = modelUnread ? undefined : model;
+  const problem = error || (modelUnread ? 'Model settings could not be loaded.' : '');
   const createDirty = profileDirty(edit) || !!soul;
+  // A phone keyboard shrinks the form after the browser has placed the focused field.
+  const keepFocusInView = useCallback((area: HTMLDivElement | null) => {
+    if (!area) return;
+    const observer = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (field && area.contains(field)) field.scrollIntoView({ block: 'nearest' });
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
   const noModel = 'Configure your model in Hermes to create a new pebble.';
   const refusal =
-    !loading && !createdIdentity && model && !model.supported
-      ? (model.reason?.message ?? noModel)
+    !loading && !createdIdentity && grant && !grant.supported
+      ? (grant.reason?.message ?? noModel)
       : '';
   const refusalId = useId();
   useEffect(() => {
@@ -194,7 +210,7 @@ export function NewPebble({
     }
   }
   async function create() {
-    if (busy || uncertain || (!createdIdentity && (!model?.supported || request))) return;
+    if (busy || uncertain || (!createdIdentity && (!grant?.supported || request))) return;
     setBusy(true);
     setError('');
     let deciding = false;
@@ -202,7 +218,7 @@ export function NewPebble({
     try {
       let target = createdIdentity;
       if (!target) {
-        if (!model?.supported) return;
+        if (!grant?.supported) return;
         const latest = await new WorkspaceDomain(client).describeWorkspace();
         const spec = {
           name: nativeName,
@@ -212,7 +228,7 @@ export function NewPebble({
             `Your name is ${value.name}. Follow the owner's instructions and coordinate through your available tools.`,
           role,
           model_source: 'default',
-          model_fingerprint: model.fingerprint,
+          model_fingerprint: grant.fingerprint,
           skills: [],
           toolsets: ['workspace', 'skills'],
           manager: manager || null,
@@ -326,7 +342,7 @@ export function NewPebble({
         />
       ) : (
         <Form
-          className="profile-form"
+          className="profile-form in-data-keyboard-visible:gap-0"
           onSubmit={(event) => {
             event.preventDefault();
             void create();
@@ -334,8 +350,8 @@ export function NewPebble({
           aria-busy={busy}
         >
           <LoadingBar active={loading || busy} label="Creating pebble" />
-          <div className="profile-content" inert={busy}>
-            {error && <Notice error>{error}</Notice>}
+          <div className="profile-content" ref={keepFocusInView} inert={busy}>
+            {problem && <Notice error>{problem}</Notice>}
             {request && !createdIdentity && !busy ? (
               <div>
                 <RequestReview
@@ -373,7 +389,7 @@ export function NewPebble({
                   />
                 </PebbleProfileFields>
                 <Disclosure title="Model and personality" className="mt-6">
-                  <p>{model ? `${model.provider} · ${model.model}` : noModel}</p>
+                  <p>{grant ? `${grant.provider} · ${grant.model}` : !model && noModel}</p>
                   <Label layout="stacked">
                     Personality
                     <Textarea
@@ -388,11 +404,13 @@ export function NewPebble({
             )}
           </div>
           {(!request || createdIdentity) && (
-            <>
-              {/* Present before the model loads, so a screen reader announces the reason. */}
-              <div role="status">
+            // One block with the footer, so an empty reason adds no space of its own.
+            <div>
+              {/* Present before the model loads, so the reason arrives in an existing live region.
+                  Out of sight only, while the keyboard leaves no room for it. */}
+              <div role="status" className="in-data-keyboard-visible:sr-only">
                 {refusal && (
-                  <Typography id={refusalId} className="pt-3 text-muted-foreground">
+                  <Typography id={refusalId} className="text-muted-foreground">
                     {refusal}
                   </Typography>
                 )}
@@ -412,14 +430,14 @@ export function NewPebble({
                     uncertain ||
                     loading ||
                     !connected ||
-                    (!createdIdentity && !model?.supported) ||
+                    (!createdIdentity && !grant?.supported) ||
                     avatarBusy
                   }
                 >
                   {createdIdentity ? 'Finish setup' : 'Create pebble'}
                 </Button>
               </footer>
-            </>
+            </div>
           )}
         </Form>
       )}
