@@ -273,7 +273,8 @@ export function NewPebble({
       : step.kind === 'existing'
         ? 'Choose a Hermes agent'
         : step.kind === 'configure'
-          ? state.bots.some((bot) => bot.profile === step.profile && bot.unfinished)
+          ? step.profile === finish ||
+            state.bots.some((bot) => bot.profile === step.profile && bot.unfinished)
             ? 'Finish setup'
             : 'Add your agent'
           : 'Create a pebble';

@@ -387,7 +387,8 @@ test('a proposed pebble whose setup stopped is finished from its card in the cha
   await card.getByRole('button', { name: 'Approve exact request', exact: true }).click();
   await expect(card.getByText(/may still be preparing this pebble/)).toHaveCount(1);
   const finish = card.getByRole('button', { name: 'Finish setup', exact: true });
-  await expect(finish).toBeVisible();
+  // Asked once: the button the message names arrives with it, not at the next refresh.
+  expect(await finish.count()).toBe(1);
   await page.screenshot({
     path: testInfo.outputPath('unfinished-proposal.png'),
     animations: 'disabled',
@@ -395,6 +396,7 @@ test('a proposed pebble whose setup stopped is finished from its card in the cha
   await finish.click();
   const dialog = page.getByRole('dialog', { name: 'New pebble', exact: true });
   await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Nova');
+  expect(await dialog.getByRole('heading', { name: 'Finish setup', exact: true }).count()).toBe(1);
   await dialog.getByRole('button', { name: 'Finish setup', exact: true }).click();
   await expect(page.locator('.chat-title')).toContainText('Nova');
   expect(fixture.state.bots.filter((bot) => bot.profile === 'nova')).toHaveLength(1);

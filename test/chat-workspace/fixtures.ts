@@ -762,7 +762,10 @@ export async function installFixture(
           Object.assign(bot, { enrolled: false, canonical: false, unfinished: true });
           result = { state: 'partial', result: { profile: bot.profile, id: bot.id, error } };
           Object.assign(request, result);
-          await route.fulfill({ json: { result } });
+          if (loseCreationReply) {
+            loseCreationReply = false;
+            await route.abort('failed');
+          } else await route.fulfill({ json: { result } });
           return;
         }
       } else state.bots = state.bots.filter((b) => b.id !== spec.id);

@@ -379,3 +379,23 @@ for (const [device, viewport] of Object.entries({
     const finished = calls.filter((c) => c.operation === 'agent.onboard');
     expect(finished.map((c) => c.params.id)).toEqual(['created-nova', 'created-nova']);
   });
+
+test('a lost reply to a creation that stopped is checked, then finished in the same form', async ({
+  page,
+  context,
+}) => {
+  const fixture = await installFixture(context);
+  fixture.failSetup(couldNotDownload);
+  fixture.loseNextCreationReply();
+  await ready(page);
+  await newPebble(page);
+  await page.getByRole('button', { name: 'Create new pebble', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Nova');
+  await page.getByRole('button', { name: 'Create pebble', exact: true }).click();
+  await page.getByRole('button', { name: 'Check status', exact: true }).click();
+  await expect(page.getByText(couldNotDownload)).toHaveCount(1);
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Nova');
+  await page.getByRole('button', { name: 'Finish setup', exact: true }).click();
+  await expect(page.locator('.chat-title')).toContainText('Nova');
+  expect(fixture.state.bots.filter((b) => b.profile === 'nova')).toHaveLength(1);
+});
