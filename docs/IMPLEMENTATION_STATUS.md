@@ -77,10 +77,13 @@ run that finished.
 | Same run: iPhone-sized WebKit                                                                                                                   | Cancelled before it finished.                                                                                      |
 | [Earlier full suite](https://github.com/enterkey-io/pebble-crew/actions/runs/50964505887): iPhone-sized WebKit                                  | Failed: 334 passed, 16 skipped, 2 failed (`message-focus.spec.ts`, `message-motion.spec.ts`).                      |
 
-So no complete phone-suite pass is on record for the live code. No native suite
-runs on Hermes 0.23.5; only unit tests exercise that build's support
-(`test/plugin/test_hermes_0235.py`). These browsers are simulations, not a real
-iPhone.
+So no complete phone-suite pass is on record for the live code. GitHub's checks run
+no native suite on Hermes 0.23.5; unit tests cover that build's support there
+(`test/plugin/test_hermes_0235.py`). Native fixtures were run on it by hand before
+the live commit: 17 of 17 passed on `d3e37f7d` (#36), and on `944c2bc6` seven
+passed and ten failed the same way on both revisions, which was put down to the
+cloud machine (#78). `voice_preferences` passed on both. These browsers are
+simulations, not a real iPhone.
 
 ## Still open
 
@@ -93,8 +96,8 @@ iPhone.
 - The list “Still required before the full plan is complete” at the end of the
   history below. It was not checked again, and its first item is partly out of date:
   it lists OAuth model grants as missing, but the shared Codex login has worked on
-  Hermes 0.21.7 since #9. It is refused on 0.21.0 and, by reading the code, on both
-  0.23.5 revisions. This page makes no claim about other OAuth or credential-pool grants.
+  Hermes 0.21.7 since #9. It is refused on 0.21.0 and on both 0.23.5
+  revisions, where the refusal was checked by hand (#36, #78). This page makes no claim about other OAuth or credential-pool grants.
 
 ## History
 

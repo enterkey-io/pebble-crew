@@ -6,9 +6,8 @@ real provider account on a physical iPhone are not verified.
 
 ## What you need
 
-- A supported Hermes build: 0.21.7, or one of the two supported 0.23.5 builds (no
-  native test has run on 0.23.5). Hermes 0.21.0 has no calls, and no **Voice**
-  settings or call button.
+- A supported Hermes build: 0.21.7, or one of the two supported 0.23.5 builds.
+  Hermes 0.21.0 has no calls, and no **Voice** settings or call button.
 - An account and API key with OpenAI, ElevenLabs or xAI (for Grok). Calls and
   previews use that account and its limits.
 - A browser with a microphone, with Pebble Crew opened over HTTPS.
@@ -34,22 +33,36 @@ default.
 | **Grok**       | Talks with you live and hands real work to the pebble.              |
 | **ElevenLabs** | Transcribes your microphone and reads the pebble's own reply aloud. |
 
+## Before you call: what the provider gets
+
+- Your microphone audio.
+- ElevenLabs: also the pebble's replies that it reads aloud.
+- OpenAI and Grok: also the pebble's name, role, `SOUL.md`, what it remembers about
+  you and your work (`USER.md`, `MEMORY.md`), recent chat, and its replies to work
+  handed over during the call. Recent chat can include earlier calls.
+- OpenAI: your key and that briefing go to the address in Hermes's
+  `voice.gpt_live.base_url`, if set, which may not be OpenAI. Check it first.
+
 ## Add your key
 
-One key per provider serves all your pebbles.
-
 - **Already saved in Hermes:** select **Use saved key**. ElevenLabs and Grok read
-  `ELEVENLABS_API_KEY` and `XAI_API_KEY` from the default Hermes profile. OpenAI
-  uses the voice key Hermes resolves for this pebble or the default profile.
+  `ELEVENLABS_API_KEY` and `XAI_API_KEY` from the default Hermes profile.
 - **New key:** type it in the **API key** field and select **Submit**. **Skip**
   closes voice setup. Never paste a key into a message.
 
-Saving a key does not prove the provider accepts it. Preview or call to check.
+One key per provider serves all your pebbles. The first OpenAI key you approve,
+from this pebble's profile or the default one, is then used by every pebble, even
+one with its own key.
+
+A key you enter here is stored by your Hermes. It does not go into chat, the model
+or browser storage, and your browser never gets a saved key back. Saving it does
+not prove the provider accepts it; only a call tests it fully.
 
 ## Choose a voice
 
 Pick one under **Voice**, then select **Preview** to hear it. Preview does not use
-your microphone. Stop a call before previewing.
+your microphone. Stop a call before previewing. Previewing an OpenAI voice also
+saves it.
 
 ElevenLabs offers Sawyer and the voices in your account. Listing them needs a key
 with Voices read access.
@@ -68,55 +81,52 @@ The call bar has:
 
 If you see **Enable audio**, select it to hear the call.
 
-The pebble does the work with its usual tools, memory and approval rules. What you
-say and its replies during the call stay out of the chat, which records **Voice
-call ended**. If the pebble answered something during the call, it may also send a
-short closing message after you stop it.
+The pebble does the work with its usual tools, memory and approval rules. The chat
+hides what you say and its replies during the call, but Hermes keeps them. Not
+seeing a request in the chat does not mean it did not run. Stopping the call does
+not cancel work already handed over.
 
-Requests stop reaching the pebble 30 minutes into a call. Start a new call.
+A stopped call leaves **Voice call ended** in the chat. If the pebble answered
+something during the call, it may also send a short closing message.
+
+After 30 minutes, requests stop reaching the pebble, and stopping the call may
+leave no **Voice call ended** line or closing message. Start a new call sooner.
 
 ## Change or replace a key
 
-- **Replace it:** in the pebble's chat, ask it to replace your voice key. Private
-  key entry opens. A key the provider rejects also opens it.
+- **Replace it:** ask the pebble in its direct chat to replace your voice key.
+  Private key entry opens. Some rejected keys open it by themselves; if yours does
+  not, ask.
 - **Changed it in Hermes yourself:** open voice settings and select **Use saved
-  key** again.
-- A new OpenAI key is saved as `VOICE_TOOLS_OPENAI_KEY` in the default profile. If
-  Hermes's voice settings set the key directly (`voice.gpt_live.api_key`), the app
-  will not overwrite it; change it there.
-
-## Privacy
-
-- A key you enter here goes to your own Hermes and is stored there. It does not go
-  into chat, the model or browser storage, and Pebble Crew keeps only a fingerprint
-  of it.
-- Your browser never receives the saved key. It gets a short-lived token
-  (ElevenLabs, Grok), or your server connects the call (OpenAI).
-- Microphone audio goes to the chosen provider. ElevenLabs also receives the
-  replies it reads.
-- OpenAI and Grok also receive the pebble's name, role, `SOUL.md`, what it
-  remembers about you and your work (`USER.md`, `MEMORY.md`) and recent chat, each
-  trimmed to a limit.
+  key** again. For OpenAI, change it where the approved key came from; a key added
+  to another pebble's profile is not picked up.
+- A new OpenAI key is saved as `VOICE_TOOLS_OPENAI_KEY` in the default profile and
+  used by every pebble. If Hermes's voice settings set the key directly
+  (`voice.gpt_live.api_key`), change it there instead.
 
 ## When something fails
 
-| What you see                              | What to do                                              |
-| ----------------------------------------- | ------------------------------------------------------- |
-| Microphone access is blocked              | Allow the microphone in your browser's site settings.   |
-| Microphone access is unavailable          | Open Pebble Crew over HTTPS in a supported browser.     |
-| No microphone was found, or it is in use  | Connect one, or close other audio apps.                 |
-| A key is rejected                         | Enter a new key in the field that opens.                |
-| An access, limit, credit or quota message | Check that account's permissions, limits and billing.   |
-| Accept the Scribe terms in ElevenLabs     | Accept them in ElevenLabs, then call again.             |
-| Couldn't load ElevenLabs voices           | Give the key Voices read access, then select **Retry**. |
-| The voice connection timed out            | Try again.                                              |
-| Hermes could not confirm the spoken reply | Check the chat before repeating the request.            |
+| What you see                                                                            | What to do                                                                |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Microphone access is blocked                                                            | Allow the microphone in your browser's site settings.                     |
+| Microphone access is unavailable                                                        | Open Pebble Crew over HTTPS in a supported browser.                       |
+| No microphone was found, or it is in use                                                | Connect one, or close other audio apps.                                   |
+| A key is rejected or refused                                                            | Use the key field if it opens. If not, ask the pebble to replace the key. |
+| An access, limit, credit or quota message                                               | Check that account's permissions, limits and billing.                     |
+| Accept the Scribe terms in ElevenLabs                                                   | Accept them in ElevenLabs, then call again.                               |
+| Couldn’t load ElevenLabs voices. Check that your ElevenLabs key has Voices read access. | Check the key and that access, then select **Retry**.                     |
+| Couldn’t load ElevenLabs voices.                                                        | Check your connection and account limits, then select **Retry**.          |
+| The voice connection timed out                                                          | Try again.                                                                |
+| A spoken request or reply could not be confirmed or read                                | Ask the pebble whether it ran before repeating it.                        |
 
 With Grok, some error messages say "OpenAI". They are about your xAI key or
-account. For other failures, your server records the operation and error code in
-`logs/pebble-bridge-errors.log` under its Hermes home.
+account. Failures your server sees are logged, with the operation and error code,
+in `logs/pebble-bridge-errors.log` under its Hermes home.
 
 ## Dictation
+
+**A pause sends everything in the message box, including text you already typed
+and any attached files.** Clear anything you are not ready to send.
 
 Dictation is separate from calls and needs no key. It appears only in Safari with
 Apple speech recognition (Mac, iPhone and iPad). Select **Dictate** by the message
